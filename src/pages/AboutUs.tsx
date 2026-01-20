@@ -1,0 +1,211 @@
+import { motion } from "framer-motion";
+import { Users, Award, Globe, Heart } from "lucide-react";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import travelerBoarding from "@/assets/images/tour-packages/traveler-boarding.jpg";
+import teaEstate from "@/assets/images/tour-packages/tea-estate.jpg";
+import safariSunset from "@/assets/images/tour-packages/safari-sunset.jpg";
+import elephantRide from "@/assets/images/tour-packages/elephant-ride.jpg";
+
+const values = [
+  {
+    icon: Heart,
+    title: "Passion for Travel",
+    description: "We are passionate about sharing the beauty and culture of Sri Lanka with travelers from around the world."
+  },
+  {
+    icon: Users,
+    title: "Customer First",
+    description: "Your satisfaction is our priority. We craft personalized experiences that exceed expectations."
+  },
+  {
+    icon: Award,
+    title: "Excellence",
+    description: "We maintain the highest standards in all our services, from accommodation to guided tours."
+  },
+  {
+    icon: Globe,
+    title: "Sustainability",
+    description: "We are committed to responsible tourism that benefits local communities and preserves nature."
+  }
+];
+
+const team = [
+  {
+    name: "Ravindu Silva",
+    role: "Founder & CEO",
+    image: travelerBoarding
+  },
+  {
+    name: "Amaya Fernando",
+    role: "Head of Operations",
+    image: teaEstate
+  },
+  {
+    name: "Kasun Perera",
+    role: "Lead Tour Guide",
+    image: safariSunset
+  }
+];
+
+const AboutUs = () => {
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+
+      {/* Hero Section */}
+      <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${elephantRide})` }}
+        >
+          <div className="absolute inset-0 bg-black/50" />
+        </div>
+        <motion.div 
+          className="relative z-10 text-center text-white px-4"
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+        >
+          <h1 className="text-4xl md:text-6xl font-bold mb-4">About Us</h1>
+          <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">
+            Discover the story behind RAV Lanka Travels
+          </p>
+        </motion.div>
+      </section>
+
+      {/* Our Story Section */}
+      <section className="py-16 px-4 bg-muted/30">
+        <div className="container mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center max-w-4xl mx-auto"
+          >
+            <h2 className="text-3xl font-bold mb-6 text-foreground">Our Story</h2>
+            <p className="text-lg text-muted-foreground leading-relaxed mb-6">
+              Founded in 2015, RAV Lanka Travels began with a simple mission: to share the breathtaking beauty 
+              and rich cultural heritage of Sri Lanka with travelers from around the globe. What started as a 
+              small family business has grown into one of Sri Lanka's most trusted travel agencies.
+            </p>
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              With over 8 years of experience and thousands of happy travelers, we pride ourselves on creating 
+              unforgettable journeys that go beyond typical tourism. Our deep local knowledge, personalized 
+              service, and commitment to sustainable travel set us apart.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Our Values Section */}
+      <section className="py-16 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-3xl font-bold text-center mb-12 text-foreground"
+          >
+            Our Values
+          </motion.h2>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {values.map((value, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.1 }}
+                className="text-center p-6 rounded-2xl bg-muted/30 hover:bg-muted/50 transition-colors"
+              >
+                <div className="w-16 h-16 bg-coral/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <value.icon className="w-8 h-8 text-coral" />
+                </div>
+                <h3 className="text-xl font-bold text-foreground mb-2">{value.title}</h3>
+                <p className="text-muted-foreground">{value.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Team Section */}
+      <section className="py-16 px-4 bg-muted/30">
+        <div className="container mx-auto max-w-6xl">
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-3xl font-bold text-center mb-12 text-foreground"
+          >
+            Meet Our Team
+          </motion.h2>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {team.map((member, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.1 }}
+                className="text-center"
+              >
+                <div className="relative overflow-hidden rounded-2xl shadow-xl mb-4">
+                  <img 
+                    src={member.image} 
+                    alt={member.name}
+                    className="w-full h-80 object-cover"
+                  />
+                </div>
+                <h3 className="text-xl font-bold text-foreground">{member.name}</h3>
+                <p className="text-coral font-medium">{member.role}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Vision Section */}
+      <section className="py-16 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="flex flex-col lg:flex-row gap-12 items-center"
+          >
+            <div className="w-full lg:w-1/2">
+              <img 
+                src={travelerBoarding} 
+                alt="Our Vision"
+                className="w-full h-[400px] object-cover rounded-2xl shadow-xl"
+              />
+            </div>
+            <div className="w-full lg:w-1/2 space-y-6">
+              <h2 className="text-3xl font-bold text-foreground">Our Vision</h2>
+              <p className="text-muted-foreground leading-relaxed text-lg">
+                To be the leading travel partner for exploring Sri Lanka, known for creating authentic, 
+                sustainable, and transformative travel experiences that connect people with the heart and 
+                soul of this beautiful island.
+              </p>
+              <p className="text-muted-foreground leading-relaxed text-lg">
+                We envision a future where every traveler leaves Sri Lanka with not just memories, but 
+                a deeper understanding and appreciation for its diverse cultures, stunning landscapes, 
+                and warm-hearted people.
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default AboutUs;

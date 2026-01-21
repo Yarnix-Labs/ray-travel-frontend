@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { User, Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import logoImage from "@/assets/images/logo.png";
+import logoImage from "@/assets/images/ray_logo.png";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,7 +48,7 @@ export const Header = () => {
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <img src={logoImage} alt="RAV Lanka Travels" className="h-14 w-auto" />
+            <img src={logoImage} alt="RAV Lanka Travels" className="h-36 w-auto" />
           </Link>
 
           {/* Desktop Navigation */}

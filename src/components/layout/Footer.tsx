@@ -3,6 +3,8 @@ import { Phone, Mail, MapPin, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import logoImage from "@/assets/images/ray_logo.png";
+
 
 const companyLinks = [
   { label: "About Us", href: "/about" },
@@ -28,20 +30,12 @@ export const Footer = () => {
           {/* Brand Column */}
           <div className="space-y-6">
             <Link to="/" className="flex items-center gap-2">
-              <div className="relative w-10 h-10">
-                <div className="absolute inset-0 rounded-full bg-coral/20"></div>
-                <svg viewBox="0 0 40 40" className="w-10 h-10">
-                  <path 
-                    d="M20 8 C 8 8, 5 20, 10 26 C 15 32, 25 32, 30 26 C 35 20, 32 8, 20 8" 
-                    fill="hsl(14 87% 63%)" 
-                  />
-                  <path 
-                    d="M12 18 L 28 18 L 32 20 L 28 22 L 12 22 Z" 
-                    fill="white" 
-                  />
-                </svg>
+              <div className="relative w-24 h-14">
+                <Link to="/" className="flex items-center gap-2">
+                  <img src={logoImage} alt="RAV Lanka Travels" className="h-24 w-auto" />
+                </Link>
               </div>
-              <span className="text-2xl font-bold">Tevily</span>
+              <span className="text-2xl font-bold">Ray Lanka</span>
             </Link>
             <p className="text-primary-foreground/70 text-sm leading-relaxed">
               Welcome to our Trip and Tour Agency. Lorem simply text amet cing elit.
@@ -69,7 +63,7 @@ export const Footer = () => {
             <ul className="space-y-4">
               {companyLinks.map((link) => (
                 <li key={link.label}>
-                  <Link 
+                  <Link
                     to={link.href}
                     className="text-primary-foreground/70 hover:text-primary transition-colors text-sm"
                   >
@@ -86,7 +80,7 @@ export const Footer = () => {
             <ul className="space-y-4">
               {exploreLinks.map((link) => (
                 <li key={link.label}>
-                  <Link 
+                  <Link
                     to={link.href}
                     className="text-primary-foreground/70 hover:text-primary transition-colors text-sm"
                   >
@@ -101,8 +95,8 @@ export const Footer = () => {
           <div>
             <h3 className="text-lg font-semibold mb-6">Newsletter</h3>
             <div className="space-y-4">
-              <Input 
-                type="email" 
+              <Input
+                type="email"
                 placeholder="Email Address"
                 className="bg-navy-light border-navy-light text-primary-foreground placeholder:text-primary-foreground/50 h-12"
               />
@@ -123,7 +117,7 @@ export const Footer = () => {
       {/* Bottom Bar */}
       <div className="border-t border-primary-foreground/10">
         <div className="container py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-primary-foreground/60">
-          <p>© {new Date().getFullYear()} Tevily. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} RAV Lanka Travels. All Rights Reserved.</p>
           <div className="flex items-center gap-6">
             <Link to="/terms" className="hover:text-primary transition-colors">Terms</Link>
             <Link to="/privacy" className="hover:text-primary transition-colors">Privacy</Link>

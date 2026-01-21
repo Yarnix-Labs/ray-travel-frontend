@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
 import { Phone, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import parisImage from "@/assets/images/paris-tower.jpg";
+import twoCouple from "@/assets/images/two couple.jpg";
+
 
 const benefits = [
   "Invest in your simply neighborhood",
@@ -28,18 +29,11 @@ export const AboutSection = () => {
             {/* Main Image */}
             <div className="relative rounded-2xl overflow-hidden">
               <img 
-                src={parisImage} 
-                alt="Eiffel Tower"
+                src={twoCouple} 
+                alt="Two Couple"
                 className="w-full h-[500px] object-cover"
               />
               
-              {/* Discount Badge */}
-              <div className="absolute top-1/4 right-0 translate-x-1/4">
-                <div className="text-center">
-                  <span className="font-script text-6xl text-primary">30%</span>
-                  <p className="text-3xl font-bold text-foreground">Discount</p>
-                </div>
-              </div>
             </div>
 
             {/* Phone Card */}

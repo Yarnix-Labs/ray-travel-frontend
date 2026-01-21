@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Plane, Map, ShieldCheck } from "lucide-react";
-import poolResort from "@/assets/images/pool-resort.jpg";
+import poolWomen from "@/assets/images/meninpool.jpg";
 
 const benefits = [
   {
@@ -35,9 +35,9 @@ export const WhyChooseSection = () => {
           transition={{ duration: 0.8 }}
           className="relative h-[450px] lg:h-[580px]"
         >
-          <img 
-            src={poolResort} 
-            alt="Luxury Resort"
+          <img
+            src={poolWomen}
+            alt="women in pool"
             className="w-full h-full object-cover"
           />
           {/* Floating Badge */}
@@ -49,7 +49,7 @@ export const WhyChooseSection = () => {
             className="absolute top-8 right-8 lg:-right-8 w-28 h-28 rounded-full bg-primary flex items-center justify-center"
           >
             <span className="font-script text-2xl text-primary-foreground text-center leading-tight">
-              Trips<br/>& tours
+              Trips<br />& tours
             </span>
           </motion.div>
         </motion.div>
@@ -60,18 +60,18 @@ export const WhyChooseSection = () => {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="bg-navy text-primary-foreground p-8 lg:p-12 flex flex-col justify-center"
+          className="bg-navy text-primary-foreground p-6 lg:p-10 flex flex-col justify-center"
         >
           <span className="font-script text-2xl text-primary">Our benefit lists</span>
           <h2 className="text-3xl md:text-4xl font-bold mt-2 mb-6">
             Why Choose Tevily
           </h2>
-          <p className="text-primary-foreground/70 leading-relaxed mb-10">
+          <p className="text-primary-foreground/70 leading-relaxed mb-6">
             There are many variations of passages of Lorem Ipsum is simply free text available in the market for you, but the majority have suffered alteration in some form.
           </p>
 
           {/* Benefits List */}
-          <div className="space-y-8">
+          <div className="space-y-6">
             {benefits.map((benefit, index) => {
               const Icon = benefit.icon;
               return (

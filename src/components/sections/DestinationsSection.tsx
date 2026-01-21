@@ -1,16 +1,19 @@
 import { motion } from "framer-motion";
-import destinationSpain from "@/assets/images/destination-spain.jpg";
-import destinationThailand from "@/assets/images/destination-thailand.jpg";
-import destinationAfrica from "@/assets/images/destination-africa.jpg";
-import destinationItaly from "@/assets/images/destination-italy.jpg";
-import destinationAdventure from "@/assets/images/destination-adventure.jpg";
+import destinatioSigiriya from "@/assets/images/sigiriyaDestination.jpg";
+import destinationElephant from "@/assets/images/elephant.jpg";
+import destinationTrain from "@/assets/images/trainDestination.jpg";
+import destinationFishing from "@/assets/images/fishing.jpg";
+import destinationTea from "@/assets/images/tea.jpg";
+
+
+
 
 const destinations = [
-  { id: "sigiriya", image: destinationSpain },
-  { id: "wildlife", image: destinationThailand },
-  { id: "nine-arch", image: destinationAfrica },
-  { id: "temple", image: destinationItaly },
-  { id: "beach", image: destinationAdventure },
+  { id: "sigiriya", image: destinatioSigiriya },
+  { id: "wildlife", image: destinationElephant },
+  { id: "nine-arch", image: destinationTrain },
+  { id: "temple", image: destinationFishing },
+  { id: "beach", image: destinationTea },
 ];
 
 export const DestinationsSection = () => {

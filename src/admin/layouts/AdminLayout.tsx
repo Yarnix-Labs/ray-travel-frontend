@@ -5,20 +5,25 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { AdminSidebar } from "@/admin/components/AdminSidebar";
 import { Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { getAdminPath, getAdminBasePath } from "@/admin/utils/adminPaths";
 
 export default function AdminLayout() {
     const location = useLocation();
     const { isAuthenticated, isLoading } = useAdminAuth();
 
-    // Create breadcrumbs from path
-    const pathSegments = location.pathname.split('/').filter(Boolean).slice(1); // remove 'admin'
+    // Get admin base path to properly parse breadcrumb segments
+    const basePath = getAdminBasePath();
+    const pathWithoutBase = basePath 
+        ? location.pathname.replace(basePath, '') 
+        : location.pathname;
+    const pathSegments = pathWithoutBase.split('/').filter(Boolean);
 
     if (isLoading) {
         return <div className="flex h-screen items-center justify-center">Loading...</div>;
     }
 
     if (!isAuthenticated) {
-        return <Navigate to="/admin/login" state={{ from: location }} replace />;
+        return <Navigate to={getAdminPath("/login")} state={{ from: location }} replace />;
     }
 
     return (
@@ -32,7 +37,7 @@ export default function AdminLayout() {
                         <Breadcrumb>
                             <BreadcrumbList>
                                 <BreadcrumbItem className="hidden md:block">
-                                    <BreadcrumbLink href="/admin">Dashboard</BreadcrumbLink>
+                                    <BreadcrumbLink href={getAdminPath("/")}>Dashboard</BreadcrumbLink>
                                 </BreadcrumbItem>
                                 {pathSegments.map((segment, index) => {
                                     const isLast = index === pathSegments.length - 1;
@@ -44,7 +49,7 @@ export default function AdminLayout() {
                                                 {isLast ? (
                                                     <BreadcrumbPage>{cleanSegment}</BreadcrumbPage>
                                                 ) : (
-                                                    <BreadcrumbLink href={`/admin/${segment}`}>{cleanSegment}</BreadcrumbLink>
+                                                    <BreadcrumbLink href={getAdminPath(`/${segment}`)}>{cleanSegment}</BreadcrumbLink>
                                                 )}
                                             </BreadcrumbItem>
                                         </div>

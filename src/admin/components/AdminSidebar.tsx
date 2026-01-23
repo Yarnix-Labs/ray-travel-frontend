@@ -23,38 +23,15 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { getAdminPath } from "@/admin/utils/adminPaths";
 
-const items = [
-    {
-        title: "Dashboard",
-        url: "/admin",
-        icon: LayoutDashboard,
-    },
-    {
-        title: "Tour Packages",
-        url: "/admin/tours",
-        icon: Briefcase,
-    },
-    {
-        title: "Things To Do",
-        url: "/admin/things-to-do",
-        icon: Palmtree,
-    },
-    {
-        title: "Destinations",
-        url: "/admin/destinations",
-        icon: Map,
-    },
-    {
-        title: "Blog Posts",
-        url: "/admin/blog",
-        icon: FileText,
-    },
-    {
-        title: "Media Library",
-        url: "/admin/media",
-        icon: Image,
-    },
+const menuItems = [
+    { title: "Dashboard", path: "/", icon: LayoutDashboard },
+    { title: "Tour Packages", path: "/tours", icon: Briefcase },
+    { title: "Things To Do", path: "/things-to-do", icon: Palmtree },
+    { title: "Destinations", path: "/destinations", icon: Map },
+    { title: "Blog Posts", path: "/blog", icon: FileText },
+    { title: "Media Library", path: "/media", icon: Image },
 ];
 
 export function AdminSidebar() {
@@ -79,20 +56,23 @@ export function AdminSidebar() {
                     <SidebarGroupLabel>Management</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            {items.map((item) => (
-                                <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={location.pathname === item.url || location.pathname.startsWith(`${item.url}/`)}
-                                        tooltip={item.title}
-                                    >
-                                        <Link to={item.url}>
-                                            <item.icon />
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
+                            {menuItems.map((item) => {
+                                const url = getAdminPath(item.path);
+                                return (
+                                    <SidebarMenuItem key={item.title}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={location.pathname === url || location.pathname.startsWith(`${url}/`)}
+                                            tooltip={item.title}
+                                        >
+                                            <Link to={url}>
+                                                <item.icon />
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>

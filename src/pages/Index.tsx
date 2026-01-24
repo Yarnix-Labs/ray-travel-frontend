@@ -18,7 +18,16 @@ const Index = () => {
         <DestinationsSection />
         <AboutSection />
         <PopularToursSection />
-        <StatsSection />
+        <StatsSection
+          title="Traveling Highlights"
+          description="We take pride in our service and these numbers prove our commitment to excellence in the travel industry."
+          stats={[
+            { label: "Happy Travelers", count: "120k", sub: "Satisfied clients" },
+            { label: "Total Tours", count: "500", sub: "Unique packages" },
+            { label: "Local Guides", count: "100", sub: "Expert knowledge" },
+            { label: "Destinations", count: "25", sub: "Places to stay" }
+          ]}
+        />
         <WhyChooseSection />
         <TestimonialsSection />
         <NewsSection />

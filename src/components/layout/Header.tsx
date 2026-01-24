@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { User, Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,22 +11,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const tourPackagesDropdown = [
-  { label: "Best of Sri Lanka", href: "/tour-packages/best-of-sri-lanka" },
-  { label: "Cultural Triangle", href: "/tour-packages/cultural-triangle" },
-  { label: "Beach Paradise", href: "/tour-packages/beach-paradise" },
-];
-
-const thingsToDoDropdown = [
-  { label: "Whale Watching", href: "/things-to-do/whale-watching" },
-  { label: "Safari Adventure", href: "/things-to-do/safari-adventure" },
-  { label: "Tea Plantation Tour", href: "/things-to-do/tea-plantation-tour" },
-];
-
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Tour Packages", href: "/tour-packages", hasDropdown: true, dropdownItems: tourPackagesDropdown },
-  { label: "Things to Do", href: "/things-to-do", hasDropdown: true, dropdownItems: thingsToDoDropdown },
+  { label: "Tour Packages", href: "/tour-packages" },
+  { label: "Things to Do", href: "/things-to-do" },
+  { label: "Destinations", href: "/destinations" },
   { label: "About Us", href: "/about" },
   { label: "Contact Us", href: "/contact" },
   { label: "Blog", href: "/blog" },
@@ -34,8 +23,20 @@ const navLinks = [
 
 export const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [mobileDropdownOpen, setMobileDropdownOpen] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+
+    // Check initial scroll position
+    handleScroll();
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const isActive = (href: string) => {
     if (href === "/") return location.pathname === "/";
@@ -43,7 +44,12 @@ export const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur-md border-b border-border/50">
+    <header
+      className={`fixed top-0 z-50 w-full transition-all duration-300 ease-in-out ${isScrolled
+        ? "bg-background/95 backdrop-blur-md border-b border-border/50 shadow-sm py-0"
+        : "bg-transparent border-transparent py-2"
+        }`}
+    >
       <div className="container mx-auto">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
@@ -54,46 +60,16 @@ export const Header = () => {
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-8">
             {navLinks.map((link) => (
-              link.hasDropdown ? (
-                <DropdownMenu key={link.label}>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={`relative flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary ${
-                        isActive(link.href)
-                          ? "text-foreground after:absolute after:-bottom-1 after:left-0 after:w-full after:h-0.5 after:bg-primary" 
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {link.label}
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56 bg-background border border-border shadow-lg">
-                    {link.dropdownItems?.map((item) => (
-                      <DropdownMenuItem key={item.label} asChild>
-                        <Link
-                          to={item.href}
-                          className="w-full cursor-pointer"
-                        >
-                          {item.label}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Link
-                  key={link.label}
-                  to={link.href}
-                  className={`relative text-sm font-medium transition-colors hover:text-primary ${
-                    isActive(link.href)
-                      ? "text-foreground after:absolute after:-bottom-1 after:left-0 after:w-full after:h-0.5 after:bg-primary" 
-                      : "text-muted-foreground"
+              <Link
+                key={link.label}
+                to={link.href}
+                className={`relative text-sm font-medium transition-colors ${isActive(link.href)
+                  ? `after:absolute after:-bottom-1 after:left-0 after:w-full after:h-0.5 ${isScrolled ? "after:bg-primary text-foreground" : "after:bg-white text-white"}`
+                  : isScrolled ? "text-muted-foreground hover:text-primary" : "text-white/90 hover:text-white"
                   }`}
-                >
-                  {link.label}
-                </Link>
-              )
+              >
+                {link.label}
+              </Link>
             ))}
           </nav>
 
@@ -102,7 +78,7 @@ export const Header = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="rounded-full bg-muted hover:bg-muted/80"
+              className={`rounded-full hover:bg-white/20 ${isScrolled ? "bg-muted text-foreground hover:bg-muted/80" : "bg-white/10 text-white"}`}
             >
               <User className="h-5 w-5" />
             </Button>
@@ -111,7 +87,7 @@ export const Header = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className={`lg:hidden ${isScrolled ? "text-foreground" : "text-white"}`}
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -131,54 +107,15 @@ export const Header = () => {
           >
             <nav className="container py-4 flex flex-col gap-2">
               {navLinks.map((link) => (
-                link.hasDropdown ? (
-                  <div key={link.label}>
-                    <button
-                      onClick={() => setMobileDropdownOpen(mobileDropdownOpen === link.label ? null : link.label)}
-                      className={`flex items-center justify-between w-full py-3 px-4 rounded-lg transition-colors ${
-                        isActive(link.href) ? "bg-primary/10 text-primary" : "hover:bg-muted"
-                      }`}
-                    >
-                      {link.label}
-                      <ChevronDown className={`w-4 h-4 transition-transform ${mobileDropdownOpen === link.label ? 'rotate-180' : ''}`} />
-                    </button>
-                    <AnimatePresence>
-                      {mobileDropdownOpen === link.label && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-4 mt-1 space-y-1"
-                        >
-                          {link.dropdownItems?.map((item) => (
-                            <Link
-                              key={item.label}
-                              to={item.href}
-                              className="block py-2 px-4 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                              onClick={() => {
-                                setIsMobileMenuOpen(false);
-                                setMobileDropdownOpen(null);
-                              }}
-                            >
-                              {item.label}
-                            </Link>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                ) : (
-                  <Link
-                    key={link.label}
-                    to={link.href}
-                    className={`flex items-center py-3 px-4 rounded-lg transition-colors ${
-                      isActive(link.href) ? "bg-primary/10 text-primary" : "hover:bg-muted"
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  className={`flex items-center py-3 px-4 rounded-lg transition-colors ${isActive(link.href) ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground"
                     }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    {link.label}
-                  </Link>
-                )
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {link.label}
+                </Link>
               ))}
             </nav>
           </motion.div>

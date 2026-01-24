@@ -1,73 +1,51 @@
-import { useRef, useEffect } from "react";
-import { motion, useInView, useMotionValue, useSpring } from "framer-motion";
+import { motion } from "framer-motion";
 
-interface CounterProps {
-  value: number;
-  suffix?: string;
+interface StatItem {
+  label: string;
+  count: string;
+  sub: string;
 }
 
-const Counter = ({ value, suffix = "" }: CounterProps) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(0);
-  const springValue = useSpring(motionValue, {
-    damping: 60,
-    stiffness: 100,
-  });
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
+interface StatsSectionProps {
+  title: string;
+  description: string;
+  stats: StatItem[];
+  className?: string;
+}
 
-  useEffect(() => {
-    if (isInView) {
-      motionValue.set(value);
-    }
-  }, [motionValue, isInView, value]);
-
-  useEffect(() => {
-    const unsubscribe = springValue.on("change", (latest) => {
-      if (ref.current) {
-        ref.current.textContent = Math.floor(latest).toLocaleString() + suffix;
-      }
-    });
-    return unsubscribe;
-  }, [springValue, suffix]);
-
-  return <span ref={ref}>0{suffix}</span>;
-};
-
-const stats = [
-  { id: "1", value: 500, suffix: "+", label: "Happy Customers" },
-  { id: "2", value: 150, suffix: "+", label: "Destinations" },
-  { id: "3", value: 20, suffix: "K+", label: "Tours Completed" },
-  { id: "4", value: 98, suffix: "%", label: "Satisfaction Rate" },
-];
-
-export const StatsSection = () => {
+export const StatsSection = ({
+  title = "Our Statistics",
+  description = "We take pride in our service and these numbers prove our commitment to excellence.",
+  stats = [
+    { label: "Happy Travelers", count: "10K+", sub: "Satisfied clients" },
+    { label: "Total Tours", count: "250+", sub: "Unique packages" },
+    { label: "Local Guides", count: "50+", sub: "Expert knowledge" },
+    { label: "Destinations", count: "15+", sub: "Places to stay" }
+  ],
+  className = ""
+}: StatsSectionProps) => {
   return (
-    <section className="w-full bg-primary py-16 md:py-20">
-      <div className="container mx-auto px-4">
+    <section className={`py-24 bg-muted/30 ${className}`}>
+      <div className="container mx-auto px-4 text-center">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4"
+          className="max-w-3xl mx-auto"
         >
-          {stats.map((stat, index) => (
-            <motion.div
-              key={stat.id}
-              initial={{ opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="text-center"
-            >
-              <div className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground mb-2">
-                <Counter value={stat.value} suffix={stat.suffix} />
+          <h2 className="text-4xl md:text-5xl font-bold mb-8">{title}</h2>
+          <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
+            {description}
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {stats.map((stat, i) => (
+              <div key={i} className="p-6 rounded-2xl bg-background shadow-lg text-center">
+                <div className="text-3xl font-bold text-primary mb-1">{stat.count}</div>
+                <div className="text-sm font-semibold mb-1">{stat.label}</div>
+                <div className="text-xs text-muted-foreground">{stat.sub}</div>
               </div>
-              <p className="text-primary-foreground/80 text-sm md:text-base font-medium uppercase tracking-wider">
-                {stat.label}
-              </p>
-            </motion.div>
-          ))}
+            ))}
+          </div>
         </motion.div>
       </div>
     </section>

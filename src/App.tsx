@@ -10,6 +10,10 @@ import AboutUs from "./pages/AboutUs";
 import ContactUs from "./pages/ContactUs";
 import Blog from "./pages/Blog";
 import BlogPostDetail from "./pages/BlogPostDetail";
+import Destinations from "./pages/Destinations";
+import DestinationDetail from "./pages/DestinationDetail";
+import ThingsToDo from "./pages/ThingsToDo";
+import BookingPage from "./pages/BookingPage";
 import NotFound from "./pages/NotFound";
 import { AdminAuthProvider } from "./admin/context/AdminAuth";
 import AdminLayout from "./admin/layouts/AdminLayout";
@@ -20,6 +24,8 @@ import TourForm from "./admin/pages/tours/TourForm";
 import DestinationList from "./admin/pages/destinations/DestinationList";
 import DestinationForm from "./admin/pages/destinations/DestinationForm";
 import MediaLibrary from "./admin/pages/MediaLibrary";
+import TourPackages from "./pages/TourPackages";
+import ScrollToTop from "./components/ScrollToTop";
 
 const queryClient = new QueryClient();
 
@@ -29,16 +35,22 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <ScrollToTop />
         <AdminAuthProvider>
           <Routes>
             {/* PUBLIC ROUTES */}
             <Route path="/" element={<Index />} />
+            <Route path="/tour-packages" element={<TourPackages />} />
             <Route path="/tour-packages/:slug" element={<TourPackageDetail />} />
+            <Route path="/book/:slug" element={<BookingPage />} />
+            <Route path="/things-to-do" element={<ThingsToDo />} />
             <Route path="/things-to-do/:slug" element={<ThingToDoDetail />} />
             <Route path="/about" element={<AboutUs />} />
             <Route path="/contact" element={<ContactUs />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPostDetail />} />
+            <Route path="/destinations" element={<Destinations />} />
+            <Route path="/destinations/:slug" element={<DestinationDetail />} />
 
             {/* ADMIN ROUTES */}
             <Route path="/admin" element={<AdminLayout />}>

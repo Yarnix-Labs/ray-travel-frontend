@@ -21,19 +21,22 @@ export function AdminPageHeader({
     children,
 }: AdminPageHeaderProps) {
     return (
-        <div className="flex items-center justify-between space-y-2 mb-6">
-            <div>
-                <h2 className="text-2xl font-bold tracking-tight">{heading}</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+            <div className="space-y-1">
+                <h2 className="text-2xl font-bold tracking-tight text-foreground">{heading}</h2>
                 {description && (
-                    <p className="text-muted-foreground">
+                    <p className="text-muted-foreground text-sm">
                         {description}
                     </p>
                 )}
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-3">
                 {children}
                 {action && (
-                    <Button onClick={action.onClick} className="h-9">
+                    <Button 
+                        onClick={action.onClick} 
+                        className="h-10 px-4 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
+                    >
                         {action.icon || <Plus className="mr-2 h-4 w-4" />}
                         {action.label}
                     </Button>

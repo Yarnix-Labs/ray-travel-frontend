@@ -22,6 +22,9 @@ import TourForm from "./admin/pages/tours/TourForm";
 import DestinationList from "./admin/pages/destinations/DestinationList";
 import DestinationForm from "./admin/pages/destinations/DestinationForm";
 import MediaLibrary from "./admin/pages/MediaLibrary";
+import BlogPosts from "./admin/pages/BlogPosts";
+import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
+import CustomerReviews from "./admin/pages/CustomerReviews";
 
 const queryClient = new QueryClient();
 
@@ -54,12 +57,13 @@ const App = () => {
                     <Route path="tours/new" element={<TourForm />} />
                     <Route path="tours/:id" element={<TourForm />} />
 
-                    <Route path="things-to-do" element={<div>Things To Do</div>} />
+                    <Route path="things-to-do" element={<ThingsToDoList />} />
                     <Route path="destinations" element={<DestinationList />} />
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />
-                    <Route path="blog" element={<div>Blog Posts</div>} />
+                    <Route path="blog" element={<BlogPosts />} />
                     <Route path="media" element={<MediaLibrary />} />
+                    <Route path="reviews" element={<CustomerReviews />} />
                   </Route>
                 </>
               )}
@@ -85,12 +89,13 @@ const App = () => {
                     <Route path="tours/new" element={<TourForm />} />
                     <Route path="tours/:id" element={<TourForm />} />
 
-                    <Route path="things-to-do" element={<div>Things To Do</div>} />
+                    <Route path="things-to-do" element={<ThingsToDoList />} />
                     <Route path="destinations" element={<DestinationList />} />
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />
-                    <Route path="blog" element={<div>Blog Posts</div>} />
+                    <Route path="blog" element={<BlogPosts />} />
                     <Route path="media" element={<MediaLibrary />} />
+                    <Route path="reviews" element={<CustomerReviews />} />
                   </Route>
 
                   <Route path="*" element={<NotFound />} />

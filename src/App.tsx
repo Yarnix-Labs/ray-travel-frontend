@@ -27,6 +27,7 @@ import BlogPostForm from "./admin/pages/Blogs/BlogPostForm";
 import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
 import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
 import CustomerReviews from "./admin/pages/CustomerReviews/CustomerReviews";
+import CustomerReviewForm from "./admin/pages/CustomerReviews/CustomerReviewForm";
 
 const queryClient = new QueryClient();
 
@@ -70,6 +71,8 @@ const App = () => {
                     <Route path="blog/:id" element={<BlogPostForm />} />
                     <Route path="media" element={<MediaLibrary />} />
                     <Route path="reviews" element={<CustomerReviews />} />
+                    <Route path="reviews/new" element={<CustomerReviewForm />} />
+                    <Route path="reviews/:id" element={<CustomerReviewForm />} />
                   </Route>
                 </>
               )}
@@ -106,6 +109,8 @@ const App = () => {
                     <Route path="blog/:id" element={<BlogPostForm />} />
                     <Route path="media" element={<MediaLibrary />} />
                     <Route path="reviews" element={<CustomerReviews />} />
+                    <Route path="reviews/new" element={<CustomerReviewForm />} />
+                    <Route path="reviews/:id" element={<CustomerReviewForm />} />
                   </Route>
 
                   <Route path="*" element={<NotFound />} />

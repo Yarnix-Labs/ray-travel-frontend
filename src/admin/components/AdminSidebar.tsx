@@ -19,6 +19,8 @@ import {
     LogOut,
     Briefcase,
     Star,
+    Bell,
+    Settings,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
@@ -33,6 +35,8 @@ const menuItems = [
     { title: "Blog Posts", path: "/blog", icon: FileText },
     { title: "Image Gallery", path: "/media", icon: Image },
     { title: "Customer Reviews", path: "/reviews", icon: Star },
+    { title: "Notifications", path: "/notifications", icon: Bell },
+    { title: "Settings", path: "/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {

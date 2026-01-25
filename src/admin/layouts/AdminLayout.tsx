@@ -17,6 +17,9 @@ const pageTitles: Record<string, string> = {
     "blog": "Blog Posts",
     "media": "Image Gallery",
     "reviews": "Customer Reviews",
+    "profile": "My Profile",
+    "settings": "Settings",
+    "notifications": "Notifications",
 };
 
 function getPageTitle(pathname: string, basePath: string): string {

@@ -28,6 +28,9 @@ import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
 import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
 import CustomerReviews from "./admin/pages/CustomerReviews/CustomerReviews";
 import CustomerReviewForm from "./admin/pages/CustomerReviews/CustomerReviewForm";
+import Profile from "./admin/pages/Profile";
+import Settings from "./admin/pages/Settings";
+import Notifications from "./admin/pages/Notifications";
 
 const queryClient = new QueryClient();
 
@@ -110,7 +113,11 @@ const App = () => {
                     <Route path="media" element={<MediaLibrary />} />
                     <Route path="reviews" element={<CustomerReviews />} />
                     <Route path="reviews/new" element={<CustomerReviewForm />} />
+                    <Route path="reviews/new" element={<CustomerReviewForm />} />
                     <Route path="reviews/:id" element={<CustomerReviewForm />} />
+                    <Route path="profile" element={<Profile />} />
+                    <Route path="settings" element={<Settings />} />
+                    <Route path="notifications" element={<Notifications />} />
                   </Route>
 
                   <Route path="*" element={<NotFound />} />

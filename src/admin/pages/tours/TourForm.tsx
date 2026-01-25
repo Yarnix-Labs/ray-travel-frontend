@@ -13,71 +13,97 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 
 // Image Upload Component
-
-
-// Image Upload Component
-const ImageUpload = ({ value, onChange, label }) => {
+const ImageUpload = ({ value, onChange, label, className = '' }) => {
   const [preview, setPreview] = useState(value || '');
   const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = React.useRef(null);
 
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setPreview(e.target.result);
-        onChange?.(e.target.result);
-      };
-      reader.readAsDataURL(file);
+      processFile(file);
+    }
+  };
+
+  const processFile = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setPreview(e.target.result);
+      onChange?.(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processFile(file);
     }
   };
 
   return (
-    <div className="space-y-2">
-      {label && <Label>{label}</Label>}
+    <div className={`space-y-2 ${className}`}>
+      {label && <Label className="text-sm font-semibold text-foreground">{label}</Label>}
       <div
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-          isDragging ? 'border-primary bg-primary/10' : 'border-input hover:bg-muted/50'
+        onClick={() => !preview && fileInputRef.current?.click()}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
+          preview 
+            ? 'border-0' 
+            : `border-2 border-dashed p-6 ${isDragging 
+                ? 'border-primary bg-primary/5 scale-[1.01]' 
+                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+              }`
         }`}
       >
         {preview ? (
           <div className="relative">
-            <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded" />
-            <button
-              type="button"
-              onClick={() => { setPreview(''); onChange?.(''); }}
-              className="absolute top-2 right-2 p-1 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <img 
+              src={preview} 
+              alt="Preview" 
+              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
+            />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
+              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
+                  className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
+                >
+                  <Upload className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
+                  className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
-          <div className="space-y-2">
-            <Upload className="w-8 h-8 mx-auto text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Drag & drop an image or click to upload</p>
-            <Input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  const reader = new FileReader();
-                  reader.onload = (e) => {
-                    setPreview(e.target.result);
-                    onChange?.(e.target.result);
-                  };
-                  reader.readAsDataURL(file);
-                }
-              }}
-              className="max-w-xs mx-auto"
-            />
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
+              <Image className="w-6 h-6 text-primary" />
+            </div>
+            <p className="text-sm font-medium text-foreground mb-1">
+              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
+            </p>
+            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
           </div>
         )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
       </div>
     </div>
   );
@@ -131,16 +157,52 @@ export default function TourForm() {
     { id: 'highlights', label: 'Highlights' }
   ];
 
+  // Scroll-based navigation detection
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: '-20% 0px -60% 0px',
+      threshold: 0
+    };
+
+    const observerCallback = (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveSection(entry.target.id);
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(observerCallback, observerOptions);
+
+    // Observe all section elements
+    sections.forEach((section) => {
+      const element = document.getElementById(section.id);
+      if (element) {
+        observer.observe(element);
+      }
+    });
+
+    return () => {
+      sections.forEach((section) => {
+        const element = document.getElementById(section.id);
+        if (element) {
+          observer.unobserve(element);
+        }
+      });
+    };
+  }, []);
+
   const onSubmit = (data) => {
     console.log('Form Data:', data);
     alert('Package saved! Check console for data.');
   };
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen bg-muted/50">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
-        <div className="flex-1 space-y-8">
+        <div className="flex-1 space-y-6">
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
@@ -148,37 +210,43 @@ export default function TourForm() {
                 variant="outline" 
                 size="icon"
                 onClick={() => window.history.back()}
-                className="h-10 w-10"
+                className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
                 <h1 className="text-2xl font-bold text-foreground">Create New Tour Package</h1>
-                <p className="text-sm text-muted-foreground mt-1">Fill in the details to create a new tour package</p>
+                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                  Draft Mode - Fill in the details below
+                </p>
               </div>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="gap-2">
+              <Button variant="outline" className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200">
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2">
+              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md">
                 <Eye className="w-4 h-4" /> Publish Package
               </Button>
             </div>
           </div>
 
           {/* Section 1: Basic Info */}
-          <Card id="basic" className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Basic Information</CardTitle>
+          <Card id="basic" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</span>
+                Basic Information
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-base font-medium">Package Title *</Label>
+                <Label className="text-sm font-semibold text-foreground">Package Title <span className="text-destructive">*</span></Label>
                 <Input
                   {...form.register('title')}
                   placeholder="e.g., Best of Sri Lanka - 7 Days Cultural Tour"
-                  className="text-lg h-12"
+                  className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
               <ImageUpload
@@ -190,31 +258,37 @@ export default function TourForm() {
           </Card>
 
           {/* Section 2: Itinerary in Brief */}
-          <Card id="itinerary" className="shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-xl">Itinerary In Brief</CardTitle>
+          <Card id="itinerary" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
+                Itinerary In Brief
+              </CardTitle>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => appendItinerary({ dayTitle: '', description: '' })}
-                className="gap-2"
+                className="gap-2 border-border hover:bg-muted"
               >
                 <Plus className="w-4 h-4" /> Add New Day
               </Button>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-6 space-y-4">
               {itineraryFields.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed rounded-lg text-gray-500">
-                  No days added yet. Click "Add New Day" to start building your itinerary.
+                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
+                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
+                    <Plus className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <p className="text-muted-foreground">No days added yet. Click "Add New Day" to start building your itinerary.</p>
                 </div>
               ) : (
                 itineraryFields.map((field, index) => (
-                  <div key={field.id} className="border rounded-lg p-5 bg-card shadow-sm hover:shadow transition-shadow">
+                  <div key={field.id} className="border border-border rounded-lg p-5 bg-background hover:border-primary/50 transition-colors">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
                         <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
-                        <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-semibold">
+                        <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-sm font-bold">
                           Day {index + 1}
                         </span>
                       </div>
@@ -223,35 +297,33 @@ export default function TourForm() {
                         variant="ghost"
                         size="sm"
                         onClick={() => removeItinerary(index)}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                     <div className="space-y-4">
-                      <div>
-                        <Label>Day Title *</Label>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Day Title <span className="text-destructive">*</span></Label>
                         <Input
                           {...form.register(`itineraryBrief.${index}.dayTitle`)}
                           placeholder="e.g., Day 1: AIRPORT / Pinnawala Elephant Orphanage"
-                          className="mt-1"
+                          className="bg-background border-border focus:border-primary"
                         />
                       </div>
-                      <div>
-                        <Label>Description</Label>
-                        <div className="mt-1">
-                          <Controller
-                            control={form.control}
-                            name={`itineraryBrief.${index}.description`}
-                            render={({ field }) => (
-                              <TiptapEditor
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Describe the day's activities..."
-                              />
-                            )}
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Description</Label>
+                        <Controller
+                          control={form.control}
+                          name={`itineraryBrief.${index}.description`}
+                          render={({ field }) => (
+                            <TiptapEditor
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Describe the day's activities..."
+                            />
+                          )}
+                        />
                       </div>
                     </div>
                   </div>
@@ -261,74 +333,80 @@ export default function TourForm() {
           </Card>
 
           {/* Section 3: Tour Details */}
-          <Card id="details" className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Tour Details</CardTitle>
+          <Card id="details" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
+                Tour Details
+              </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>Tour Ref No *</Label>
-                  <Input {...form.register('tourRefNo')} placeholder="e.g., RLT-2024-001" />
+                  <Label className="text-sm font-semibold text-foreground">Tour Ref No <span className="text-destructive">*</span></Label>
+                  <Input {...form.register('tourRefNo')} placeholder="e.g., RLT-2024-001" className="bg-background border-border focus:border-primary font-mono" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Package Type *</Label>
-                  <select {...form.register('packageType')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-input">
+                  <Label className="text-sm font-semibold text-foreground">Package Type <span className="text-destructive">*</span></Label>
+                  <select {...form.register('packageType')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-border focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="">Select type...</option>
-                    <option value="culture">Culture</option>
-                    <option value="adventure">Adventure</option>
-                    <option value="honeymoon">Honeymoon</option>
-                    <option value="wildlife">Wildlife</option>
-                    <option value="luxury">Luxury</option>
-                    <option value="beach">Beach</option>
+                    <option value="culture">🏛️ Culture</option>
+                    <option value="adventure">🏔️ Adventure</option>
+                    <option value="honeymoon">💕 Honeymoon</option>
+                    <option value="wildlife">🦁 Wildlife</option>
+                    <option value="luxury">✨ Luxury</option>
+                    <option value="beach">🏖️ Beach</option>
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Package Duration *</Label>
-                  <Input {...form.register('duration')} placeholder="e.g., 6 Nights / 7 Days" />
+                  <Label className="text-sm font-semibold text-foreground">Package Duration <span className="text-destructive">*</span></Label>
+                  <Input {...form.register('duration')} placeholder="e.g., 6 Nights / 7 Days" className="bg-background border-border focus:border-primary" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Minimum No. of People *</Label>
-                  <Input type="number" {...form.register('minPeople')} placeholder="e.g., 2" />
+                  <Label className="text-sm font-semibold text-foreground">Minimum No. of People <span className="text-destructive">*</span></Label>
+                  <Input type="number" {...form.register('minPeople')} placeholder="e.g., 2" className="bg-background border-border focus:border-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Section 4: Price Display */}
-          <Card id="price" className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Package Price</CardTitle>
+          <Card id="price" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">4</span>
+                Package Price
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-6 space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>Price Title</Label>
-                  <Input {...form.register('priceTitle')} />
+                  <Label className="text-sm font-semibold text-foreground">Price Title</Label>
+                  <Input {...form.register('priceTitle')} className="bg-background border-border focus:border-primary" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Currency</Label>
-                  <select {...form.register('currency')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-input">
+                  <Label className="text-sm font-semibold text-foreground">Currency</Label>
+                  <select {...form.register('currency')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-border focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                     <option value="USD">USD</option>
                     <option value="EUR">EUR</option>
                     <option value="LKR">LKR</option>
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Original Price *</Label>
-                  <Input type="number" step="0.01" {...form.register('originalPrice')} />
+                  <Label className="text-sm font-semibold text-foreground">Original Price <span className="text-destructive">*</span></Label>
+                  <Input type="number" step="0.01" {...form.register('originalPrice')} className="bg-background border-border focus:border-primary" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Discounted Price *</Label>
-                  <Input type="number" step="0.01" {...form.register('discountedPrice')} />
+                  <Label className="text-sm font-semibold text-foreground">Discounted Price <span className="text-destructive">*</span></Label>
+                  <Input type="number" step="0.01" {...form.register('discountedPrice')} className="bg-background border-border focus:border-primary" />
                 </div>
               </div>
               
               {/* Live Preview */}
-              <div className="border-t pt-6">
-                <Label className="text-sm text-muted-foreground mb-3 block">Live Preview:</Label>
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 p-6 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <p className="text-foreground mb-2">{watchPriceTitle}</p>
+              <div className="border-t border-border pt-6">
+                <Label className="text-sm font-semibold text-foreground mb-3 block">Live Preview:</Label>
+                <div className="bg-muted/50 p-6 rounded-lg border border-border">
+                  <p className="text-foreground font-medium mb-2">{watchPriceTitle}</p>
                   <div className="flex items-center gap-3">
                     <span className="text-muted-foreground line-through text-lg">
                       {watchCurrency} {Number(watchOriginalPrice || 0).toFixed(2)}
@@ -336,7 +414,7 @@ export default function TourForm() {
                     <span className="text-3xl font-bold text-primary">
                       {watchCurrency} {Number(watchDiscountedPrice || 0).toFixed(2)}
                     </span>
-                    <span className="text-muted-foreground">PP</span>
+                    <span className="text-muted-foreground text-sm">per person</span>
                   </div>
                 </div>
               </div>
@@ -344,11 +422,14 @@ export default function TourForm() {
           </Card>
 
           {/* Section 5: Package Description */}
-          <Card id="description" className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Package Description</CardTitle>
+          <Card id="description" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">5</span>
+                Package Description
+              </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6">
               <Controller
                 control={form.control}
                 name="packageDescription"
@@ -364,14 +445,17 @@ export default function TourForm() {
           </Card>
 
           {/* Section 6: Includes & Excludes */}
-          <Card id="includes" className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl">Includes & Excludes</CardTitle>
+          <Card id="includes" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">6</span>
+                Includes & Excludes
+              </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-base font-medium">Includes</Label>
+                  <Label className="text-sm font-semibold text-foreground">Includes</Label>
                   <Controller
                     control={form.control}
                     name="includes"
@@ -385,7 +469,7 @@ export default function TourForm() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-base font-medium">Excludes</Label>
+                  <Label className="text-sm font-semibold text-foreground">Excludes</Label>
                   <Controller
                     control={form.control}
                     name="excludes"
@@ -403,9 +487,12 @@ export default function TourForm() {
           </Card>
 
           {/* Section 7: Highlights */}
-          <Card id="highlights" className="shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-xl">Highlights of Your Journey</CardTitle>
+          <Card id="highlights" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">7</span>
+                Highlights of Your Journey
+              </CardTitle>
               <Button
                 type="button"
                 variant="outline"
@@ -419,88 +506,91 @@ export default function TourForm() {
                   dinnerOvernight: '',
                   hotelName: ''
                 })}
-                className="gap-2"
+                className="gap-2 border-border hover:bg-muted"
               >
                 <Plus className="w-4 h-4" /> Add New Highlight
               </Button>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-6 space-y-6">
               {highlightFields.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed rounded-lg text-gray-500">
-                  No highlights added yet. Click "Add New Highlight" to showcase journey moments.
+                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
+                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
+                    <Plus className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <p className="text-muted-foreground">No highlights added yet. Click "Add New Highlight" to showcase journey moments.</p>
                 </div>
               ) : (
                 highlightFields.map((field, index) => (
-                  <div key={field.id} className="border rounded-lg p-6 bg-card shadow-sm">
-                    <div className="flex items-center justify-between mb-6">
+                  <div key={field.id} className="border border-border rounded-lg p-6 bg-background hover:border-primary/50 transition-colors">
+                    <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-3">
                         <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
-                        <h4 className="font-semibold text-lg text-foreground">Highlight {index + 1}</h4>
+                        <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-sm font-bold">
+                          Highlight {index + 1}
+                        </span>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => removeHighlight(index)}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                     
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                       <ImageUpload
                         label="Highlight Image"
                         value={form.watch(`highlights.${index}.image`)}
                         onChange={(val) => form.setValue(`highlights.${index}.image`, val)}
                       />
                       
-                      <div>
-                        <Label>Day / Title *</Label>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Day / Title <span className="text-destructive">*</span></Label>
                         <Input
                           {...form.register(`highlights.${index}.dayTitle`)}
                           placeholder="e.g., Day 1 – AIRPORT / Pinnawala Elephant Orphanage"
-                          className="mt-1"
+                          className="bg-background border-border focus:border-primary"
                         />
                       </div>
                       
-                      <div>
-                        <Label>Description</Label>
-                        <div className="mt-1">
-                          <Controller
-                            control={form.control}
-                            name={`highlights.${index}.description`}
-                            render={({ field }) => (
-                              <TiptapEditor
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Describe this highlight..."
-                              />
-                            )}
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Description</Label>
+                        <Controller
+                          control={form.control}
+                          name={`highlights.${index}.description`}
+                          render={({ field }) => (
+                            <TiptapEditor
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Describe this highlight..."
+                            />
+                          )}
+                        />
                       </div>
 
                       <Separator />
 
                       <div>
-                        <h5 className="font-medium mb-4 text-foreground">Extra Details</h5>
+                        <h5 className="text-sm font-semibold text-foreground mb-4">Extra Details</h5>
                         <div className="grid md:grid-cols-2 gap-4">
                           <div className="space-y-2">
-                            <Label className="text-sm">Check-in Hotel</Label>
-                            <Input {...form.register(`highlights.${index}.checkInHotel`)} />
+                            <Label className="text-sm text-foreground">Check-in Hotel</Label>
+                            <Input {...form.register(`highlights.${index}.checkInHotel`)} className="bg-background border-border focus:border-primary" />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-sm">Room Type</Label>
-                            <Input {...form.register(`highlights.${index}.roomType`)} />
+                            <Label className="text-sm text-foreground">Room Type</Label>
+                            <Input {...form.register(`highlights.${index}.roomType`)} className="bg-background border-border focus:border-primary" />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-sm">Dinner & Overnight Stay</Label>
-                            <Input {...form.register(`highlights.${index}.dinnerOvernight`)} />
+                            <Label className="text-sm text-foreground">Dinner & Overnight Stay</Label>
+                            <Input {...form.register(`highlights.${index}.dinnerOvernight`)} className="bg-background border-border focus:border-primary" />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-sm">Hotel Name</Label>
-                            <Input {...form.register(`highlights.${index}.hotelName`)} />
+                            <Label className="text-sm text-foreground">Hotel Name</Label>
+                            <Input {...form.register(`highlights.${index}.hotelName`)} className="bg-background border-border focus:border-primary" />
                           </div>
                         </div>
                       </div>
@@ -514,12 +604,12 @@ export default function TourForm() {
 
         {/* Sidebar Navigation */}
         <div className="hidden lg:block w-64 sticky top-24 h-fit">
-          <Card className="shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">Navigation</CardTitle>
+          <Card className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-3">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quick Navigation</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1">
-              {sections.map(section => (
+            <CardContent className="p-3 space-y-1">
+              {sections.map((section, index) => (
                 <a
                   key={section.id}
                   href={`#${section.id}`}
@@ -528,15 +618,38 @@ export default function TourForm() {
                     document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
                     setActiveSection(section.id);
                   }}
-                  className={`block px-3 py-2 rounded text-sm transition-colors ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
                     activeSection === section.id
-                      ? 'bg-primary/10 text-primary font-medium'
-                      : 'text-muted-foreground hover:bg-muted'
+                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
                   }`}
                 >
-                  {section.label}
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
+                    activeSection === section.id 
+                      ? 'bg-primary-foreground/20 text-primary-foreground' 
+                      : 'bg-muted text-muted-foreground'
+                  }`}>{index + 1}</span>
+                  <span className="flex-1">{section.label}</span>
+                  {activeSection === section.id && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
+                  )}
                 </a>
               ))}
+            </CardContent>
+          </Card>
+          
+          {/* Helper Card */}
+          <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-start gap-3">
+                <span className="text-lg">💡</span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-1">Pro Tip</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Save your draft regularly. Unpublished packages are only visible to admins.
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>

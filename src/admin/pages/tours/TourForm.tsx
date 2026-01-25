@@ -331,10 +331,10 @@ export default function TourForm() {
                   <p className="text-foreground mb-2">{watchPriceTitle}</p>
                   <div className="flex items-center gap-3">
                     <span className="text-muted-foreground line-through text-lg">
-                      {watchCurrency} {watchOriginalPrice?.toFixed(2)}
+                      {watchCurrency} {Number(watchOriginalPrice || 0).toFixed(2)}
                     </span>
                     <span className="text-3xl font-bold text-primary">
-                      {watchCurrency} {watchDiscountedPrice?.toFixed(2)}
+                      {watchCurrency} {Number(watchDiscountedPrice || 0).toFixed(2)}
                     </span>
                     <span className="text-muted-foreground">PP</span>
                   </div>

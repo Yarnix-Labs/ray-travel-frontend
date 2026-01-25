@@ -5,10 +5,13 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
   Trash2, Plus, Image, GripVertical, 
-  Save, Eye, Upload, ArrowLeft, MapPin, FileText
+  Save, Eye, Upload, ArrowLeft, MapPin, FileText, Loader2
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
+import { useParams, useNavigate } from 'react-router-dom';
+import { destinationService } from '@/admin/services/destinationService';
+import { toast } from 'sonner';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
@@ -117,8 +120,14 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
 };
 
 export default function DestinationForm() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isEditMode = Boolean(id && id !== 'new');
+  
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
+  const [loading, setLoading] = useState(isEditMode);
+  const [saving, setSaving] = useState(false);
   
   const form = useForm({
     defaultValues: {
@@ -134,6 +143,27 @@ export default function DestinationForm() {
     control: form.control,
     name: 'contentBlocks'
   });
+
+  // Load existing data for edit mode
+  useEffect(() => {
+    if (isEditMode && id) {
+      setLoading(true);
+      const destination = destinationService.getById(id);
+      if (destination) {
+        form.reset({
+          title: destination.name || '',
+          heroImage: destination.image || '',
+          headerTitle: destination.headerTitle || '',
+          headerImage: destination.headerImage || '',
+          contentBlocks: destination.contentBlocks || []
+        });
+      } else {
+        toast.error('Destination not found');
+        navigate('/admin/destinations');
+      }
+      setLoading(false);
+    }
+  }, [id, isEditMode]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -181,10 +211,44 @@ export default function DestinationForm() {
     setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
   };
 
-  const onSubmit = (data) => {
-    console.log('Destination Data:', data);
-    alert('Destination saved! Check console for data.');
+  const onSubmit = async (data) => {
+    setSaving(true);
+    try {
+      const payload = {
+        name: data.title,
+        image: data.heroImage,
+        headerTitle: data.headerTitle,
+        headerImage: data.headerImage,
+        contentBlocks: data.contentBlocks
+      };
+
+      if (isEditMode && id) {
+        destinationService.update(id, payload);
+        toast.success('Destination updated successfully');
+      } else {
+        destinationService.create(payload);
+        toast.success('Destination created successfully');
+      }
+      navigate('/admin/destinations');
+    } catch (error) {
+      toast.error('Failed to save destination');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading destination...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const destinationTitle = form.watch('title');
 
   return (
     <div className="min-h-screen bg-muted/50">
@@ -197,25 +261,39 @@ export default function DestinationForm() {
               <Button 
                 variant="outline" 
                 size="icon"
-                onClick={() => window.history.back()}
+                onClick={() => navigate('/admin/destinations')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Create New Destination</h1>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
+                </h1>
                 <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                  Draft Mode - Fill in the details below
+                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                  {isEditMode ? 'Editing existing destination' : 'Draft Mode - Fill in the details below'}
                 </p>
               </div>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200">
+              <Button 
+                variant="outline" 
+                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
+                disabled={saving}
+              >
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md">
-                <Eye className="w-4 h-4" /> Publish Destination
+              <Button 
+                onClick={form.handleSubmit(onSubmit)} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                {saving ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                ) : (
+                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Destination</>
+                )}
               </Button>
             </div>
           </div>

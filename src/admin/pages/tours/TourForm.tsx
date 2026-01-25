@@ -7,10 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { 
   Trash2, Plus, Image, GripVertical, 
-  Save, Eye, Upload, X, ArrowLeft
+  Save, Eye, Upload, X, ArrowLeft, Loader2
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
+import { useParams, useNavigate } from 'react-router-dom';
+import { tourService } from '@/admin/services/tourService';
+import { toast } from 'sonner';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label, className = '' }) => {
@@ -110,7 +113,13 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
 };
 
 export default function TourForm() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const isEditMode = Boolean(id && id !== 'new');
+  
   const [activeSection, setActiveSection] = useState('basic');
+  const [loading, setLoading] = useState(isEditMode);
+  const [saving, setSaving] = useState(false);
   
   const form = useForm({
     defaultValues: {
@@ -146,6 +155,37 @@ export default function TourForm() {
   const watchDiscountedPrice = form.watch('discountedPrice');
   const watchCurrency = form.watch('currency');
   const watchPriceTitle = form.watch('priceTitle');
+
+  // Load existing data for edit mode
+  useEffect(() => {
+    if (isEditMode && id) {
+      setLoading(true);
+      const tour = tourService.getById(id);
+      if (tour) {
+        form.reset({
+          title: tour.name || '',
+          heroImage: tour.heroImage || '',
+          itineraryBrief: tour.itinerary || [],
+          tourRefNo: tour.slug || '',
+          packageType: tour.type || '',
+          duration: tour.duration || '',
+          minPeople: 2, // Not in base type
+          priceTitle: '6 Nights Package Starts From', // Form-only field
+          originalPrice: tour.price?.amount || 930,
+          discountedPrice: tour.price?.discountedAmount || 780,
+          currency: tour.price?.currency || 'USD',
+          packageDescription: tour.description || '',
+          includes: tour.includes || '',
+          excludes: tour.excludes || '',
+          highlights: tour.highlights || []
+        });
+      } else {
+        toast.error('Tour package not found');
+        navigate('/admin/tours');
+      }
+      setLoading(false);
+    }
+  }, [id, isEditMode]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -188,10 +228,55 @@ export default function TourForm() {
     };
   }, []);
 
-  const onSubmit = (data) => {
-    console.log('Form Data:', data);
-    alert('Package saved! Check console for data.');
+  const onSubmit = async (data) => {
+    setSaving(true);
+    try {
+      const payload = {
+        name: data.title,
+        heroImage: data.heroImage,
+        slug: data.tourRefNo,
+        type: data.packageType,
+        duration: data.duration,
+        minPeople: data.minPeople,
+        description: data.packageDescription,
+        includes: data.includes,
+        excludes: data.excludes,
+        itinerary: data.itineraryBrief,
+        highlights: data.highlights,
+        price: {
+          amount: data.originalPrice,
+          discountedAmount: data.discountedPrice,
+          currency: data.currency
+        }
+      };
+
+      if (isEditMode && id) {
+        tourService.update(id, payload);
+        toast.success('Tour package updated successfully');
+      } else {
+        tourService.create(payload);
+        toast.success('Tour package created successfully');
+      }
+      navigate('/admin/tours');
+    } catch (error) {
+      toast.error('Failed to save tour package');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading tour package...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const packageTitle = form.watch('title');
 
   return (
     <div className="min-h-screen bg-muted/50">
@@ -204,25 +289,39 @@ export default function TourForm() {
               <Button 
                 variant="outline" 
                 size="icon"
-                onClick={() => window.history.back()}
+                onClick={() => navigate('/admin/tours')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Create New Tour Package</h1>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {isEditMode ? `Edit ${packageTitle || 'Tour Package'}` : 'Create New Tour Package'}
+                </h1>
                 <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                  Draft Mode - Fill in the details below
+                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                  {isEditMode ? 'Editing existing package' : 'Draft Mode - Fill in the details below'}
                 </p>
               </div>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200">
+              <Button 
+                variant="outline" 
+                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
+                disabled={saving}
+              >
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md">
-                <Eye className="w-4 h-4" /> Publish Package
+              <Button 
+                onClick={form.handleSubmit(onSubmit)} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                {saving ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                ) : (
+                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Package</>
+                )}
               </Button>
             </div>
           </div>

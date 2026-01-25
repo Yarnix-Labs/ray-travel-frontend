@@ -55,33 +55,33 @@ const RichTextEditor = ({ value, onChange, placeholder }) => {
   };
 
   return (
-    <div className="border rounded-lg overflow-hidden bg-white">
-      <div className="border-b bg-gray-50 p-2 flex gap-1 flex-wrap">
+    <div className="border rounded-lg overflow-hidden bg-background border-input">
+      <div className="border-b bg-muted/50 p-2 flex gap-1 flex-wrap">
         <button
           type="button"
           onClick={() => applyFormat('bold')}
-          className={`p-2 rounded hover:bg-gray-200 ${activeFormats.has('bold') ? 'bg-gray-300' : ''}`}
+          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('bold') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
         >
           <Bold className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={() => applyFormat('italic')}
-          className={`p-2 rounded hover:bg-gray-200 ${activeFormats.has('italic') ? 'bg-gray-300' : ''}`}
+          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('italic') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
         >
           <Italic className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={() => applyFormat('formatBlock', '<h2>')}
-          className="p-2 rounded hover:bg-gray-200"
+          className="p-2 rounded hover:bg-accent hover:text-accent-foreground text-muted-foreground"
         >
           <Heading2 className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={() => applyFormat('insertUnorderedList')}
-          className={`p-2 rounded hover:bg-gray-200 ${activeFormats.has('ul') ? 'bg-gray-300' : ''}`}
+          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('ul') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
         >
           <List className="w-4 h-4" />
         </button>
@@ -91,7 +91,7 @@ const RichTextEditor = ({ value, onChange, placeholder }) => {
             const url = prompt('Enter URL:');
             if (url) applyFormat('createLink', url);
           }}
-          className="p-2 rounded hover:bg-gray-200"
+          className="p-2 rounded hover:bg-accent hover:text-accent-foreground text-muted-foreground"
         >
           <Link2 className="w-4 h-4" />
         </button>
@@ -103,8 +103,8 @@ const RichTextEditor = ({ value, onChange, placeholder }) => {
         onBlur={handleBlur}
         onMouseUp={updateActiveFormats}
         onKeyUp={updateActiveFormats}
-        className="p-4 min-h-[120px] focus:outline-none prose max-w-none"
-        dangerouslySetInnerHTML={{ __html: content || (placeholder ? `<span class="text-gray-400 italic">${placeholder}</span>` : '') }}
+        className="p-4 min-h-[120px] focus:outline-none prose dark:prose-invert max-w-none text-foreground"
+        dangerouslySetInnerHTML={{ __html: content || (placeholder ? `<span class="text-muted-foreground italic">${placeholder}</span>` : '') }}
       />
     </div>
   );
@@ -137,7 +137,7 @@ const ImageUpload = ({ value, onChange, label }) => {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-          isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
+          isDragging ? 'border-primary bg-primary/10' : 'border-input hover:bg-muted/50'
         }`}
       >
         {preview ? (
@@ -146,15 +146,15 @@ const ImageUpload = ({ value, onChange, label }) => {
             <button
               type="button"
               onClick={() => { setPreview(''); onChange?.(''); }}
-              className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600"
+              className="absolute top-2 right-2 p-1 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         ) : (
           <div className="space-y-2">
-            <Upload className="w-8 h-8 mx-auto text-gray-400" />
-            <p className="text-sm text-gray-600">Drag & drop an image or click to upload</p>
+            <Upload className="w-8 h-8 mx-auto text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Drag & drop an image or click to upload</p>
             <Input
               type="file"
               accept="image/*"
@@ -232,7 +232,7 @@ export default function TourForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-muted/40">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
         <div className="flex-1 space-y-8">
@@ -248,15 +248,15 @@ export default function TourForm() {
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Create New Tour Package</h1>
-                <p className="text-sm text-gray-600 mt-1">Fill in the details to create a new tour package</p>
+                <h1 className="text-2xl font-bold text-foreground">Create New Tour Package</h1>
+                <p className="text-sm text-muted-foreground mt-1">Fill in the details to create a new tour package</p>
               </div>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" className="gap-2">
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2 bg-blue-600 hover:bg-blue-700">
+              <Button onClick={form.handleSubmit(onSubmit)} className="gap-2">
                 <Eye className="w-4 h-4" /> Publish Package
               </Button>
             </div>
@@ -305,11 +305,11 @@ export default function TourForm() {
                 </div>
               ) : (
                 itineraryFields.map((field, index) => (
-                  <div key={field.id} className="border rounded-lg p-5 bg-white shadow-sm hover:shadow transition-shadow">
+                  <div key={field.id} className="border rounded-lg p-5 bg-card shadow-sm hover:shadow transition-shadow">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
-                        <GripVertical className="w-5 h-5 text-gray-400 cursor-move" />
-                        <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold">
+                        <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
+                        <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-semibold">
                           Day {index + 1}
                         </span>
                       </div>
@@ -318,7 +318,7 @@ export default function TourForm() {
                         variant="ghost"
                         size="sm"
                         onClick={() => removeItinerary(index)}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -368,7 +368,7 @@ export default function TourForm() {
                 </div>
                 <div className="space-y-2">
                   <Label>Package Type *</Label>
-                  <select {...form.register('packageType')} className="w-full h-10 px-3 border rounded-md">
+                  <select {...form.register('packageType')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-input">
                     <option value="">Select type...</option>
                     <option value="culture">Culture</option>
                     <option value="adventure">Adventure</option>
@@ -403,7 +403,7 @@ export default function TourForm() {
                 </div>
                 <div className="space-y-2">
                   <Label>Currency</Label>
-                  <select {...form.register('currency')} className="w-full h-10 px-3 border rounded-md">
+                  <select {...form.register('currency')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-input">
                     <option value="USD">USD</option>
                     <option value="EUR">EUR</option>
                     <option value="LKR">LKR</option>
@@ -421,17 +421,17 @@ export default function TourForm() {
               
               {/* Live Preview */}
               <div className="border-t pt-6">
-                <Label className="text-sm text-gray-600 mb-3 block">Live Preview:</Label>
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-lg border border-blue-200">
-                  <p className="text-gray-700 mb-2">{watchPriceTitle}</p>
+                <Label className="text-sm text-muted-foreground mb-3 block">Live Preview:</Label>
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 p-6 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-foreground mb-2">{watchPriceTitle}</p>
                   <div className="flex items-center gap-3">
-                    <span className="text-gray-500 line-through text-lg">
+                    <span className="text-muted-foreground line-through text-lg">
                       {watchCurrency} {watchOriginalPrice?.toFixed(2)}
                     </span>
-                    <span className="text-3xl font-bold text-blue-600">
+                    <span className="text-3xl font-bold text-primary">
                       {watchCurrency} {watchDiscountedPrice?.toFixed(2)}
                     </span>
-                    <span className="text-gray-600">PP</span>
+                    <span className="text-muted-foreground">PP</span>
                   </div>
                 </div>
               </div>
@@ -526,18 +526,18 @@ export default function TourForm() {
                 </div>
               ) : (
                 highlightFields.map((field, index) => (
-                  <div key={field.id} className="border rounded-lg p-6 bg-white shadow-sm">
+                  <div key={field.id} className="border rounded-lg p-6 bg-card shadow-sm">
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-3">
-                        <GripVertical className="w-5 h-5 text-gray-400 cursor-move" />
-                        <h4 className="font-semibold text-lg">Highlight {index + 1}</h4>
+                        <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
+                        <h4 className="font-semibold text-lg text-foreground">Highlight {index + 1}</h4>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => removeHighlight(index)}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -579,7 +579,7 @@ export default function TourForm() {
                       <Separator />
 
                       <div>
-                        <h5 className="font-medium mb-4 text-gray-700">Extra Details</h5>
+                        <h5 className="font-medium mb-4 text-foreground">Extra Details</h5>
                         <div className="grid md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label className="text-sm">Check-in Hotel</Label>
@@ -611,7 +611,7 @@ export default function TourForm() {
         <div className="hidden lg:block w-64 sticky top-24 h-fit">
           <Card className="shadow-sm">
             <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600">Navigation</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Navigation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
               {sections.map(section => (
@@ -625,8 +625,8 @@ export default function TourForm() {
                   }}
                   className={`block px-3 py-2 rounded text-sm transition-colors ${
                     activeSection === section.id
-                      ? 'bg-blue-100 text-blue-700 font-medium'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-primary/10 text-primary font-medium'
+                      : 'text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   {section.label}

@@ -1,4 +1,3 @@
-
 import {
     Sidebar,
     SidebarContent,
@@ -43,24 +42,24 @@ export function AdminSidebar() {
     return (
         <Sidebar collapsible="icon" className="border-r-0">
             <SidebarHeader className="border-b border-sidebar-border">
-                <div className="flex items-center gap-3 px-2 py-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden bg-white/10 shrink-0">
+                <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-200">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-200 p-1.5">
                         <img 
                             src={rayLogo} 
-                            alt="Ray Travel" 
-                            className="h-8 w-8 object-contain"
+                            alt="Rav Lanka Travels" 
+                            className="h-full w-full object-contain transition-all duration-200"
                         />
                     </div>
                     <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                        <span className="truncate font-semibold text-sidebar-foreground">Ray Travel</span>
-                        <span className="truncate text-xs text-sidebar-foreground/70">Admin Panel</span>
+                        <span className="truncate font-bold text-sidebar-foreground tracking-tight">Rav Lanka Travels</span>
+                        <span className="truncate text-xs text-sidebar-foreground/60 font-medium">Admin Panel</span>
                     </div>
                 </div>
             </SidebarHeader>
             <SidebarContent className="py-4">
                 <SidebarGroup>
                     <SidebarGroupContent>
-                        <SidebarMenu className="gap-1">
+                        <SidebarMenu className="gap-1.5 px-2">
                             {menuItems.map((item) => {
                                 const url = getAdminPath(item.path);
                                 const isActive = location.pathname === url || 
@@ -74,17 +73,21 @@ export function AdminSidebar() {
                                             isActive={isActive}
                                             tooltip={item.title}
                                             className={`
-                                                relative h-10 px-3 transition-all duration-200
-                                                hover:bg-sidebar-accent
-                                                ${isActive ? 'bg-sidebar-accent text-sidebar-primary font-medium' : 'text-sidebar-foreground/80'}
+                                                relative h-11 px-3 transition-all duration-200 rounded-lg
+                                                group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10
+                                                group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center
+                                                ${isActive 
+                                                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md shadow-blue-500/30 font-semibold hover:from-blue-600 hover:to-blue-700' 
+                                                    : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                                                }
                                             `}
                                         >
-                                            <Link to={url} className="flex items-center gap-3">
+                                            <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
+                                                <item.icon className={`h-5 w-5 shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
+                                                <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                                 {isActive && (
-                                                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-sidebar-primary rounded-r-full" />
+                                                    <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden" />
                                                 )}
-                                                <item.icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-sidebar-primary' : ''}`} />
-                                                <span className="truncate">{item.title}</span>
                                             </Link>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>
@@ -94,16 +97,16 @@ export function AdminSidebar() {
                     </SidebarGroupContent>
                 </SidebarGroup>
             </SidebarContent>
-            <SidebarFooter className="border-t border-sidebar-border p-2">
+            <SidebarFooter className="border-t border-sidebar-border p-2 mt-auto">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             onClick={logout}
                             tooltip="Logout"
-                            className="h-10 px-3 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-red-400 transition-colors"
+                            className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 transition-all duration-200 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium"
                         >
-                            <LogOut className="h-5 w-5 shrink-0" />
-                            <span>Logout</span>
+                            <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+                            <span className="group-data-[collapsible=icon]:hidden">Logout</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

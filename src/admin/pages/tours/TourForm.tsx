@@ -159,37 +159,32 @@ export default function TourForm() {
 
   // Scroll-based navigation detection
   useEffect(() => {
-    const observerOptions = {
-      root: null,
-      rootMargin: '-20% 0px -60% 0px',
-      threshold: 0
-    };
-
-    const observerCallback = (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
-        }
-      });
-    };
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions);
-
-    // Observe all section elements
-    sections.forEach((section) => {
-      const element = document.getElementById(section.id);
-      if (element) {
-        observer.observe(element);
-      }
-    });
-
-    return () => {
-      sections.forEach((section) => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + 150; // Offset for header
+      
+      // Find the section that is currently in view
+      let currentSection = sections[0].id;
+      
+      for (const section of sections) {
         const element = document.getElementById(section.id);
         if (element) {
-          observer.unobserve(element);
+          const { offsetTop } = element;
+          if (scrollPosition >= offsetTop) {
+            currentSection = section.id;
+          }
         }
-      });
+      }
+      
+      setActiveSection(currentSection);
+    };
+
+    // Call once on mount to set initial state
+    handleScroll();
+    
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -202,7 +197,7 @@ export default function TourForm() {
     <div className="min-h-screen bg-muted/50">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
-        <div className="flex-1 space-y-6">
+        <div className="flex-1 space-y-6 pb-48">
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">

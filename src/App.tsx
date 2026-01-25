@@ -22,7 +22,8 @@ import TourForm from "./admin/pages/tours/TourForm";
 import DestinationList from "./admin/pages/destinations/DestinationList";
 import DestinationForm from "./admin/pages/destinations/DestinationForm";
 import MediaLibrary from "./admin/pages/MediaLibrary";
-import BlogPosts from "./admin/pages/BlogPosts";
+import BlogPosts from "./admin/pages/Blogs/BlogPosts";
+import BlogPostForm from "./admin/pages/Blogs/BlogPostForm";
 import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
 import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
 import CustomerReviews from "./admin/pages/CustomerReviews";
@@ -65,6 +66,8 @@ const App = () => {
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />
                     <Route path="blog" element={<BlogPosts />} />
+                    <Route path="blog/new" element={<BlogPostForm />} />
+                    <Route path="blog/:id" element={<BlogPostForm />} />
                     <Route path="media" element={<MediaLibrary />} />
                     <Route path="reviews" element={<CustomerReviews />} />
                   </Route>
@@ -99,6 +102,8 @@ const App = () => {
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />
                     <Route path="blog" element={<BlogPosts />} />
+                    <Route path="blog/new" element={<BlogPostForm />} />
+                    <Route path="blog/:id" element={<BlogPostForm />} />
                     <Route path="media" element={<MediaLibrary />} />
                     <Route path="reviews" element={<CustomerReviews />} />
                   </Route>

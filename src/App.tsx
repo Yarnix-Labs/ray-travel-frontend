@@ -26,7 +26,7 @@ import BlogPosts from "./admin/pages/Blogs/BlogPosts";
 import BlogPostForm from "./admin/pages/Blogs/BlogPostForm";
 import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
 import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
-import CustomerReviews from "./admin/pages/CustomerReviews";
+import CustomerReviews from "./admin/pages/CustomerReviews/CustomerReviews";
 
 const queryClient = new QueryClient();
 

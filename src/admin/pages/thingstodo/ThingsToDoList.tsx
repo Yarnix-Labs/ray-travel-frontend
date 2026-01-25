@@ -107,10 +107,8 @@ export default function ThingsToDoList() {
     const loadData = () => {
         setLoading(true);
         // Simulate API call
-        setTimeout(() => {
-            setData(mockActivities);
-            setLoading(false);
-        }, 500);
+        setData(mockActivities);
+        setLoading(false);
     };
 
     const handleDelete = () => {

@@ -158,12 +158,58 @@ export default function BlogPostForm() {
     if (isEditMode && id) {
       setLoading(true);
       // TODO: Replace with actual blogService when available
-      // For now, using mock data
-      const mockData = {
-        name: 'Discovering Sri Lanka',
+      // Mock database of posts (mirroring BlogPosts.tsx)
+      const mockPosts = [
+        {
+            id: "1",
+            title: "Top 10 Beaches in Sri Lanka",
+            category: "Travel Tips",
+            publishedAt: "2024-01-15",
+            image: "/src/assets/images/destination-adventure.jpg",
+            author: "Admin"
+        },
+        {
+            id: "2",
+            title: "Hidden Gems of Kandy",
+            category: "Destinations",
+            publishedAt: "2024-01-10",
+            image: "/src/assets/images/tour-temple.jpg",
+            author: "Admin"
+        },
+        {
+            id: "3",
+            title: "Best Time to Visit Sigiriya",
+            category: "Travel Tips",
+            publishedAt: "2024-03-01",
+            image: "/src/assets/images/sigirya.jpg",
+            author: "Admin"
+        },
+        {
+            id: "4",
+            title: "Wildlife Safari Guide",
+            category: "Activities",
+            publishedAt: "2024-01-05",
+            image: "/src/assets/images/elephant.jpg",
+            author: "Admin"
+        },
+      ];
+
+      const foundPost = mockPosts.find(p => p.id === id);
+
+      const mockData = foundPost ? {
+        title: foundPost.title,
+        image: foundPost.image,
+        category: foundPost.category,
+        publishedAt: foundPost.publishedAt,
+        author: foundPost.author,
+        headerTitle: `${foundPost.title} - Complete Guide`, // Simulated detail
+        headerImage: foundPost.image,
+        contentBlocks: []
+      } : {
+        title: 'Discovering Sri Lanka',
         image: '/src/assets/images/sigirya.jpg',
         category: 'Travel Guide',
-        date: 'March 30, 2023',
+        publishedAt: 'March 30, 2023',
         author: 'Travel Connection',
         headerTitle: 'A Journey Through Paradise',
         headerImage: '',
@@ -171,10 +217,10 @@ export default function BlogPostForm() {
       };
       
       form.reset({
-        title: mockData.name || '',
+        title: mockData.title || '',
         heroImage: mockData.image || '',
         category: mockData.category || '',
-        date: mockData.date || '',
+        date: mockData.publishedAt || '',
         author: mockData.author || '',
         headerTitle: mockData.headerTitle || '',
         headerImage: mockData.headerImage || '',
@@ -234,10 +280,10 @@ export default function BlogPostForm() {
     setSaving(true);
     try {
       const payload = {
-        name: data.title,
+        title: data.title,
         image: data.heroImage,
         category: data.category,
-        date: data.date,
+        publishedAt: data.date,
         author: data.author,
         headerTitle: data.headerTitle,
         headerImage: data.headerImage,

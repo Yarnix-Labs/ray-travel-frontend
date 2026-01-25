@@ -158,8 +158,54 @@ export default function ThingsToDoForm() {
     if (isEditMode && id) {
       setLoading(true);
       // TODO: Replace with actual thingsToDoService when available
-      // For now, using mock data
-      const mockData = {
+      // Mock database (mirroring ThingsToDoList.tsx)
+      const mockActivities = [
+        {
+            id: "1",
+            name: "Sigiriya Rock Climbing",
+            category: "Adventure",
+            duration: "3-4 hours",
+            difficulty: "Moderate",
+            image: "/src/assets/images/sigirya.jpg",
+        },
+        {
+            id: "2",
+            name: "Whale Watching Mirissa",
+            category: "Wildlife",
+            duration: "Half Day",
+            difficulty: "Easy",
+            image: "/src/assets/images/seawomen.jpg",
+        },
+        {
+            id: "3",
+            name: "Tea Plantation Tour",
+            category: "Cultural",
+            duration: "2-3 hours",
+            difficulty: "Easy",
+            image: "/src/assets/images/tea.jpg",
+        },
+        {
+            id: "4",
+            name: "Elephant Safari",
+            category: "Wildlife",
+            duration: "Half Day",
+            difficulty: "Easy",
+            image: "/src/assets/images/elephant.jpg",
+        },
+      ];
+
+      const foundActivity = mockActivities.find(a => a.id === id);
+
+      const mockData = foundActivity ? {
+        name: foundActivity.name,
+        image: foundActivity.image,
+        category: foundActivity.category,
+        duration: foundActivity.duration,
+        difficulty: foundActivity.difficulty,
+        headerTitle: `Experience ${foundActivity.name}`, // Simulated detail
+        headerImage: foundActivity.image,
+        contentBlocks: []
+      } : {
         name: 'Sigiriya Rock Climbing',
         image: '/src/assets/images/sigirya.jpg',
         category: 'Adventure',

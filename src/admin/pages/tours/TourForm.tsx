@@ -7,108 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { 
   Trash2, Plus, Image, GripVertical, 
-  Save, Eye, Upload, X, Bold, Italic, List, 
-  Heading2, Link2, Type, ArrowLeft
+  Save, Eye, Upload, X, ArrowLeft
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 
-// Rich Text Editor Component
-const RichTextEditor = ({ value, onChange, placeholder }) => {
-  const [content, setContent] = useState(value || '');
-  const [activeFormats, setActiveFormats] = useState(new Set());
+// Image Upload Component
 
-  const applyFormat = (command, value = null) => {
-    document.execCommand(command, false, value);
-    updateActiveFormats();
-  };
-
-  const updateActiveFormats = () => {
-    const formats = new Set();
-    if (document.queryCommandState('bold')) formats.add('bold');
-    if (document.queryCommandState('italic')) formats.add('italic');
-    if (document.queryCommandState('insertUnorderedList')) formats.add('ul');
-    setActiveFormats(formats);
-  };
-
-  const handleInput = (e) => {
-    const html = e.currentTarget.innerHTML;
-    // Only update state if content is not just the placeholder
-    if (html !== `<span class="text-gray-400 italic">${placeholder}</span>`) {
-      setContent(html);
-      onChange?.(html);
-    }
-  };
-
-  const handleFocus = (e) => {
-    // Clear placeholder on focus if it's just the placeholder
-    if (e.currentTarget.innerHTML === `<span class="text-gray-400 italic">${placeholder}</span>`) {
-      e.currentTarget.innerHTML = '';
-      setContent('');
-    }
-  };
-
-  const handleBlur = (e) => {
-    // Show placeholder if content is empty
-    if (!e.currentTarget.textContent.trim()) {
-      setContent('');
-    }
-  };
-
-  return (
-    <div className="border rounded-lg overflow-hidden bg-background border-input">
-      <div className="border-b bg-muted/50 p-2 flex gap-1 flex-wrap">
-        <button
-          type="button"
-          onClick={() => applyFormat('bold')}
-          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('bold') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
-        >
-          <Bold className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFormat('italic')}
-          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('italic') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
-        >
-          <Italic className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFormat('formatBlock', '<h2>')}
-          className="p-2 rounded hover:bg-accent hover:text-accent-foreground text-muted-foreground"
-        >
-          <Heading2 className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFormat('insertUnorderedList')}
-          className={`p-2 rounded hover:bg-accent hover:text-accent-foreground ${activeFormats.has('ul') ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}
-        >
-          <List className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const url = prompt('Enter URL:');
-            if (url) applyFormat('createLink', url);
-          }}
-          className="p-2 rounded hover:bg-accent hover:text-accent-foreground text-muted-foreground"
-        >
-          <Link2 className="w-4 h-4" />
-        </button>
-      </div>
-      <div
-        contentEditable
-        onInput={handleInput}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        onMouseUp={updateActiveFormats}
-        onKeyUp={updateActiveFormats}
-        className="p-4 min-h-[120px] focus:outline-none prose dark:prose-invert max-w-none text-foreground"
-        dangerouslySetInnerHTML={{ __html: content || (placeholder ? `<span class="text-muted-foreground italic">${placeholder}</span>` : '') }}
-      />
-    </div>
-  );
-};
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label }) => {
@@ -339,7 +244,7 @@ export default function TourForm() {
                             control={form.control}
                             name={`itineraryBrief.${index}.description`}
                             render={({ field }) => (
-                              <RichTextEditor
+                              <TiptapEditor
                                 value={field.value}
                                 onChange={field.onChange}
                                 placeholder="Describe the day's activities..."
@@ -448,7 +353,7 @@ export default function TourForm() {
                 control={form.control}
                 name="packageDescription"
                 render={({ field }) => (
-                  <RichTextEditor
+                  <TiptapEditor
                     value={field.value}
                     onChange={field.onChange}
                     placeholder="Write the full tour narrative and story here. Describe what makes this package special..."
@@ -471,7 +376,7 @@ export default function TourForm() {
                     control={form.control}
                     name="includes"
                     render={({ field }) => (
-                      <RichTextEditor
+                      <TiptapEditor
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="List what's included in the package..."
@@ -485,7 +390,7 @@ export default function TourForm() {
                     control={form.control}
                     name="excludes"
                     render={({ field }) => (
-                      <RichTextEditor
+                      <TiptapEditor
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="List what's not included..."
@@ -566,7 +471,7 @@ export default function TourForm() {
                             control={form.control}
                             name={`highlights.${index}.description`}
                             render={({ field }) => (
-                              <RichTextEditor
+                              <TiptapEditor
                                 value={field.value}
                                 onChange={field.onChange}
                                 placeholder="Describe this highlight..."

@@ -91,9 +91,9 @@ export function DataTable<T extends { id: string | number;[key: string]: any }>(
     return (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
             {/* Toolbar */}
-            <div className="flex items-center justify-between p-1">
-                <div className="flex flex-1 items-center space-x-2">
-                    {searchKey && (
+            {searchKey && (
+                <div className="flex items-center justify-between p-1">
+                    <div className="flex flex-1 items-center space-x-2">
                         <div className="relative w-full max-w-[300px]">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
@@ -103,15 +103,9 @@ export function DataTable<T extends { id: string | number;[key: string]: any }>(
                                 className="pl-9 h-9 w-[200px] lg:w-[300px] bg-background"
                             />
                         </div>
-                    )}
+                    </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                    <Button variant="outline" size="sm" className="h-9 font-normal">
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
-                        View Options
-                    </Button>
-                </div>
-            </div>
+            )}
 
             {/* Table */}
             <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">

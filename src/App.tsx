@@ -24,6 +24,7 @@ import DestinationForm from "./admin/pages/destinations/DestinationForm";
 import MediaLibrary from "./admin/pages/MediaLibrary";
 import BlogPosts from "./admin/pages/BlogPosts";
 import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
+import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
 import CustomerReviews from "./admin/pages/CustomerReviews";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,8 @@ const App = () => {
                     <Route path="tours/:id" element={<TourForm />} />
 
                     <Route path="things-to-do" element={<ThingsToDoList />} />
+                    <Route path="things-to-do/new" element={<ThingsToDoForm />} />
+                    <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
                     <Route path="destinations" element={<DestinationList />} />
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />
@@ -90,6 +93,8 @@ const App = () => {
                     <Route path="tours/:id" element={<TourForm />} />
 
                     <Route path="things-to-do" element={<ThingsToDoList />} />
+                    <Route path="things-to-do/new" element={<ThingsToDoForm />} />
+                    <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
                     <Route path="destinations" element={<DestinationList />} />
                     <Route path="destinations/new" element={<DestinationForm />} />
                     <Route path="destinations/:id" element={<DestinationForm />} />

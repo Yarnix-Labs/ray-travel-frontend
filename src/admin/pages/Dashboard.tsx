@@ -1,8 +1,13 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, Map, FileText, Users, TrendingUp, TrendingDown, Activity, Star, Image } from "lucide-react";
-import { OverviewChart } from "@/admin/components/dashboard/OverviewChart";
+import { Briefcase, Map, FileText, Users, TrendingUp, TrendingDown, Star, Image, MessageSquare, CalendarCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VisitorChart } from "@/admin/components/dashboard/VisitorChart";
+import { InquiryChart } from "@/admin/components/dashboard/InquiryChart";
+import { CountryChart } from "@/admin/components/dashboard/CountryChart";
+import { TrafficChart } from "@/admin/components/dashboard/TrafficChart";
+import { DeviceChart } from "@/admin/components/dashboard/DeviceChart";
+import { PopularPackagesTable } from "@/admin/components/dashboard/PopularPackagesTable";
 
 interface StatCardProps {
     title: string;
@@ -48,7 +53,7 @@ function StatCard({
                             <span className="font-medium">{trendValue}</span>
                         </div>
                     )}
-                    <span className="text-muted-foreground">{description}</span>
+                    <span className="text-muted-foreground ml-1">{description}</span>
                 </div>
             </CardContent>
         </Card>
@@ -65,144 +70,194 @@ interface ActivityItem {
 
 const recentActivity: ActivityItem[] = [
     { 
-        title: 'New Tour "Kandy Cultural" added', 
-        time: '2 hours ago', 
-        icon: Briefcase, 
+        title: 'New Inquiry from Sarah W.', 
+        time: '10 mins ago', 
+        icon: Users, 
         iconColor: "text-blue-600",
         iconBg: "bg-blue-100 dark:bg-blue-500/20"
     },
     { 
-        title: 'Blog "Top 10 Beaches" updated', 
-        time: '5 hours ago', 
-        icon: FileText, 
+        title: 'New Message from Robert S.', 
+        time: '45 mins ago', 
+        icon: MessageSquare, 
+        iconColor: "text-purple-600",
+        iconBg: "bg-purple-100 dark:bg-purple-500/20"
+    },
+    { 
+        title: 'Booking Confirmed: MSG-003', 
+        time: '2 hours ago', 
+        icon: CalendarCheck, 
         iconColor: "text-emerald-600",
         iconBg: "bg-emerald-100 dark:bg-emerald-500/20"
     },
     { 
-        title: 'New 5-star review received', 
-        time: '1 day ago', 
-        icon: Star, 
+        title: 'New Tour "Kandy Cultural" added', 
+        time: '5 hours ago', 
+        icon: Briefcase, 
         iconColor: "text-amber-600",
         iconBg: "bg-amber-100 dark:bg-amber-500/20"
     },
     { 
-        title: 'Destination "Sigiriya" edited', 
-        time: '2 days ago', 
-        icon: Map, 
-        iconColor: "text-violet-600",
-        iconBg: "bg-violet-100 dark:bg-violet-500/20"
-    },
-    { 
-        title: '12 new images uploaded', 
-        time: '3 days ago', 
-        icon: Image, 
-        iconColor: "text-pink-600",
-        iconBg: "bg-pink-100 dark:bg-pink-500/20"
+        title: 'Blog "Top 10 Beaches" updated', 
+        time: '1 day ago', 
+        icon: FileText, 
+        iconColor: "text-cyan-600",
+        iconBg: "bg-cyan-100 dark:bg-cyan-500/20"
     },
 ];
 
 export default function Dashboard() {
     return (
-        <div className="space-y-8">
-            {/* Stats Grid */}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-6 animate-in fade-in duration-500">
+            {/* 1. Header is handled by layout, so we start with stats */}
+            
+            {/* KPI Cards Row */}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
                 <StatCard
-                    title="Total Tour Packages"
-                    value="12"
-                    description="from last month"
+                    title="Total Visitors"
+                    value="42.5k"
+                    description="last 30 days"
                     trend="up"
-                    trendValue="+15%"
-                    icon={Briefcase}
-                    iconColor="text-primary"
-                    iconBgColor="bg-primary/10"
+                    trendValue="+12%"
+                    icon={Users}
+                    iconColor="text-blue-600"
+                    iconBgColor="bg-blue-100 dark:bg-blue-500/10"
                 />
                 <StatCard
-                    title="Active Blog Posts"
-                    value="24"
-                    description="from last week"
+                    title="Booking Inquiries"
+                    value="128"
+                    description="this month"
                     trend="up"
-                    trendValue="+4.5%"
+                    trendValue="+8%"
                     icon={FileText}
+                    iconColor="text-purple-600"
+                    iconBgColor="bg-purple-100 dark:bg-purple-500/10"
+                />
+                <StatCard
+                    title="Confirmed Bookings"
+                    value="34"
+                    description="this month"
+                    trend="up"
+                    trendValue="+15%"
+                    icon={CalendarCheck}
                     iconColor="text-emerald-600"
                     iconBgColor="bg-emerald-100 dark:bg-emerald-500/10"
                 />
                 <StatCard
-                    title="Destinations"
-                    value="45"
-                    description="new this month"
-                    trend="up"
-                    trendValue="+2"
-                    icon={Map}
-                    iconColor="text-violet-600"
-                    iconBgColor="bg-violet-100 dark:bg-violet-500/10"
-                />
-                <StatCard
-                    title="Site Visitors"
-                    value="12.5k"
-                    description="from yesterday"
+                    title="Conversion Rate"
+                    value="3.2%"
+                    description="avg. rate"
                     trend="down"
-                    trendValue="-1.2%"
-                    icon={Users}
+                    trendValue="-0.5%"
+                    icon={TrendingUp}
                     iconColor="text-amber-600"
                     iconBgColor="bg-amber-100 dark:bg-amber-500/10"
                 />
+                <StatCard
+                    title="Unread Messages"
+                    value="12"
+                    description="needs attention"
+                    trend="neutral"
+                    trendValue=""
+                    icon={MessageSquare}
+                    iconColor="text-rose-600"
+                    iconBgColor="bg-rose-100 dark:bg-rose-500/10"
+                />
             </div>
 
-            {/* Charts and Activity Grid */}
-            <div className="grid gap-5 lg:grid-cols-7">
-                {/* Visitor Overview Chart */}
-                <Card className="lg:col-span-4 border-0 shadow-sm bg-card">
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg font-semibold">Visitor Overview</CardTitle>
+            {/* Row 1: Main Chart */}
+            <div className="grid gap-5 lg:grid-cols-3">
+                <Card className="lg:col-span-2 border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-lg">Website Visitors</CardTitle>
                         <CardDescription>
-                            Monthly visitor traffic trends for the current year.
+                            Traffic overview for the last 30 days
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="pt-4">
-                        <OverviewChart />
+                    <CardContent className="pl-2">
+                        <VisitorChart />
                     </CardContent>
                 </Card>
 
-                {/* Recent Activity Timeline */}
-                <Card className="lg:col-span-3 border-0 shadow-sm bg-card">
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
-                        <CardDescription>
-                            Latest actions across the system.
-                        </CardDescription>
+                {/* Recent Activity Panel */}
+                <Card className="border-0 shadow-sm bg-card flex flex-col">
+                    <CardHeader>
+                        <CardTitle className="text-lg">Recent Activity</CardTitle>
+                        <CardDescription>Latest actions across the platform</CardDescription>
                     </CardHeader>
-                    <CardContent className="pt-4">
-                        <div className="relative">
-                            {/* Timeline line */}
-                            <div className="absolute left-[18px] top-2 bottom-2 w-px bg-border" />
-                            
-                            <div className="space-y-5">
-                                {recentActivity.map((item, i) => (
-                                    <div 
-                                        key={i} 
-                                        className="flex items-start gap-4 group cursor-pointer relative"
-                                    >
-                                        {/* Icon */}
-                                        <div className={cn(
-                                            "relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-110",
-                                            item.iconBg
-                                        )}>
-                                            <item.icon className={cn("h-4 w-4", item.iconColor)} />
-                                        </div>
-                                        
-                                        {/* Content */}
-                                        <div className="flex-1 min-w-0 pt-1">
-                                            <p className="text-sm font-medium leading-none group-hover:text-primary transition-colors">
-                                                {item.title}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground mt-1.5">
-                                                {item.time}
-                                            </p>
+                    <CardContent className="flex-1 overflow-y-auto pr-2">
+                        <div className="relative pl-4 border-l border-border space-y-6">
+                            {recentActivity.map((item, i) => (
+                                <div key={i} className="relative group">
+                                    <div className={cn(
+                                        "absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-background transition-colors", 
+                                        i === 0 ? "bg-primary animate-pulse" : "bg-muted-foreground/30 group-hover:bg-primary/60"
+                                    )} />
+                                    <div className="flex flex-col gap-1">
+                                        <p className="text-sm font-medium leading-none group-hover:text-primary transition-colors">
+                                            {item.title}
+                                        </p>
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <item.icon className="w-3 h-3" />
+                                            <span>{item.time}</span>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
+                                </div>
+                            ))}
                         </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Row 2: Secondary Charts */}
+            <div className="grid gap-5 md:grid-cols-3">
+                <Card className="border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-base">Booking Inquiries</CardTitle>
+                        <CardDescription>Weekly trend</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <InquiryChart />
+                    </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-base">Top Countries</CardTitle>
+                        <CardDescription>By visitor count</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <CountryChart />
+                    </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-base">Traffic Sources</CardTitle>
+                        <CardDescription>Where users come from</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <TrafficChart />
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Row 3: Popular Packages & Devices */}
+            <div className="grid gap-5 lg:grid-cols-3">
+                <Card className="lg:col-span-2 border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-lg">Popular Tour Packages</CardTitle>
+                        <CardDescription>Most viewed and booked packages this month</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <PopularPackagesTable />
+                    </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-card">
+                    <CardHeader>
+                        <CardTitle className="text-base">Device Types</CardTitle>
+                        <CardDescription>User device breakdown</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <DeviceChart />
                     </CardContent>
                 </Card>
             </div>

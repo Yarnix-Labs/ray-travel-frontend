@@ -21,6 +21,8 @@ import {
     Star,
     Bell,
     Settings,
+    MessageSquare,
+    CalendarRange,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
@@ -29,6 +31,8 @@ import rayLogo from "@/assets/images/ray_logo.png";
 
 const menuItems = [
     { title: "Dashboard", path: "/", icon: LayoutDashboard },
+    { title: "Booking Inquiries", path: "/bookings", icon: CalendarRange },
+    { title: "Contact Messages", path: "/messages", icon: MessageSquare },
     { title: "Tour Packages", path: "/tours", icon: Briefcase },
     { title: "Destinations", path: "/destinations", icon: Map },
     { title: "Things To Do", path: "/things-to-do", icon: Palmtree },
@@ -36,7 +40,6 @@ const menuItems = [
     { title: "Image Gallery", path: "/media", icon: Image },
     { title: "Customer Reviews", path: "/reviews", icon: Star },
     { title: "Notifications", path: "/notifications", icon: Bell },
-    { title: "Settings", path: "/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {

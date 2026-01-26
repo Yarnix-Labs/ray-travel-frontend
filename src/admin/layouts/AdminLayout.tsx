@@ -21,6 +21,8 @@ const pageTitles: Record<string, string> = {
     "profile": "My Profile",
     "settings": "Settings",
     "notifications": "Notifications",
+    "messages": "Contact Messages",
+    "bookings": "Booking Inquiries",
 };
 
 function getPageTitle(pathname: string, basePath: string): string {

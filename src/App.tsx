@@ -33,6 +33,7 @@ import Settings from "./admin/pages/Settings";
 import Notifications from "./admin/pages/Notifications";
 import ContactMessages from "./admin/pages/ContactMessages/ContactMessages";
 import BookingInquiries from "./admin/pages/BookingInquiries/BookingInquiries";
+import SupportDesk from "./admin/pages/SupportDesk";
 
 const queryClient = new QueryClient();
 
@@ -80,6 +81,7 @@ const App = () => {
                     <Route path="reviews/:id" element={<CustomerReviewForm />} />
                     <Route path="messages" element={<ContactMessages />} />
                     <Route path="bookings" element={<BookingInquiries />} />
+                    <Route path="support" element={<SupportDesk />} />
                   </Route>
                 </>
               )}
@@ -121,6 +123,7 @@ const App = () => {
                     <Route path="reviews/:id" element={<CustomerReviewForm />} />
                     <Route path="messages" element={<ContactMessages />} />
                     <Route path="bookings" element={<BookingInquiries />} />
+                    <Route path="support" element={<SupportDesk />} />
                     <Route path="profile" element={<Profile />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="notifications" element={<Notifications />} />

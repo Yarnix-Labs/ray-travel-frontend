@@ -1,4 +1,4 @@
-import { Bell, Moon, Sun, User, LogOut, Settings, MessageSquare } from "lucide-react";
+import { Bell, Moon, Sun, User, LogOut, Settings, MessageSquare, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/admin/context/ThemeProvider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -191,6 +191,13 @@ export function TopBar({ pageTitle }: TopBarProps) {
                         >
                             <Settings className="mr-3 h-4 w-4 text-blue-500" />
                             <span className="font-medium">Settings</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                            className="rounded-lg py-2.5 px-3 cursor-pointer transition-colors"
+                            onClick={() => navigate("/admin/support")}
+                        >
+                            <LifeBuoy className="mr-3 h-4 w-4 text-blue-500" />
+                            <span className="font-medium">Support / Help</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator className="my-2" />
                         <DropdownMenuItem 

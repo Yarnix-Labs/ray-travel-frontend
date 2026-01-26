@@ -3,9 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 interface AdminPageHeaderProps {
     heading: string;
     description?: string;
+    className?: string;
     action?: {
         label: string;
         onClick: () => void;
@@ -18,11 +21,12 @@ interface AdminPageHeaderProps {
 export function AdminPageHeader({
     heading,
     description,
+    className,
     action,
     children,
 }: AdminPageHeaderProps) {
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div className={cn("flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8", className)}>
             <div className="space-y-1">
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{heading}</h2>
                 {description && (

@@ -10,7 +10,7 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const STORAGE_KEY = "ray_admin_theme";
+const STORAGE_KEY = "ray_admin_theme_v2";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setThemeState] = useState<Theme>(() => {
@@ -20,7 +20,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 return stored;
             }
         }
-        return "system";
+        return "light";
     });
 
     useEffect(() => {

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-type Theme = "light" | "dark";
+type Theme = "dark" | "light" | "system";
 
 interface ThemeContextType {
     theme: Theme;
@@ -14,27 +14,48 @@ const STORAGE_KEY = "ray_admin_theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setThemeState] = useState<Theme>(() => {
-        // Check localStorage first
         if (typeof window !== "undefined") {
             const stored = localStorage.getItem(STORAGE_KEY) as Theme;
-            if (stored === "dark" || stored === "light") {
+            if (stored === "dark" || stored === "light" || stored === "system") {
                 return stored;
             }
         }
-        // Default to light mode
-        return "light";
+        return "system";
     });
 
     useEffect(() => {
         const root = window.document.documentElement;
-        
-        // Remove both classes first
+
         root.classList.remove("light", "dark");
-        
-        // Add current theme class
+
+        if (theme === "system") {
+            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+
+            root.classList.add(systemTheme);
+            return;
+        }
+
         root.classList.add(theme);
-        
-        // Persist to localStorage
+    }, [theme]);
+
+    useEffect(() => {
+        if (theme !== "system") return;
+
+        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+        const handleChange = () => {
+             const root = window.document.documentElement;
+             root.classList.remove("light", "dark");
+             root.classList.add(mediaQuery.matches ? "dark" : "light");
+        };
+
+        mediaQuery.addEventListener("change", handleChange);
+        return () => mediaQuery.removeEventListener("change", handleChange);
+    }, [theme]);
+
+    useEffect(() => {
         localStorage.setItem(STORAGE_KEY, theme);
     }, [theme]);
 
@@ -43,7 +64,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
 
     const toggleTheme = () => {
-        setThemeState((prev) => (prev === "light" ? "dark" : "light"));
+        setThemeState((prev) => {
+            if (prev === "system") {
+                return window.matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark";
+            }
+            return prev === "light" ? "dark" : "light";
+        });
     };
 
     return (

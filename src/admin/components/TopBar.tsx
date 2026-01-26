@@ -11,7 +11,9 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { useNotification } from "@/admin/context/NotificationContext";
 import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "react-router-dom";
 
 interface TopBarProps {
     pageTitle: string;
@@ -20,6 +22,8 @@ interface TopBarProps {
 export function TopBar({ pageTitle }: TopBarProps) {
     const { theme, toggleTheme } = useTheme();
     const { logout } = useAdminAuth();
+    const { notifications, unreadCount, markAllRead } = useNotification();
+    const navigate = useNavigate();
 
     return (
         <div className="flex items-center justify-between w-full px-1">
@@ -30,7 +34,6 @@ export function TopBar({ pageTitle }: TopBarProps) {
             </div>
             
             <div className="flex items-center gap-2">
-                {/* Notifications */}
                 {/* Notifications Dropdown */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -43,66 +46,74 @@ export function TopBar({ pageTitle }: TopBarProps) {
                                 <Bell className="h-5 w-5" />
                                 <span className="sr-only">Notifications</span>
                             </Button>
-                            <Badge 
-                                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 bg-gradient-to-r from-blue-500 to-blue-600 border-2 border-background text-[10px] font-bold shadow-lg pointer-events-none"
-                            >
-                                3
-                            </Badge>
+                            {unreadCount > 0 && (
+                                <Badge 
+                                    className="absolute -top-1 -right-1 min-w-5 h-5 flex items-center justify-center p-0 px-1 bg-gradient-to-r from-blue-500 to-blue-600 border-2 border-background text-[10px] font-bold shadow-lg pointer-events-none"
+                                >
+                                    {unreadCount}
+                                </Badge>
+                            )}
                         </div>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-80 rounded-xl shadow-xl border-2 p-0" align="end">
                         <DropdownMenuLabel className="font-semibold px-4 py-3 border-b flex justify-between items-center bg-muted/30">
                             <span>Notifications</span>
-                            <span className="text-xs font-normal text-muted-foreground">3 unread</span>
+                            <span className="text-xs font-normal text-muted-foreground">{unreadCount} unread</span>
                         </DropdownMenuLabel>
                         <div className="max-h-[300px] overflow-y-auto">
-                           <DropdownMenuItem className="p-4 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-0 items-start gap-3">
-                                <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Bell className="h-4 w-4 text-blue-600" />
+                            {notifications.length > 0 ? (
+                                notifications.slice(0, 5).map((notification) => (
+                                    <DropdownMenuItem 
+                                        key={notification.id}
+                                        className="p-4 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-0 items-start gap-3"
+                                        onSelect={() => navigate("/admin/notifications")}
+                                    >
+                                        <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                            notification.type === 'booking' ? 'bg-blue-500/10' :
+                                            notification.type === 'review' ? 'bg-green-500/10' :
+                                            notification.type === 'alert' ? 'bg-amber-500/10' :
+                                            'bg-gray-500/10'
+                                        }`}>
+                                            {notification.type === 'booking' ? <Bell className="h-4 w-4 text-blue-600" /> :
+                                             notification.type === 'review' ? <MessageSquare className="h-4 w-4 text-green-600" /> :
+                                             notification.type === 'alert' ? <Bell className="h-4 w-4 text-amber-600" /> :
+                                             <Settings className="h-4 w-4 text-gray-600" />}
+                                        </div>
+                                        <div className="flex-1 space-y-1">
+                                            <p className="text-sm font-medium leading-none">{notification.title}</p>
+                                            <p className="text-xs text-muted-foreground line-clamp-2">
+                                                {notification.message}
+                                            </p>
+                                            <p className="text-[10px] text-muted-foreground font-medium pt-1">{notification.createdAt}</p>
+                                        </div>
+                                        {!notification.isRead && (
+                                            <div className="h-2 w-2 bg-blue-500 rounded-full shrink-0" />
+                                        )}
+                                    </DropdownMenuItem>
+                                ))
+                            ) : (
+                                <div className="p-4 text-center text-muted-foreground text-sm">
+                                    No notifications
                                 </div>
-                                <div className="flex-1 space-y-1">
-                                    <p className="text-sm font-medium leading-none">New Booking Received</p>
-                                    <p className="text-xs text-muted-foreground line-clamp-2">
-                                        John Doe booked 'Kandy Cultural Tour' for 2 people.
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground font-medium pt-1">10 min ago</p>
-                                </div>
-                                <div className="h-2 w-2 bg-blue-500 rounded-full shrink-0" />
-                           </DropdownMenuItem>
-                           <DropdownMenuItem className="p-4 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-0 items-start gap-3">
-                                <div className="h-8 w-8 rounded-full bg-green-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                                    <MessageSquare className="h-4 w-4 text-green-600" />
-                                </div>
-                                <div className="flex-1 space-y-1">
-                                    <p className="text-sm font-medium leading-none">New Customer Review</p>
-                                    <p className="text-xs text-muted-foreground line-clamp-2">
-                                        Sarah Johnson left a 5-star review for 'Sigiriya Day Trip'.
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground font-medium pt-1">2 hours ago</p>
-                                </div>
-                                <div className="h-2 w-2 bg-blue-500 rounded-full shrink-0" />
-                           </DropdownMenuItem>
-                           <DropdownMenuItem className="p-4 cursor-pointer hover:bg-muted/50 transition-colors items-start gap-3">
-                                <div className="h-8 w-8 rounded-full bg-gray-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Settings className="h-4 w-4 text-gray-600" />
-                                </div>
-                                <div className="flex-1 space-y-1">
-                                    <p className="text-sm font-medium leading-none">System Maintenance</p>
-                                    <p className="text-xs text-muted-foreground line-clamp-2">
-                                        Scheduled maintenance tonight at 2:00 AM.
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground font-medium pt-1">1 day ago</p>
-                                </div>
-                           </DropdownMenuItem>
+                            )}
                         </div>
-                        <div className="p-2 border-t bg-muted/30">
+                        <div className="p-2 border-t bg-muted/30 flex gap-2">
+                             <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-primary"
+                                onClick={markAllRead}
+                                disabled={unreadCount === 0}
+                            >
+                                Mark all as read
+                            </Button>
                             <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="w-full text-xs h-8 text-muted-foreground hover:text-primary"
-                                onClick={() => window.location.href = "/admin/notifications"}
+                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-primary"
+                                onClick={() => navigate("/admin/notifications")}
                             >
-                                View all notifications
+                                View all
                             </Button>
                         </div>
                     </DropdownMenuContent>
@@ -169,14 +180,14 @@ export function TopBar({ pageTitle }: TopBarProps) {
                         <DropdownMenuSeparator className="my-2" />
                         <DropdownMenuItem 
                             className="rounded-lg py-2.5 px-3 cursor-pointer transition-colors"
-                            onClick={() => window.location.href = "/admin/profile"}
+                            onClick={() => navigate("/admin/profile")}
                         >
                             <User className="mr-3 h-4 w-4 text-blue-500" />
                             <span className="font-medium">My Profile</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                             className="rounded-lg py-2.5 px-3 cursor-pointer transition-colors"
-                            onClick={() => window.location.href = "/admin/settings"}
+                            onClick={() => navigate("/admin/settings")}
                         >
                             <Settings className="mr-3 h-4 w-4 text-blue-500" />
                             <span className="font-medium">Settings</span>

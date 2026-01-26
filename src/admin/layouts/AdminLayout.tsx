@@ -4,6 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { AdminSidebar } from "@/admin/components/AdminSidebar";
 import { TopBar } from "@/admin/components/TopBar";
 import { ThemeProvider } from "@/admin/context/ThemeProvider";
+import { NotificationProvider } from "@/admin/context/NotificationContext";
 import { Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { getAdminPath, getAdminBasePath } from "@/admin/utils/adminPaths";
@@ -83,7 +84,9 @@ function AdminLayoutContent() {
 export default function AdminLayout() {
     return (
         <ThemeProvider>
-            <AdminLayoutContent />
+            <NotificationProvider>
+                <AdminLayoutContent />
+            </NotificationProvider>
         </ThemeProvider>
     );
 }

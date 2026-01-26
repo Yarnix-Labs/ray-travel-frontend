@@ -10,6 +10,7 @@ interface AdminPageHeaderProps {
         label: string;
         onClick: () => void;
         icon?: ReactNode;
+        disabled?: boolean;
     };
     children?: ReactNode;
 }
@@ -35,6 +36,7 @@ export function AdminPageHeader({
                 {action && (
                     <Button 
                         onClick={action.onClick} 
+                        disabled={action.disabled}
                         className="h-10 px-4 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
                     >
                         {action.icon || <Plus className="mr-2 h-4 w-4" />}

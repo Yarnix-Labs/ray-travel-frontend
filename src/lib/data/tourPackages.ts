@@ -17,12 +17,14 @@ export interface TourPackage {
   slug: string;
   name: string;
   duration: string;
+  type: string;
   heroImage: string;
   price: number;
   discountedPrice?: number;
   refNo: string;
   category: string;
   minPeople: number;
+  published: boolean;
   packageDescription?: string;
   includes?: string[];
   excludes?: string[];
@@ -42,11 +44,6 @@ export const tourPackages: TourPackage[] = [
     duration: "6 Nights / 7 Days",
     type: "Adventure",
     published: true,
-    price: {
-      amount: 930,
-      discountedAmount: 780,
-      currency: "USD"
-    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     price: 930.00,
     discountedPrice: 780.00,
@@ -95,7 +92,7 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
         day: 1,
         title: "COLOMBO AIRPORT – NEGOMBO",
         location: "Negombo",
-        accommodation: "Tropical Life - Dambulla",
+        accommodation: "Hotel Negombo",
         description: "Experience seamless travel with our dedicated pickup service from Colombo Airport (CMB) to Hotel Negombo. Your journey begins with a warm welcome at the airport, where our professional driver will ensure a comfortable transfer to the hotel. Upon arrival at Hotel Negombo, indulge in a leisurely stay, surrounded by the tranquil ambiance and excellent amenities, setting the stage for a memorable and relaxing experience.",
       },
       {
@@ -109,7 +106,7 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
       {
         day: 3,
         title: "SIGIRIYA – KANDY",
-        location: "Kandy",
+        location: "Sigiriya",
         accommodation: "Earl's Regent - Kandy",
         description: "Begin your day with an invigorating hike to the summit of the iconic Sigiriya Lion Rock, uncovering ancient ruins and breathtaking panoramic views. Afterwards, visit the heartwarming Pinnawala Elephant Orphanage to witness the care and rehabilitation of majestic giants. Continue your adventure with a unique elephant ride and an exploration of the aromatic Spice Garden. Conclude the day by checking in at your Kandy hotel and immersing yourself in the evening serenity of the Temple of the Sacred Tooth Relic.",
         destinationSlugs: ["sigiriya", "kandy"],
@@ -144,10 +141,6 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
     duration: "3 Nights / 4 Days",
     type: "Culture",
     published: true,
-    price: {
-      amount: 600,
-      currency: "USD"
-    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     price: 650.00,
     refNo: "TOUR-3034",
@@ -217,11 +210,6 @@ Conclude your journey in Kandy, the last royal capital, nestled in the misty hil
     duration: "5 Nights / 6 Days",
     type: "Honeymoon",
     published: false,
-    price: {
-      amount: 1200,
-      discountedAmount: 1050,
-      currency: "USD"
-    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     price: 850.00,
     discountedPrice: 800.00,

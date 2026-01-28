@@ -1,5 +1,17 @@
 import { DayItinerary } from "@/lib/data/tourPackages";
-import { Building2, Utensils } from "lucide-react";
+import { Building2, Utensils, MapPin, Activity, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { destinations } from "@/lib/data/destinations";
+import { thingsToDo } from "@/lib/data/thingsToDo";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface ItineraryDayCardProps {
     day: DayItinerary;
@@ -8,6 +20,19 @@ interface ItineraryDayCardProps {
 }
 
 export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) => {
+    const [selectedEntity, setSelectedEntity] = useState<{
+        type: 'destination' | 'activity';
+        data: any;
+    } | null>(null);
+
+    const relatedDestinations = day.destinationSlugs?.map(slug =>
+        destinations.find(d => d.slug === slug)
+    ).filter(Boolean) || [];
+
+    const relatedActivities = day.activitySlugs?.map(slug =>
+        thingsToDo.find(a => a.slug === slug)
+    ).filter(Boolean) || [];
+
     return (
         <div className="flex gap-3 md:gap-4 relative group">
             {/* Timeline Column */}
@@ -47,6 +72,31 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                 <p className="text-muted-foreground leading-relaxed text-[15px]">
                                     {day.description}
                                 </p>
+                            )}
+
+                            {(relatedDestinations.length > 0 || relatedActivities.length > 0) && (
+                                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
+                                    {relatedDestinations.map((dest: any) => (
+                                        <button
+                                            key={dest.slug}
+                                            onClick={() => setSelectedEntity({ type: 'destination', data: dest })}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100"
+                                        >
+                                            <MapPin className="w-3.5 h-3.5" />
+                                            {dest.name}
+                                        </button>
+                                    ))}
+                                    {relatedActivities.map((act: any) => (
+                                        <button
+                                            key={act.slug}
+                                            onClick={() => setSelectedEntity({ type: 'activity', data: act })}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100"
+                                        >
+                                            <Activity className="w-3.5 h-3.5" />
+                                            {act.name}
+                                        </button>
+                                    ))}
+                                </div>
                             )}
 
                             {day.activities && (
@@ -107,6 +157,52 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                     </div>
                 </div>
             </div>
+
+            {/* Quick View Dialog */}
+            <Dialog open={!!selectedEntity} onOpenChange={(open) => !open && setSelectedEntity(null)}>
+                <DialogContent className="sm:max-w-xl overflow-hidden p-0 gap-0">
+                    {selectedEntity && (
+                        <>
+                            <div className="relative h-64 w-full">
+                                <img
+                                    src={selectedEntity.data.image || selectedEntity.data.heroImage}
+                                    alt={selectedEntity.data.name}
+                                    className="w-full h-full object-cover"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                <div className="absolute bottom-6 left-6 right-6">
+                                    <h2 className="text-3xl font-bold text-white mb-1">
+                                        {selectedEntity.data.name}
+                                    </h2>
+                                    <p className="text-white/80 text-sm font-medium">
+                                        {selectedEntity.data.subtitle || selectedEntity.data.tagline}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="p-8">
+                                <DialogHeader>
+                                    <DialogTitle className="sr-only">{selectedEntity.data.name}</DialogTitle>
+                                    <DialogDescription className="text-base text-muted-foreground leading-relaxed">
+                                        {selectedEntity.data.description || selectedEntity.data.overview}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="mt-8 flex justify-end gap-3">
+                                    <Button variant="outline" onClick={() => setSelectedEntity(null)}>
+                                        Close
+                                    </Button>
+                                    <Link
+                                        to={`/${selectedEntity.type === 'destination' ? 'destinations' : 'things-to-do'}/${selectedEntity.data.slug}`}
+                                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 transition-colors"
+                                    >
+                                        View Full Details
+                                        <ExternalLink className="w-4 h-4" />
+                                    </Link>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

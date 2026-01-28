@@ -1,52 +1,64 @@
-import { motion } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useInView } from "framer-motion";
 
 interface StatItem {
   label: string;
-  count: string;
-  sub: string;
+  value: number;
+  suffix: string;
+  prefix?: string;
 }
 
-interface StatsSectionProps {
-  title: string;
-  description: string;
-  stats: StatItem[];
-  className?: string;
-}
+const Counter = ({ value, suffix, prefix = "" }: { value: number; suffix: string; prefix?: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.round(latest));
+  const isInView = useInView(ref, { once: true });
 
-export const StatsSection = ({
-  title = "Our Statistics",
-  description = "We take pride in our service and these numbers prove our commitment to excellence.",
-  stats = [
-    { label: "Happy Travelers", count: "10K+", sub: "Satisfied clients" },
-    { label: "Total Tours", count: "250+", sub: "Unique packages" },
-    { label: "Local Guides", count: "50+", sub: "Expert knowledge" },
-    { label: "Destinations", count: "15+", sub: "Places to stay" }
-  ],
-  className = ""
-}: StatsSectionProps) => {
+  useEffect(() => {
+    if (isInView) {
+      const controls = animate(count, value, {
+        duration: 2,
+        ease: "easeOut",
+      });
+      return controls.stop;
+    }
+  }, [isInView, value, count]);
+
   return (
-    <section className={`py-24 bg-muted/30 ${className}`}>
-      <div className="container mx-auto px-4 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="max-w-3xl mx-auto"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold mb-8">{title}</h2>
-          <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
-            {description}
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-background shadow-lg text-center">
-                <div className="text-3xl font-bold text-primary mb-1">{stat.count}</div>
-                <div className="text-sm font-semibold mb-1">{stat.label}</div>
-                <div className="text-xs text-muted-foreground">{stat.sub}</div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+    <div ref={ref} className="text-5xl md:text-6xl font-bold mb-3">
+      <motion.span>{prefix}</motion.span>
+      <motion.span>{rounded}</motion.span>
+      <motion.span>{suffix}</motion.span>
+    </div>
+  );
+};
+
+export const StatsSection = () => {
+  const stats: StatItem[] = [
+    { label: "HAPPY CUSTOMERS", value: 499, suffix: "+", prefix: "" },
+    { label: "DESTINATIONS", value: 149, suffix: "+", prefix: "" },
+    { label: "TOURS COMPLETED", value: 19, suffix: "K+", prefix: "" },
+    { label: "SATISFACTION RATE", value: 97, suffix: "%", prefix: "" }
+  ];
+
+  return (
+    <section className="py-16 bg-[#3db4c6]">
+      <div className="container mx-auto px-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
+          {stats.map((stat, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+            >
+              <Counter value={stat.value} suffix={stat.suffix} prefix={stat.prefix} />
+              <div className="text-sm md:text-base font-medium tracking-wide">{stat.label}</div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </section>
   );

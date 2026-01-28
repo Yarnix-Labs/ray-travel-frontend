@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPin, Calendar } from "lucide-react";
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
-import { StatsSection } from "@/components/sections/StatsSection";
 
 const Destinations = () => {
     return (
@@ -96,7 +95,7 @@ const Destinations = () => {
                                                 <span>{dest.tours}+ Tours</span>
                                             </div>
                                             <Link to={`/destinations/${dest.slug}`}>
-                                                <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary">
+                                                <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary-foreground">
                                                     See More
                                                     <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
                                                 </Button>
@@ -109,18 +108,6 @@ const Destinations = () => {
                     </div>
                 </div>
             </section>
-
-            {/* Why Visit Sri Lanka Section */}
-            <StatsSection
-                title="Why Explore Sri Lanka?"
-                description="Sri Lanka is a land of breathtaking landscapes, ancient history, and vibrant culture. Whether you seek adventure, relaxation, or cultural immersion, this island nation offers an unforgettable experience for every traveler."
-                stats={[
-                    { label: "Cultural Heritage", count: "2500+", sub: "Years of history" },
-                    { label: "UNESCO Sites", count: "8", sub: "World heritage sites" },
-                    { label: "Beaches", count: "1300km", sub: "of coastline" },
-                    { label: "Wildlife", count: "26", sub: "National parks" }
-                ]}
-            />
 
             <Footer />
         </div>

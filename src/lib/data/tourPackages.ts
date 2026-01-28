@@ -8,6 +8,8 @@ export interface DayItinerary {
     title: string;
     items: string[];
   }[];
+  destinationSlugs?: string[];
+  activitySlugs?: string[];
 }
 
 export interface TourPackage {
@@ -95,6 +97,7 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
         location: "Sigiriya",
         accommodation: "Tropical Life - Dambulla",
         description: "Embark on a cultural journey with a visit to the renowned Dambulla Cave Temple, adorned with captivating paintings and statues. Delve into nearby cultural gems, unraveling the historical tapestry of Sri Lanka. After a morning of exploration, head to Sigiriya for a midday check-in at your hotel. Enjoy a leisurely afternoon, reflecting on the day's cultural wonders. This day seamlessly blends historical immersion at Dambulla with the tranquility of a retreat in Sigiriya.",
+        destinationSlugs: ["sigiriya"],
       },
       {
         day: 3,
@@ -102,6 +105,7 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
         location: "Kandy",
         accommodation: "Earl's Regent - Kandy",
         description: "Begin your day with an invigorating hike to the summit of the iconic Sigiriya Lion Rock, uncovering ancient ruins and breathtaking panoramic views. Afterwards, visit the heartwarming Pinnawala Elephant Orphanage to witness the care and rehabilitation of majestic giants. Continue your adventure with a unique elephant ride and an exploration of the aromatic Spice Garden. Conclude the day by checking in at your Kandy hotel and immersing yourself in the evening serenity of the Temple of the Sacred Tooth Relic.",
+        destinationSlugs: ["sigiriya", "kandy"],
       },
       {
         day: 4,
@@ -109,6 +113,8 @@ From cultural landmarks to natural wonders, this journey across Sri Lanka is fil
         location: "Ella",
         accommodation: "Araliya Red - Nuwara Eliya",
         description: "Experience a spectacular sunrise over the misty mountains after an early morning check-out. Wander through the picturesque tea estates of Nuwara Eliya to learn about the traditional tea-making process. Visit the enchanting Ramboda Water Falls and the lush Botanical Garden, capturing the natural beauty of the hill country. Conclude your day exploring the grasslands and unique cloud forests of Horton Plains National Park, surrounded by diverse flora and fauna.",
+        destinationSlugs: ["ella"],
+        activitySlugs: ["tea-plantation-tour"],
       },
       {
         day: 5,

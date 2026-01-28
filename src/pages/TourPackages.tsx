@@ -1,6 +1,5 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { StatsSection } from "@/components/sections/StatsSection";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
@@ -115,16 +114,6 @@ const TourPackages = () => {
                 </div>
             </main>
 
-            <StatsSection
-                title="Curated Travel Experiences"
-                description="Our tour packages are carefully crafted to provide you with the most authentic and enriching Sri Lankan journey. From logistics to local insights, we handle everything."
-                stats={[
-                    { label: "Happy Travelers", count: "5000+", sub: "Satisfied clients" },
-                    { label: "Total Tours", count: "150+", sub: "Unique packages" },
-                    { label: "Local Guides", count: "25+", sub: "Expert knowledge" },
-                    { label: "Year-Round", count: "365", sub: "Days of adventure" }
-                ]}
-            />
             <Footer />
         </div>
     );

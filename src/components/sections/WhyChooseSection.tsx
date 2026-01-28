@@ -64,7 +64,7 @@ export const WhyChooseSection = () => {
         >
           <span className="font-script text-2xl text-primary">Our benefit lists</span>
           <h2 className="text-3xl md:text-4xl font-bold mt-2 mb-6">
-            Why Choose Tevily
+            Why Choose Rav Lanka
           </h2>
           <p className="text-primary-foreground/70 leading-relaxed mb-6">
             There are many variations of passages of Lorem Ipsum is simply free text available in the market for you, but the majority have suffered alteration in some form.

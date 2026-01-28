@@ -1,6 +1,5 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { StatsSection } from "@/components/sections/StatsSection";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { thingsToDo } from "@/lib/data/thingsToDo";
@@ -93,7 +92,7 @@ const ThingsToDo = () => {
                                         </p>
                                         <div className="flex items-center justify-between mt-auto pt-4 border-t">
                                             <Link to={`/things-to-do/${activity.slug}`} className="w-full">
-                                                <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary justify-between">
+                                                <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between">
                                                     Explore Experience
                                                     <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
                                                 </Button>
@@ -107,16 +106,6 @@ const ThingsToDo = () => {
                 </div>
             </section>
 
-            <StatsSection
-                title="Adventure Awaits"
-                description="From the depths of the ocean to the highest mountain peaks, Sri Lanka offers a diverse range of activities for every type of adventurer and nature lover."
-                stats={[
-                    { label: "National Parks", count: "26", sub: "Wild exploration" },
-                    { label: "Activities", count: "50+", sub: "Unique experiences" },
-                    { label: "Safety First", count: "100%", sub: "Guided security" },
-                    { label: "Memories", count: "∞", sub: "For a lifetime" }
-                ]}
-            />
             <Footer />
         </div>
     );

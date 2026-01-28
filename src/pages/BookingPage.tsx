@@ -288,9 +288,9 @@ const BookingPage = () => {
                         </div>
                     </motion.div>
                 </div>
-            </section>
+      </section>
 
-            <Footer />
+      <Footer />
         </div>
     );
 };

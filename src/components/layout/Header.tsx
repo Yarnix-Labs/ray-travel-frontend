@@ -17,7 +17,6 @@ const navLinks = [
   { label: "Things to Do", href: "/things-to-do" },
   { label: "Destinations", href: "/destinations" },
   { label: "About Us", href: "/about" },
-  { label: "Contact Us", href: "/contact" },
   { label: "Blog", href: "/blog" },
 ];
 
@@ -54,7 +53,11 @@ export const Header = () => {
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <img src={logoImage} alt="RAV Lanka Travels" className="h-36 w-auto" />
+            <img
+              src={logoImage}
+              alt="RAV Lanka Travels"
+              className="h-20 lg:h-36 w-auto transition-all duration-300"
+            />
           </Link>
 
           {/* Desktop Navigation */}
@@ -74,14 +77,17 @@ export const Header = () => {
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`rounded-full hover:bg-white/20 ${isScrolled ? "bg-muted text-foreground hover:bg-muted/80" : "bg-white/10 text-white"}`}
-            >
-              <User className="h-5 w-5" />
-            </Button>
+          <div className="flex items-center gap-4">
+            <Link to="/contact">
+              <Button
+                className={`hidden md:flex rounded-full px-6 font-semibold transition-all duration-300 ${isScrolled
+                  ? "bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/20"
+                  : "bg-white text-primary hover:bg-white/90"
+                  }`}
+              >
+                Contact Us
+              </Button>
+            </Link>
 
             {/* Mobile Menu Button */}
             <Button

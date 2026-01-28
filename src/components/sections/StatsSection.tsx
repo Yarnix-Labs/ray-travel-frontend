@@ -1,74 +1,64 @@
-import { useRef, useEffect } from "react";
-import { motion, useInView, useMotionValue, useSpring } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useInView } from "framer-motion";
 
-interface CounterProps {
+interface StatItem {
+  label: string;
   value: number;
-  suffix?: string;
+  suffix: string;
+  prefix?: string;
 }
 
-const Counter = ({ value, suffix = "" }: CounterProps) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(0);
-  const springValue = useSpring(motionValue, {
-    damping: 60,
-    stiffness: 100,
-  });
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
+const Counter = ({ value, suffix, prefix = "" }: { value: number; suffix: string; prefix?: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.round(latest));
+  const isInView = useInView(ref, { once: true });
 
   useEffect(() => {
     if (isInView) {
-      motionValue.set(value);
+      const controls = animate(count, value, {
+        duration: 2,
+        ease: "easeOut",
+      });
+      return controls.stop;
     }
-  }, [motionValue, isInView, value]);
+  }, [isInView, value, count]);
 
-  useEffect(() => {
-    const unsubscribe = springValue.on("change", (latest) => {
-      if (ref.current) {
-        ref.current.textContent = Math.floor(latest).toLocaleString() + suffix;
-      }
-    });
-    return unsubscribe;
-  }, [springValue, suffix]);
-
-  return <span ref={ref}>0{suffix}</span>;
+  return (
+    <div ref={ref} className="text-5xl md:text-6xl font-bold mb-3">
+      <motion.span>{prefix}</motion.span>
+      <motion.span>{rounded}</motion.span>
+      <motion.span>{suffix}</motion.span>
+    </div>
+  );
 };
 
-const stats = [
-  { id: "1", value: 500, suffix: "+", label: "Happy Customers" },
-  { id: "2", value: 150, suffix: "+", label: "Destinations" },
-  { id: "3", value: 20, suffix: "K+", label: "Tours Completed" },
-  { id: "4", value: 98, suffix: "%", label: "Satisfaction Rate" },
-];
-
 export const StatsSection = () => {
+  const stats: StatItem[] = [
+    { label: "HAPPY CUSTOMERS", value: 499, suffix: "+", prefix: "" },
+    { label: "DESTINATIONS", value: 149, suffix: "+", prefix: "" },
+    { label: "TOURS COMPLETED", value: 19, suffix: "K+", prefix: "" },
+    { label: "SATISFACTION RATE", value: 97, suffix: "%", prefix: "" }
+  ];
+
   return (
-    <section className="w-full bg-primary py-16 md:py-20">
+    <section className="py-16 bg-[#3db4c6]">
       <div className="container mx-auto px-4">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4"
-        >
-          {stats.map((stat, index) => (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
+          {stats.map((stat, i) => (
             <motion.div
-              key={stat.id}
-              initial={{ opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="text-center"
+              transition={{ delay: i * 0.1 }}
             >
-              <div className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground mb-2">
-                <Counter value={stat.value} suffix={stat.suffix} />
-              </div>
-              <p className="text-primary-foreground/80 text-sm md:text-base font-medium uppercase tracking-wider">
-                {stat.label}
-              </p>
+              <Counter value={stat.value} suffix={stat.suffix} prefix={stat.prefix} />
+              <div className="text-sm md:text-base font-medium tracking-wide">{stat.label}</div>
             </motion.div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

@@ -1,8 +1,12 @@
-import { useParams, Navigate } from "react-router-dom";
+import { useParams, Navigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getTourPackageBySlug } from "@/lib/data/tourPackages";
+import { ItineraryBrief } from "@/components/tours/ItineraryBrief";
+import { PackageDescription } from "@/components/tours/PackageDescription";
+import { TourDetailsSidebar } from "@/components/tours/TourDetailsSidebar";
+import { ItineraryDayCard } from "@/components/tours/ItineraryDayCard";
 
 // Import images
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
@@ -45,7 +49,7 @@ const TourPackageDetail = () => {
       <section className="relative h-[50vh] min-h-[400px]">
         <div className="absolute inset-0">
           <img
-            src={heroImage}
+            src={tourPackage.heroImage}
             alt={tourPackage.name}
             className="w-full h-full object-cover"
           />
@@ -63,90 +67,74 @@ const TourPackageDetail = () => {
         </div>
       </section>
 
-      {/* Itinerary Section */}
+      {/* Content Section */}
       <section className="py-16 md:py-24 px-4">
-        <div className="container mx-auto max-w-6xl">
-          {tourPackage.itinerary.map((day, index) => {
-            const images = dayImages[day.day] || dayImages[1];
-            const isReversed = index % 2 === 1;
+        <div className="container mx-auto max-w-7xl">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-12">
 
-            return (
-              <motion.div
-                key={day.day}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.6 }}
-                className={`flex flex-col ${isReversed ? 'lg:flex-row-reverse' : 'lg:flex-row'} gap-8 lg:gap-16 mb-24 last:mb-0`}
-              >
-                {/* Content */}
-                <div className="flex-1 flex flex-col justify-center">
-                  <h2 className="text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-4">
-                    {day.day} DAY
-                  </h2>
-                  <h3 className="text-xl md:text-2xl font-bold text-foreground mb-6">
-                    {day.title}
-                  </h3>
-                  <div className="w-24 h-1 bg-muted-foreground/30 mb-6" />
+            {/* Left Column - Main Content */}
+            <div>
+              <ItineraryBrief days={tourPackage.itinerary} />
+              <PackageDescription packageData={tourPackage} />
+            </div>
 
-                  {day.description && (
-                    <p className="text-muted-foreground leading-relaxed">
-                      {day.description}
-                    </p>
-                  )}
+            {/* Right Column - Sidebar */}
+            <div className="relative">
+              <div className="space-y-8">
+                <TourDetailsSidebar packageData={tourPackage} />
+              </div>
+            </div>
 
-                  {day.activities && (
-                    <div className="space-y-4">
-                      {day.activities.map((activity, actIndex) => (
-                        <div key={actIndex}>
-                          <h4 className="font-semibold text-foreground italic mb-2">
-                            {activity.title}
-                          </h4>
-                          <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-4">
-                            {activity.items.map((item, itemIndex) => (
-                              <li key={itemIndex}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+          </div>
+        </div>
+      </section>
 
-                {/* Images */}
-                <div className="flex-1 relative">
-                  <div className={`relative ${isReversed ? 'lg:pr-16' : 'lg:pl-16'}`}>
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.5, delay: 0.2 }}
-                      className="rounded-2xl overflow-hidden shadow-xl"
-                    >
-                      <img
-                        src={images.main}
-                        alt={`Day ${day.day} - ${day.location}`}
-                        className="w-full h-64 md:h-80 object-cover"
-                      />
-                    </motion.div>
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.5, delay: 0.4 }}
-                      className={`absolute ${isReversed ? '-left-8 lg:-left-16' : '-right-8 lg:-right-16'} -bottom-12 w-48 md:w-64 rounded-2xl overflow-hidden shadow-xl border-4 border-background`}
-                    >
-                      <img
-                        src={images.secondary}
-                        alt={`Day ${day.day} - Secondary`}
-                        className="w-full h-48 md:h-72 object-cover"
-                      />
-                    </motion.div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
+      {/* Highlights Section */}
+      <section className="py-16 md:py-24 bg-sky-50 px-4">
+        <div className="container mx-auto max-w-7xl">
+          <div className="flex flex-col items-center mb-12 md:mb-16 text-center">
+            <h2 className="text-3xl md:text-4xl font-bold text-blue-950 mb-4">
+              Highlights Of Your Journey
+            </h2>
+            <div className="flex gap-1.5">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              ))}
+            </div>
+          </div>
+
+          <div className="max-w-6xl mx-auto space-y-8">
+            {tourPackage.itinerary.map((day, index) => {
+              const images = dayImages[day.day] || dayImages[1];
+              // Using main image for the card
+              return (
+                <ItineraryDayCard
+                  key={day.day}
+                  day={day}
+                  image={images.main}
+                  isLast={index === tourPackage.itinerary.length - 1}
+                />
+              );
+            })}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="flex justify-center mt-12 md:mt-16"
+          >
+            <Link
+              to={`/book/${tourPackage.slug}`}
+              className="group relative inline-flex items-center gap-3 px-6 py-2.5 bg-blue-600 text-white rounded-full font-bold text-base hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-1"
+            >
+              Book This Package
+              <span className="group-hover:translate-x-1 transition-transform duration-300">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </span>
+            </Link>
+          </motion.div>
         </div>
       </section>
 

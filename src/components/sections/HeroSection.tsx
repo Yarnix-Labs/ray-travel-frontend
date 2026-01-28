@@ -1,7 +1,9 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight, Users, MapPin, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import heroImageSeaWomen from "@/assets/images/seawomen.jpg";
 import heroImageEveningBeach from "@/assets/images/eveningbeach.jpg";
 import heroImageBridge from "@/assets/images/bridge.jpg";
@@ -11,9 +13,12 @@ const heroImages = [heroImageSeaWomen, heroImageEveningBeach, heroImageBridge];
 export const HeroSection = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const handlePrevious = () => {
-    setCurrentImageIndex((prev) => (prev === 0 ? heroImages.length - 1 : prev - 1));
-  };
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev === heroImages.length - 1 ? 0 : prev + 1));
+    }, 8000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleNext = () => {
     setCurrentImageIndex((prev) => (prev === heroImages.length - 1 ? 0 : prev + 1));
@@ -37,43 +42,77 @@ export const HeroSection = () => {
       </AnimatePresence>
 
       {/* Content with Re-triggering Animation */}
-      <div className="relative z-10 container text-center">
-        <AnimatePresence initial={false}>
+      <div className="relative z-10 container flex flex-col items-center text-center px-4">
+        <AnimatePresence mode="wait">
           <motion.div
             key={`content-${currentImageIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeInOut" }}
-            className="absolute inset-x-0 top-1/2 -translate-y-1/2 space-y-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className="flex flex-col items-center space-y-6 md:space-y-8"
           >
-            <h1 className="hero-title-script leading-tight">
-              Travel & Adventures
-            </h1>
-            <p className="text-2xl md:text-3xl lg:text-4xl font-semibold text-primary-foreground drop-shadow-lg">
-              Where Would You Like To Go?
-            </p>
+            <div className="space-y-4">
+              <h1 className="hero-title-script leading-tight">
+                Travel & Adventures
+              </h1>
+              <p className="text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-2xl max-w-3xl">
+                Where Would You Like To Go?
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-2">
+              <Link to="/tour-packages">
+                <Button className="rounded-full px-8 py-6 text-lg font-bold bg-[#26B1B8] text-white hover:bg-[#20999F] transition-all shadow-xl shadow-[#26B1B8]/20 hover:-translate-y-1 active:scale-95 group">
+                  Explore Packages
+                  <ChevronRight className="ml-2 w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </Link>
+              <Link to="/destinations">
+                <Button variant="outline" className="rounded-full px-8 py-6 text-lg font-bold bg-transparent text-white backdrop-blur-md border border-white/30 hover:bg-white/10 transition-all hover:-translate-y-1 active:scale-95">
+                  Plan Destination
+                </Button>
+              </Link>
+            </div>
+
+            {/* Trust Badges Bar */}
+            <div className="flex flex-wrap justify-center items-center gap-3 md:gap-6 px-4 py-3 rounded-xl bg-black/30 backdrop-blur-md border border-white/10 shadow-2xl">
+              <div className="flex items-center gap-2 text-white/90">
+                <Users className="w-4 h-4 text-secondary" />
+                <span className="text-xs md:text-sm font-bold tracking-wider uppercase">10,000+ Happy Travelers</span>
+              </div>
+              <div className="w-px h-5 bg-white/20 hidden md:block" />
+              <div className="flex items-center gap-2 text-white/90">
+                <MapPin className="w-4 h-4 text-secondary" />
+                <span className="text-xs md:text-sm font-bold tracking-wider uppercase">500+ Destinations</span>
+              </div>
+              <div className="w-px h-5 bg-white/20 hidden md:block" />
+              <div className="flex items-center gap-2 text-white/90">
+                <Headphones className="w-4 h-4 text-secondary" />
+                <span className="text-xs md:text-sm font-bold tracking-wider uppercase">24/7 Support</span>
+              </div>
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Navigation Arrows */}
-      <Button
-        variant="icon-circle"
-        size="icon-lg"
-        onClick={handlePrevious}
-        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 text-primary-foreground z-20"
-      >
-        <ChevronLeft className="h-6 w-6" />
-      </Button>
-      <Button
-        variant="icon-circle"
-        size="icon-lg"
-        onClick={handleNext}
-        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 text-primary-foreground z-20"
-      >
-        <ChevronRight className="h-6 w-6" />
-      </Button>
+      {/* Carousel Pagination Dots */}
+      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3">
+        {heroImages.map((_, index) => (
+          <button
+            key={index}
+            onClick={() => setCurrentImageIndex(index)}
+            className={cn(
+              "transition-all duration-300 rounded-full",
+              currentImageIndex === index
+                ? "w-3 h-3 bg-[#26B1B8]"
+                : "w-3 h-3 bg-white/50 hover:bg-white/80"
+            )}
+            aria-label={`Go to slide ${index + 1}`}
+          />
+        ))}
+      </div>
+
     </section>
   );
 };

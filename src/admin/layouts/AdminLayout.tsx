@@ -1,65 +1,94 @@
 
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { AdminSidebar } from "@/admin/components/AdminSidebar";
+import { TopBar } from "@/admin/components/TopBar";
+import { ThemeProvider } from "@/admin/context/ThemeProvider";
+import { NotificationProvider } from "@/admin/context/NotificationContext";
 import { Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { getAdminPath, getAdminBasePath } from "@/admin/utils/adminPaths";
 
-export default function AdminLayout() {
+// Map paths to page titles
+const pageTitles: Record<string, string> = {
+    "": "Dashboard",
+    "tours": "Tour Packages",
+    "destinations": "Destinations",
+    "things-to-do": "Things To Do",
+    "blog": "Blog Posts",
+    "media": "Image Gallery",
+    "reviews": "Customer Reviews",
+    "profile": "My Profile",
+    "settings": "Settings",
+    "notifications": "Notifications",
+    "messages": "Contact Messages",
+    "bookings": "Booking Inquiries",
+};
+
+function getPageTitle(pathname: string, basePath: string): string {
+    const pathWithoutBase = basePath 
+        ? pathname.replace(basePath, '') 
+        : pathname;
+    const segments = pathWithoutBase.split('/').filter(Boolean);
+    
+    // Check if editing/creating (has ID or "new" segment)
+    if (segments.length > 1) {
+        const baseTitle = pageTitles[segments[0]] || segments[0];
+        if (segments[1] === "new") {
+            return `New ${baseTitle.replace(/s$/, '')}`;
+        }
+        return `Edit ${baseTitle.replace(/s$/, '')}`;
+    }
+    
+    return pageTitles[segments[0] || ""] || "Dashboard";
+}
+
+function AdminLayoutContent() {
     const location = useLocation();
     const { isAuthenticated, isLoading } = useAdminAuth();
-
-    // Create breadcrumbs from path
-    const pathSegments = location.pathname.split('/').filter(Boolean).slice(1); // remove 'admin'
+    const basePath = getAdminBasePath();
+    const pageTitle = getPageTitle(location.pathname, basePath);
 
     if (isLoading) {
-        return <div className="flex h-screen items-center justify-center">Loading...</div>;
+        return (
+            <div className="flex h-screen items-center justify-center bg-background">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                    <span className="text-sm text-muted-foreground">Loading...</span>
+                </div>
+            </div>
+        );
     }
 
     if (!isAuthenticated) {
-        return <Navigate to="/admin/login" state={{ from: location }} replace />;
+        return <Navigate to={getAdminPath("/login")} state={{ from: location }} replace />;
     }
 
     return (
         <SidebarProvider>
             <AdminSidebar />
-            <SidebarInset>
-                <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
-                    <div className="flex items-center gap-2 px-4">
-                        <SidebarTrigger className="-ml-1" />
-                        <Separator orientation="vertical" className="mr-2 h-4" />
-                        <Breadcrumb>
-                            <BreadcrumbList>
-                                <BreadcrumbItem className="hidden md:block">
-                                    <BreadcrumbLink href="/admin">Dashboard</BreadcrumbLink>
-                                </BreadcrumbItem>
-                                {pathSegments.map((segment, index) => {
-                                    const isLast = index === pathSegments.length - 1;
-                                    const cleanSegment = segment.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
-                                    return (
-                                        <div key={segment} className="flex items-center gap-2">
-                                            <BreadcrumbSeparator className="hidden md:block" />
-                                            <BreadcrumbItem>
-                                                {isLast ? (
-                                                    <BreadcrumbPage>{cleanSegment}</BreadcrumbPage>
-                                                ) : (
-                                                    <BreadcrumbLink href={`/admin/${segment}`}>{cleanSegment}</BreadcrumbLink>
-                                                )}
-                                            </BreadcrumbItem>
-                                        </div>
-                                    );
-                                })}
-                            </BreadcrumbList>
-                        </Breadcrumb>
-                    </div>
+            <SidebarInset className="bg-background">
+                <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-card/80 backdrop-blur-sm px-6 sticky top-0 z-10 transition-all">
+                    <SidebarTrigger className="-ml-2 text-muted-foreground hover:text-foreground" />
+                    <Separator orientation="vertical" className="h-6 mx-2" />
+                    <TopBar pageTitle={pageTitle} />
                 </header>
-                <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-                    <div className="min-h-[100vh] flex-1 rounded-xl bg-muted/30 md:min-h-min p-4">
+                <main className="flex-1 p-6">
+                    <div className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <Outlet />
                     </div>
-                </div>
+                </main>
             </SidebarInset>
         </SidebarProvider>
+    );
+}
+
+export default function AdminLayout() {
+    return (
+        <ThemeProvider>
+            <NotificationProvider>
+                <AdminLayoutContent />
+            </NotificationProvider>
+        </ThemeProvider>
     );
 }

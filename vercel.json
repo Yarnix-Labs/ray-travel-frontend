@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/admin/:path*",
+      "destination": "https://admin.ravlankatravels.com/:path*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

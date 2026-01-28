@@ -1,0 +1,39 @@
+name: Deploy to Vercel (Production)
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Install dependencies (for checks, optional but good)
+      - name: Install dependencies
+        run: npm install
+
+      # 🔥 Install Vercel CLI
+      - name: Install Vercel CLI
+        run: npm install -g vercel
+
+      # 🔥 Pull Vercel project settings (VERY IMPORTANT)
+      - name: Pull Vercel Environment Info
+        run: |
+          vercel pull --yes --environment=production \
+            --token=${{ secrets.VERCEL_TOKEN }}
+
+      # 🔥 Deploy to the SAME production project
+      - name: Deploy to Vercel
+        run: |
+          vercel deploy --prod \
+            --token=${{ secrets.VERCEL_TOKEN }}

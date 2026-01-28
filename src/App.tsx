@@ -93,6 +93,9 @@ const App = () => {
                     <Route path="messages" element={<ContactMessages />} />
                     <Route path="bookings" element={<BookingInquiries />} />
                     <Route path="support" element={<SupportDesk />} />
+                    <Route path="profile" element={<Profile />} />
+                    <Route path="settings" element={<Settings />} />
+                    <Route path="notifications" element={<Notifications />} />
                   </Route>
                 </>
               )}

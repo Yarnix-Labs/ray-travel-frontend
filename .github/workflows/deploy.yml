@@ -24,17 +24,18 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      # ✅ Pull env vars (NO org-id / project-id here)
+      # Pull env vars (optional but fine)
       - name: Pull Vercel Environment Info
-        run: |
-          vercel pull --yes \
-            --environment=production \
-            --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-      # ✅ Deploy with project lock (PERMANENT FIX)
+      # ✅ PERMANENT, CLEAN DEPLOY
       - name: Deploy to Vercel
-        run: |
-          vercel deploy --prod --yes \
-            --token=${{ secrets.VERCEL_TOKEN }} \
-            --org-id=team_PmjH0QNbZtNv3OQ0mBlB0RiT \
-            --project-id=prj_4qZulgVooPYP5cxmJLOPUtaNZ1bg
+        run: vercel deploy --prod --yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

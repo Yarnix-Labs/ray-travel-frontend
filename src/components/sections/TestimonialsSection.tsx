@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -56,7 +56,7 @@ const testimonials = [
 
 export const TestimonialsSection = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  
+
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     slidesToScroll: 3,
@@ -82,12 +82,12 @@ export const TestimonialsSection = () => {
     setSelectedIndex(Math.floor(snapIndex / 3));
   }, [emblaApi]);
 
-  useState(() => {
+  useEffect(() => {
     if (emblaApi) {
       emblaApi.on("select", onSelect);
       onSelect();
     }
-  });
+  }, [emblaApi, onSelect]);
 
   const totalPages = Math.ceil(testimonials.length / 3);
   const dots = Array.from({ length: totalPages }, (_, i) => i);
@@ -95,7 +95,7 @@ export const TestimonialsSection = () => {
   return (
     <section className="py-20 bg-muted/30 relative overflow-hidden">
       {/* Background Pattern */}
-      <div 
+      <div
         className="absolute inset-0 opacity-5"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500'%3E%3Cellipse cx='500' cy='250' rx='450' ry='200' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cellipse cx='500' cy='250' rx='300' ry='133' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cellipse cx='500' cy='250' rx='150' ry='67' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")`,
@@ -173,11 +173,10 @@ export const TestimonialsSection = () => {
             <button
               key={dotIndex}
               onClick={() => scrollTo(dotIndex)}
-              className={`rounded-full transition-all duration-300 ${
-                selectedIndex === dotIndex
-                  ? "w-3 h-3 bg-primary"
-                  : "w-4 h-4 bg-foreground/30 hover:bg-foreground/50"
-              }`}
+              className={`rounded-full transition-all duration-300 ${selectedIndex === dotIndex
+                ? "w-3 h-3 bg-primary"
+                : "w-4 h-4 bg-foreground/30 hover:bg-foreground/50"
+                }`}
               aria-label={`Go to testimonial group ${dotIndex + 1}`}
             />
           ))}

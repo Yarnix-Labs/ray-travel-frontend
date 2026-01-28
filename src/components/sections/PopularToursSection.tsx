@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, Heart } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -80,7 +80,7 @@ const tours = [
 export const PopularToursSection = () => {
   const [favorites, setFavorites] = useState<Set<string>>(new Set(["3"]));
   const [selectedIndex, setSelectedIndex] = useState(0);
-  
+
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     slidesToScroll: 4,
@@ -107,12 +107,12 @@ export const PopularToursSection = () => {
   }, [emblaApi]);
 
   // Set up the select callback
-  useState(() => {
+  useEffect(() => {
     if (emblaApi) {
       emblaApi.on("select", onSelect);
       onSelect();
     }
-  });
+  }, [emblaApi, onSelect]);
 
   const toggleFavorite = (id: string) => {
     setFavorites((prev) => {
@@ -159,19 +159,18 @@ export const PopularToursSection = () => {
               >
                 {/* Image */}
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <img 
-                    src={tour.image} 
+                  <img
+                    src={tour.image}
                     alt={tour.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   {/* Favorite Button */}
                   <button
                     onClick={() => toggleFavorite(tour.id)}
-                    className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
-                      favorites.has(tour.id)
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-primary"
-                    }`}
+                    className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors ${favorites.has(tour.id)
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-primary"
+                      }`}
                   >
                     <Heart className={`w-5 h-5 ${favorites.has(tour.id) ? "fill-current" : ""}`} />
                   </button>
@@ -214,11 +213,10 @@ export const PopularToursSection = () => {
             <button
               key={dotIndex}
               onClick={() => scrollTo(dotIndex)}
-              className={`rounded-full transition-all duration-300 ${
-                selectedIndex === dotIndex
-                  ? "w-3 h-3 bg-primary"
-                  : "w-4 h-4 bg-foreground/40 hover:bg-foreground/60"
-              }`}
+              className={`rounded-full transition-all duration-300 ${selectedIndex === dotIndex
+                ? "w-3 h-3 bg-primary"
+                : "w-4 h-4 bg-foreground/40 hover:bg-foreground/60"
+                }`}
               aria-label={`Go to slide group ${dotIndex + 1}`}
             />
           ))}

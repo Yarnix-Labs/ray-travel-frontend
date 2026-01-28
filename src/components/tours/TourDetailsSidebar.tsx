@@ -1,0 +1,79 @@
+import { TourPackage } from "@/lib/data/tourPackages";
+import { Tag, Clock, Users, ArrowRight, Phone, Mail } from "lucide-react";
+
+interface TourDetailsSidebarProps {
+    packageData: TourPackage;
+}
+
+export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => {
+    return (
+        <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-6 text-foreground">Tour Details</h2>
+            <div className="bg-white rounded-xl shadow-sm border p-6">
+                <div className="space-y-6">
+                    <div className="flex gap-4">
+                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                            <Tag className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Tour Ref No:</p>
+                            <p className="font-bold text-foreground">{packageData.refNo}</p>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                            <ArrowRight className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Type:</p>
+                            <p className="font-bold text-foreground">{packageData.category}</p>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                            <Clock className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Duration:</p>
+                            <p className="font-bold text-foreground">{packageData.duration} / {parseInt(packageData.duration) + 1} Days</p>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                            <Users className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Min no. of people:</p>
+                            <p className="font-bold text-foreground uppercase">{packageData.minPeople} Adult</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="border-t pt-6 mt-6">
+                    <p className="text-muted-foreground mb-6 leading-relaxed">
+                        If you have any questions to ask or need help to decide which tour is best for you, we are always happy to help.
+                    </p>
+
+                    <div className="space-y-4">
+                        <a href="tel:+94762866748" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
+                            <div className="w-5 h-5 flex items-center justify-center">
+                                <Phone className="w-4 h-4 text-blue-500 group-hover:text-primary transition-colors" />
+                            </div>
+                            <span>+94 76 2866 748</span>
+                        </a>
+
+                        <a href="mailto:hello@ravlankatravels.com" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
+                            <div className="w-5 h-5 flex items-center justify-center">
+                                <Mail className="w-4 h-4 text-blue-500 group-hover:text-primary transition-colors" />
+                            </div>
+                            <span className="text-sm">hello@ravlankatravels.com</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};

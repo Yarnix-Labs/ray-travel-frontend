@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { NewsletterSection } from "@/components/layout/NewsletterSection";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { DestinationsSection } from "@/components/sections/DestinationsSection";
 import { AboutSection } from "@/components/sections/AboutSection";
@@ -23,6 +24,7 @@ const Index = () => {
         <TestimonialsSection />
         <NewsSection />
       </main>
+      <NewsletterSection />
       <Footer />
     </div>
   );

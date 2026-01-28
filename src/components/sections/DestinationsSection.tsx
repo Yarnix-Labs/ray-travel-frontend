@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import destinatioSigiriya from "@/assets/images/sigiriyaDestination.jpg";
+import destinationSigiriya from "@/assets/images/sigiriyaDestination.jpg";
 import destinationElephant from "@/assets/images/elephant.jpg";
 import destinationTrain from "@/assets/images/trainDestination.jpg";
 import destinationFishing from "@/assets/images/fishing.jpg";
@@ -9,7 +9,7 @@ import destinationTea from "@/assets/images/tea.jpg";
 
 
 const destinations = [
-  { id: "sigiriya", image: destinatioSigiriya },
+  { id: "sigiriya", image: destinationSigiriya },
   { id: "wildlife", image: destinationElephant },
   { id: "nine-arch", image: destinationTrain },
   { id: "temple", image: destinationFishing },
@@ -44,8 +44,8 @@ export const DestinationsSection = () => {
             className="col-span-12 md:col-span-4 lg:col-span-3 relative group overflow-hidden rounded-2xl cursor-pointer"
           >
             <div className="aspect-[3/4] md:h-[320px] lg:h-[340px]">
-              <img 
-                src={destinations[0].image} 
+              <img
+                src={destinationSigiriya}
                 alt="Sigiriya Rock Fortress"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
@@ -61,8 +61,8 @@ export const DestinationsSection = () => {
             className="col-span-12 md:col-span-4 lg:col-span-6 relative group overflow-hidden rounded-2xl cursor-pointer"
           >
             <div className="aspect-[16/9] md:h-[320px] lg:h-[340px]">
-              <img 
-                src={destinations[1].image} 
+              <img
+                src={destinations[1].image}
                 alt="Wildlife Safari"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
@@ -78,8 +78,8 @@ export const DestinationsSection = () => {
             className="col-span-12 md:col-span-4 lg:col-span-3 relative group overflow-hidden rounded-2xl cursor-pointer"
           >
             <div className="aspect-[3/4] md:h-[320px] lg:h-[340px]">
-              <img 
-                src={destinations[2].image} 
+              <img
+                src={destinations[2].image}
                 alt="Nine Arch Bridge"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
@@ -96,8 +96,8 @@ export const DestinationsSection = () => {
             className="col-span-12 md:col-span-6 relative group overflow-hidden rounded-2xl cursor-pointer"
           >
             <div className="aspect-[16/9] md:h-[280px] lg:h-[300px]">
-              <img 
-                src={destinations[3].image} 
+              <img
+                src={destinations[3].image}
                 alt="Temple of the Tooth"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
@@ -113,8 +113,8 @@ export const DestinationsSection = () => {
             className="col-span-12 md:col-span-6 relative group overflow-hidden rounded-2xl cursor-pointer"
           >
             <div className="aspect-[16/9] md:h-[280px] lg:h-[300px]">
-              <img 
-                src={destinations[4].image} 
+              <img
+                src={destinations[4].image}
                 alt="Mirissa Beach"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />

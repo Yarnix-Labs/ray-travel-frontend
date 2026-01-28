@@ -15,6 +15,13 @@ export interface TourPackage {
   name: string;
   duration: string;
   heroImage: string;
+  price?: {
+    amount: number;
+    discountedAmount?: number;
+    currency: string;
+  };
+  type?: string;
+  published?: boolean;
   itinerary: DayItinerary[];
   vision: {
     title: string;
@@ -28,7 +35,14 @@ export const tourPackages: TourPackage[] = [
     id: "1",
     slug: "best-of-sri-lanka",
     name: "Best of Sri Lanka",
-    duration: "5 Days",
+    duration: "6 Nights / 7 Days",
+    type: "Adventure",
+    published: true,
+    price: {
+      amount: 930,
+      discountedAmount: 780,
+      currency: "USD"
+    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     itinerary: [
       {
@@ -164,7 +178,13 @@ export const tourPackages: TourPackage[] = [
     id: "2",
     slug: "cultural-triangle",
     name: "Cultural Triangle",
-    duration: "4 Days",
+    duration: "3 Nights / 4 Days",
+    type: "Culture",
+    published: true,
+    price: {
+      amount: 600,
+      currency: "USD"
+    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     itinerary: [
       {
@@ -232,7 +252,14 @@ export const tourPackages: TourPackage[] = [
     id: "3",
     slug: "beach-paradise",
     name: "Beach Paradise",
-    duration: "6 Days",
+    duration: "5 Nights / 6 Days",
+    type: "Honeymoon",
+    published: false,
+    price: {
+      amount: 1200,
+      discountedAmount: 1050,
+      currency: "USD"
+    },
     heroImage: "/tour-packages/best-of-srilanka-hero.jpg",
     itinerary: [
       {

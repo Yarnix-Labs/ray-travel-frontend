@@ -70,7 +70,7 @@ const App = () => {
                 <>
                   <Route path="/login" element={<AdminLogin />} />
 
-                  <Route path="/*" element={<AdminLayout />}>
+                  <Route path="/" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />
 
                     <Route path="tours" element={<TourList />} />
@@ -119,7 +119,7 @@ const App = () => {
 
                   {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
                   <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route path="/admin/*" element={<AdminLayout />}>
+                  <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />
 
                     <Route path="tours" element={<TourList />} />

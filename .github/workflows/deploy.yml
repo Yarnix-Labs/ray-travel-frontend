@@ -10,30 +10,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1️⃣ Checkout repository
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # 2️⃣ Setup Node.js
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      # Install dependencies (for checks, optional but good)
+      # 3️⃣ Install dependencies (optional but recommended)
       - name: Install dependencies
         run: npm install
 
-      # 🔥 Install Vercel CLI
+      # 4️⃣ Install Vercel CLI
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      # 🔥 Pull Vercel project settings (VERY IMPORTANT)
+      # 5️⃣ Pull Vercel environment + link project
       - name: Pull Vercel Environment Info
         run: |
-          vercel pull --yes --environment=production \
-            --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes \
+            --environment=production \
+            --token=${{ secrets.VERCEL_TOKEN }} \
+            --org-id=team_PmjH0QNbZtNv3OQ0mBlB0RiT \
+            --project-id=prj_4qZulgVooPYP5cxmJLOPUtaNZ1bg
 
-      # 🔥 Deploy to the SAME production project
+      # 6️⃣ Deploy to production (PERMANENT FIX)
       - name: Deploy to Vercel
         run: |
-          vercel deploy --prod \
-            --token=${{ secrets.VERCEL_TOKEN }}
+          vercel deploy --prod --yes \
+            --token=${{ secrets.VERCEL_TOKEN }} \
+            --org-id=team_PmjH0QNbZtNv3OQ0mBlB0RiT \
+            --project-id=prj_4qZulgVooPYP5cxmJLOPUtaNZ1bg

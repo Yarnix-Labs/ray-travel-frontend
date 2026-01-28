@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
 import Index from "./pages/Index";
 import TourPackageDetail from "./pages/TourPackageDetail";
@@ -47,6 +47,14 @@ import SupportDesk from "./admin/pages/SupportDesk";
 
 const queryClient = new QueryClient();
 
+// Redirect component for handling /admin/* on subdomain
+const AdminRedirect = () => {
+  const location = useLocation();
+  // Strip /admin from the start of the path
+  const newPath = location.pathname.replace(/^\/admin/, "") || "/";
+  return <Navigate to={newPath} replace />;
+};
+
 const App = () => {
   const host = window.location.hostname;
 
@@ -69,6 +77,7 @@ const App = () => {
               {isAdminSubdomain && (
                 <>
                   <Route path="/login" element={<AdminLogin />} />
+                  <Route path="/admin/*" element={<AdminRedirect />} />
 
                   <Route path="/" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />

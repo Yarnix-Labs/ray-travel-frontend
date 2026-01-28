@@ -24,7 +24,7 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      # Pull env vars (optional but fine)
+      # ✅ FIX: Token MUST be passed here
       - name: Pull Vercel Environment Info
         run: vercel pull --yes --environment=production
         env:
@@ -32,7 +32,7 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-      # ✅ PERMANENT, CLEAN DEPLOY
+      # ✅ FIX: Token MUST be passed here too
       - name: Deploy to Vercel
         run: vercel deploy --prod --yes
         env:

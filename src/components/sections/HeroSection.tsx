@@ -61,18 +61,44 @@ export const HeroSection = () => {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-2">
-              <Link to="/tour-packages">
-                <Button className="rounded-full px-8 py-6 text-lg font-bold bg-[#26B1B8] text-white hover:bg-[#20999F] transition-all shadow-xl shadow-[#26B1B8]/20 hover:-translate-y-1 active:scale-95 group">
+            {/* <div className="flex flex-row items-center justify-center gap-2 sm:gap-4 mt-2 w-full max-w-[95vw]"> */}
+            <div className="
+  flex flex-col
+  [@media(min-width:375px)]:flex-row
+  items-center justify-center
+  gap-3 mt-4 w-full px-4
+">
+
+              {/* <Link to="/tour-packages" className="flex-1 sm:flex-none max-w-[180px] sm:max-w-none">
+                <Button className="w-full rounded-full px-4 py-4 sm:px-8 sm:py-6 text-sm sm:text-lg font-bold bg-[#26B1B8] text-white hover:bg-[#20999F] transition-all shadow-xl shadow-[#26B1B8]/20 hover:-translate-y-1 active:scale-95 group">
+                  <span className="truncate">Explore Packages</span>
+                  <ChevronRight className="ml-1 sm:ml-2 w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </Link> */}
+
+              <Link to="/tour-packages" className="w-full [@media(min-width:375px)]:w-auto">
+                <Button className="w-full rounded-full px-6 py-4 text-sm font-bold bg-[#26B1B8] text-white hover:bg-[#20999F] transition-all shadow-xl shadow-[#26B1B8]/20 active:scale-95 group whitespace-nowrap">
                   Explore Packages
-                  <ChevronRight className="ml-2 w-5 h-5 transition-transform group-hover:translate-x-1" />
+                  <ChevronRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Button>
               </Link>
-              <Link to="/destinations">
-                <Button variant="outline" className="rounded-full px-8 py-6 text-lg font-bold bg-transparent text-white backdrop-blur-md border border-white/30 hover:bg-white/10 transition-all hover:-translate-y-1 active:scale-95">
+
+
+              {/* <Link to="/destinations" className="flex-1 sm:flex-none max-w-[180px] sm:max-w-none">
+                <Button variant="outline" className="w-full rounded-full px-4 py-4 sm:px-8 sm:py-6 text-sm sm:text-lg font-bold bg-transparent text-white backdrop-blur-md border border-white/30 hover:bg-white/10 transition-all hover:-translate-y-1 active:scale-95">
+                  <span className="truncate">Plan Destination</span>
+                </Button>
+              </Link> */}
+              <Link to="/destinations" className="w-full [@media(min-width:375px)]:w-auto">
+                <Button
+                  variant="outline"
+                  className="w-full rounded-full px-6 py-4 text-sm font-bold bg-transparent text-white backdrop-blur-md border border-white/30 hover:bg-white/10 transition-all active:scale-95 whitespace-nowrap"
+                >
                   Plan Destination
                 </Button>
               </Link>
+
+
             </div>
 
             {/* Trust Badges Bar */}

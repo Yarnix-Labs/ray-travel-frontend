@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  
+  <!-- ============================================ -->
+  <!-- HOME PAGE - HIGHEST PRIORITY -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- MAIN LISTING PAGES - HIGH PRIORITY -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/destinations</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- STATIC INFORMATION PAGES - MEDIUM PRIORITY -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/about</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/contact</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- TOUR PACKAGES - DYNAMIC ROUTES -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/best-of-sri-lanka</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/cultural-triangle</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- DESTINATIONS - DYNAMIC ROUTES -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/destinations/sigiriya</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/destinations/ella</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/destinations/galle</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/destinations/kandy</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- THINGS TO DO - DYNAMIC ROUTES -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/whale-watching</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/safari-adventure</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/tea-plantation-tour</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- BLOG POSTS - DYNAMIC ROUTES -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/blog/perfect-mediterranean-villa-experience</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog/sailing-adventures-around-the-world</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog/chasing-waterfalls-nature-lovers-guide</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog/tea-trails-of-sri-lanka</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog/ancient-kingdoms-sigiriya-and-beyond</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/blog/wildlife-encounters-ethical-elephant-experiences</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <!-- ============================================ -->
+  <!-- BOOKING PAGES - FOR PUBLISHED TOUR PACKAGES -->
+  <!-- ============================================ -->
+  <url>
+    <loc>https://ravlankatravels.com/book/best-of-sri-lanka</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://ravlankatravels.com/book/cultural-triangle</loc>
+    <lastmod>2026-02-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+</urlset>

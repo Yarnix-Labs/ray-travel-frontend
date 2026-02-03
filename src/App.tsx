@@ -1,49 +1,50 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
-import Index from "./pages/Index";
-import TourPackageDetail from "./pages/TourPackageDetail";
-import ThingToDoDetail from "./pages/ThingToDoDetail";
-import AboutUs from "./pages/AboutUs";
-import ContactUs from "./pages/ContactUs";
-import Blog from "./pages/Blog";
-import BlogPostDetail from "./pages/BlogPostDetail";
-import Destinations from "./pages/Destinations";
-import DestinationDetail from "./pages/DestinationDetail";
-import ThingsToDo from "./pages/ThingsToDo";
-import BookingPage from "./pages/BookingPage";
-import NotFound from "./pages/NotFound";
-
 import { AdminAuthProvider } from "./admin/context/AdminAuth";
-import AdminLayout from "./admin/layouts/AdminLayout";
-import AdminLogin from "./admin/pages/Login";
-import Dashboard from "./admin/pages/Dashboard";
-import TourList from "./admin/pages/tours/TourList";
-import TourForm from "./admin/pages/tours/TourForm";
-import DestinationList from "./admin/pages/destinations/DestinationList";
-import DestinationForm from "./admin/pages/destinations/DestinationForm";
-import MediaLibrary from "./admin/pages/MediaLibrary";
-import TourPackages from "./pages/TourPackages";
 import ScrollToTop from "./components/ScrollToTop";
+import PageLoader from "./components/PageLoader";
 
+// Public pages — lazy-loaded for code splitting
+const Index = lazy(() => import("./pages/Index"));
+const TourPackages = lazy(() => import("./pages/TourPackages"));
+const TourPackageDetail = lazy(() => import("./pages/TourPackageDetail"));
+const ThingToDoDetail = lazy(() => import("./pages/ThingToDoDetail"));
+const ThingsToDo = lazy(() => import("./pages/ThingsToDo"));
+const AboutUs = lazy(() => import("./pages/AboutUs"));
+const ContactUs = lazy(() => import("./pages/ContactUs"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPostDetail = lazy(() => import("./pages/BlogPostDetail"));
+const Destinations = lazy(() => import("./pages/Destinations"));
+const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
+const BookingPage = lazy(() => import("./pages/BookingPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-
-
-import BlogPosts from "./admin/pages/Blogs/BlogPosts";
-import BlogPostForm from "./admin/pages/Blogs/BlogPostForm";
-import ThingsToDoList from "./admin/pages/thingstodo/ThingsToDoList";
-import ThingsToDoForm from "./admin/pages/thingstodo/ThingsToDoForm";
-import CustomerReviews from "./admin/pages/CustomerReviews/CustomerReviews";
-import CustomerReviewForm from "./admin/pages/CustomerReviews/CustomerReviewForm";
-import Profile from "./admin/pages/Profile";
-import Settings from "./admin/pages/Settings";
-import Notifications from "./admin/pages/Notifications";
-import ContactMessages from "./admin/pages/ContactMessages/ContactMessages";
-import BookingInquiries from "./admin/pages/BookingInquiries/BookingInquiries";
-import SupportDesk from "./admin/pages/SupportDesk";
+// Admin layout & pages — lazy-loaded
+const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
+const AdminLogin = lazy(() => import("./admin/pages/Login"));
+const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
+const TourList = lazy(() => import("./admin/pages/tours/TourList"));
+const TourForm = lazy(() => import("./admin/pages/tours/TourForm"));
+const DestinationList = lazy(() => import("./admin/pages/destinations/DestinationList"));
+const DestinationForm = lazy(() => import("./admin/pages/destinations/DestinationForm"));
+const MediaLibrary = lazy(() => import("./admin/pages/MediaLibrary"));
+const BlogPosts = lazy(() => import("./admin/pages/Blogs/BlogPosts"));
+const BlogPostForm = lazy(() => import("./admin/pages/Blogs/BlogPostForm"));
+const ThingsToDoList = lazy(() => import("./admin/pages/thingstodo/ThingsToDoList"));
+const ThingsToDoForm = lazy(() => import("./admin/pages/thingstodo/ThingsToDoForm"));
+const CustomerReviews = lazy(() => import("./admin/pages/CustomerReviews/CustomerReviews"));
+const CustomerReviewForm = lazy(() => import("./admin/pages/CustomerReviews/CustomerReviewForm"));
+const Profile = lazy(() => import("./admin/pages/Profile"));
+const Settings = lazy(() => import("./admin/pages/Settings"));
+const Notifications = lazy(() => import("./admin/pages/Notifications"));
+const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/ContactMessages"));
+const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
+const SupportDesk = lazy(() => import("./admin/pages/SupportDesk"));
 
 const queryClient = new QueryClient();
 
@@ -71,7 +72,8 @@ const App = () => {
         <BrowserRouter>
           <ScrollToTop />
           <AdminAuthProvider>
-            <Routes>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
 
               {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
               {isAdminSubdomain && (
@@ -160,7 +162,8 @@ const App = () => {
                 </>
               )}
 
-            </Routes>
+              </Routes>
+            </Suspense>
           </AdminAuthProvider>
         </BrowserRouter>
       </TooltipProvider>

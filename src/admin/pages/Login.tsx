@@ -3,9 +3,10 @@ import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Lock } from "lucide-react";
+import { Lock, User, KeyRound } from "lucide-react";
 
 const AdminLogin = () => {
+    const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const { login } = useAdminAuth();
 
@@ -15,38 +16,89 @@ const AdminLogin = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 px-4">
-            <Card className="w-full max-w-md shadow-lg border-0 ring-1 ring-gray-200 dark:ring-gray-800">
-                <CardHeader className="text-center space-y-2 pb-6">
-                    <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-                        <Lock className="w-6 h-6 text-primary" />
+        <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden" style={{ backgroundColor: '#2f3541' }}>
+            {/* Animated background elements */}
+            <div className="absolute inset-0 overflow-hidden">
+                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full opacity-10" style={{ backgroundColor: '#209aa0' }}></div>
+                <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full opacity-10" style={{ backgroundColor: '#209aa0' }}></div>
+                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full opacity-5" style={{ backgroundColor: '#209aa0' }}></div>
+            </div>
+
+            <Card className="w-full max-w-md shadow-2xl border-0 relative z-10 bg-white dark:bg-gray-800">
+                <CardHeader className="text-center space-y-3 pb-6 pt-8">
+                    <div className="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-2 shadow-lg" style={{ backgroundColor: '#209aa0' }}>
+                        <Lock className="w-8 h-8 text-white" />
                     </div>
-                    <CardTitle className="text-2xl font-bold tracking-tight">Admin Access</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-3xl font-bold tracking-tight" style={{ color: '#2f3541' }}>
+                        Admin Portal
+                    </CardTitle>
+                    <CardDescription className="text-base">
                         Enter your credentials to access the dashboard
                     </CardDescription>
                 </CardHeader>
                 <form onSubmit={handleSubmit}>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-5 px-8">
                         <div className="space-y-2">
-                            <Input
-                                type="password"
-                                placeholder="Password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="h-11"
-                                autoFocus
-                            />
+                            <label className="text-sm font-medium" style={{ color: '#2f3541' }}>
+                                Username
+                            </label>
+                            <div className="relative">
+                                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                <Input
+                                    type="text"
+                                    placeholder="Enter your username"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    className="h-12 pl-11 border-2 focus:border-[#209aa0] focus:border-opacity-100 transition-all"
+                                    style={{ 
+                                        borderColor: '#e5e7eb'
+                                    }}
+                                    autoFocus
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium" style={{ color: '#2f3541' }}>
+                                Password
+                            </label>
+                            <div className="relative">
+                                <KeyRound className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                <Input
+                                    type="password"
+                                    placeholder="Enter your password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="h-12 pl-11 border-2 focus:border-[#209aa0] focus:border-opacity-100 transition-all"
+                                    style={{ 
+                                        borderColor: '#e5e7eb'
+                                    }}
+                                />
+                            </div>
                         </div>
                     </CardContent>
-                    <CardFooter>
-                        <Button type="submit" className="w-full h-11 text-base font-medium">
+                    <CardFooter className="px-8 pb-8 pt-2">
+                        <Button 
+                            type="submit" 
+                            className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02]"
+                            style={{ 
+                                backgroundColor: '#209aa0',
+                                color: 'white'
+                            }}
+                        >
                             Sign In
                         </Button>
                     </CardFooter>
                 </form>
-                <div className="px-6 pb-6 text-center text-xs text-muted-foreground">
-                    <p>Demo Password: <strong>admin123</strong></p>
+                <div className="px-8 pb-6 pt-2">
+                    <div className="p-4 rounded-lg" style={{ backgroundColor: '#f3f4f6' }}>
+                        <p className="text-sm text-center font-medium mb-2" style={{ color: '#2f3541' }}>
+                            Demo Credentials
+                        </p>
+                        <div className="space-y-1 text-xs text-center text-gray-600">
+                            <p><span className="font-semibold">Username:</span> admin</p>
+                            <p><span className="font-semibold">Password:</span> admin123</p>
+                        </div>
+                    </div>
                 </div>
             </Card>
         </div>

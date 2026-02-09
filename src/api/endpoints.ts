@@ -3,6 +3,8 @@
  * Used by both admin and public services for consistency.
  */
 export const ENDPOINTS = {
+    authLogin: "/auth/login",
+    authRefresh: "/auth/refresh",
     tours: "/tours",
     tourBySlug: (slug: string) => `/tours/by-slug/${slug}`,
     tourById: (id: string) => `/tours/${id}`,

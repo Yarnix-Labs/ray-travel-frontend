@@ -66,36 +66,36 @@ export const HeroSection = () => {
           {/* Main Headline */}
           <div className="space-y-2">
             <h1 className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-white italic leading-tight">
-              Your Gateway to
+              Your Gateway to <span className="text-[#26B1B8] md:hidden">Sri Lanka's</span>
             </h1>
             <h2 className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-[#26B1B8] italic leading-tight">
-              Sri Lanka's Adventure
+              <span className="hidden md:inline">Sri Lanka's</span> Adventure
             </h2>
           </div>
 
           {/* Subtitle */}
-          <p className="text-base md:text-lg text-white/80 max-w-2xl leading-relaxed">
+          <p className="text-sm md:text-lg text-white/80 max-w-2xl leading-relaxed px-4">
             Discover breathtaking destinations, immerse in rich culture,
             and create unforgettable memories on your perfect Sri Lankan journey.
           </p>
 
           {/* Search Bar */}
           <form onSubmit={handleSearch} className="w-full max-w-4xl mt-8">
-            <div className="flex flex-col md:flex-row items-stretch bg-white rounded-lg md:rounded-full shadow-2xl shadow-black/30 overflow-hidden">
+            <div className="flex items-center bg-white rounded-full shadow-2xl shadow-black/30 overflow-hidden p-1 md:p-0">
               {/* Search Input */}
-              <div className="flex-1 flex items-center px-4 py-3 md:py-4 border-b md:border-b-0 md:border-r border-gray-200">
-                <Search className="w-5 h-5 text-gray-400 mr-3 flex-shrink-0" />
+              <div className="flex-1 flex items-center px-4 py-2 md:py-4 md:border-r border-gray-200">
+                <Search className="w-4 h-4 md:w-5 md:h-5 text-gray-400 mr-2 md:mr-3 flex-shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search destinations..."
-                  className="w-full bg-transparent text-gray-800 placeholder:text-gray-400 focus:outline-none text-sm md:text-base"
+                  className="w-full bg-transparent text-gray-800 placeholder:text-gray-400 focus:outline-none text-xs md:text-base"
                 />
               </div>
 
-              {/* Region Dropdown */}
-              <div className="relative border-b md:border-b-0 md:border-r border-gray-200">
+              {/* Region Dropdown - Hidden on mobile */}
+              <div className="hidden md:block relative border-r border-gray-200">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -103,13 +103,13 @@ export const HeroSection = () => {
                     setIsRegionOpen(!isRegionOpen);
                     setIsTypeOpen(false);
                   }}
-                  className="flex items-center justify-between w-full md:w-40 px-4 py-3 md:py-4 text-gray-700 text-sm md:text-base hover:bg-gray-50 transition-colors"
+                  className="flex items-center justify-between w-40 px-4 py-4 text-gray-700 text-base hover:bg-gray-50 transition-colors"
                 >
                   <span className="truncate">{selectedRegion}</span>
                   <ChevronDown className={cn("w-4 h-4 ml-2 transition-transform", isRegionOpen && "rotate-180")} />
                 </button>
                 {isRegionOpen && (
-                  <div className="absolute top-full left-0 right-0 md:w-48 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
+                  <div className="absolute top-full left-0 right-0 w-48 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
                     {regions.map((region) => (
                       <button
                         key={region}
@@ -131,8 +131,8 @@ export const HeroSection = () => {
                 )}
               </div>
 
-              {/* Type Dropdown */}
-              <div className="relative border-b md:border-b-0 md:border-r border-gray-200">
+              {/* Type Dropdown - Hidden on mobile */}
+              <div className="hidden md:block relative border-r border-gray-200">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -140,13 +140,13 @@ export const HeroSection = () => {
                     setIsTypeOpen(!isTypeOpen);
                     setIsRegionOpen(false);
                   }}
-                  className="flex items-center justify-between w-full md:w-36 px-4 py-3 md:py-4 text-gray-700 text-sm md:text-base hover:bg-gray-50 transition-colors"
+                  className="flex items-center justify-between w-36 px-4 py-4 text-gray-700 text-base hover:bg-gray-50 transition-colors"
                 >
                   <span className="truncate">{selectedType}</span>
                   <ChevronDown className={cn("w-4 h-4 ml-2 transition-transform", isTypeOpen && "rotate-180")} />
                 </button>
                 {isTypeOpen && (
-                  <div className="absolute top-full left-0 right-0 md:w-44 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
+                  <div className="absolute top-full left-0 right-0 w-44 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
                     {packageTypes.map((type) => (
                       <button
                         key={type}
@@ -171,20 +171,21 @@ export const HeroSection = () => {
               {/* Search Button */}
               <button
                 type="submit"
-                className="flex items-center justify-center gap-2 bg-[#26B1B8] hover:bg-[#20999F] text-white font-semibold px-6 md:px-8 py-3 md:py-4 transition-all duration-300 hover:shadow-lg active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 bg-[#26B1B8] hover:bg-[#20999F] text-white font-semibold px-4 md:px-8 py-2 md:py-4 rounded-full md:rounded-none transition-all duration-300 hover:shadow-lg active:scale-[0.98]"
               >
                 <Search className="w-4 h-4" />
-                <span>Search Destinations</span>
+                <span className="hidden md:inline">Search Destinations</span>
+                <span className="md:hidden">Search</span>
               </button>
             </div>
           </form>
 
           {/* Stats Section */}
-          <div className="flex items-center justify-center gap-8 md:gap-16 mt-12">
+          <div className="grid grid-cols-3 w-full max-w-md gap-4 mt-8 md:mt-12 md:flex md:items-center md:justify-center md:gap-16">
             {stats.map((stat, index) => (
               <div key={index} className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-white tracking-tight">{stat.value}</div>
-                <div className="text-xs md:text-sm text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
+                <div className="text-lg md:text-3xl font-bold text-white tracking-tight">{stat.value}</div>
+                <div className="text-[10px] md:text-sm text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
               </div>
             ))}
           </div>

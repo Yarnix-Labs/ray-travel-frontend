@@ -27,13 +27,14 @@ import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { thingsToDoService, AdminThingToDo as ThingToDo } from "@/admin/services/thingsToDoService";
+import { useThingsToDo, useThingsToDoMutations } from "@/hooks/useAdminData";
 
 export default function ThingsToDoList() {
     const navigate = useNavigate();
-    const [data, setData] = useState<ThingToDo[]>([]);
-    const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+
+    const { data: activities = [], isLoading: loading } = useThingsToDo();
+    const { deleteMutation, updateMutation } = useThingsToDoMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
@@ -42,51 +43,17 @@ export default function ThingsToDoList() {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    useEffect(() => {
-        loadData();
-    }, []);
 
-    const loadData = () => {
-        setLoading(true);
-        try {
-            const activities = thingsToDoService.getAll();
-            setData(activities);
-        } catch (error) {
-            toast.error("Failed to load activities");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (deleteId) {
-            try {
-                thingsToDoService.delete(deleteId);
-                setData(prev => prev.filter(p => p.id !== deleteId));
-                toast.success("Activity deleted successfully");
-            } catch (error) {
-                toast.error("Failed to delete activity");
-            } finally {
-                setDeleteId(null);
-            }
+            deleteMutation.mutate(deleteId, {
+                onSettled: () => setDeleteId(null)
+            });
         }
     };
 
-    const handleTogglePublish = (id: string, currentStatus: boolean) => {
-        try {
-            thingsToDoService.update(id, { published: !currentStatus });
-            // Optimistic Update
-            setData(prev => prev.map(item =>
-                item.id === id ? { ...item, published: !currentStatus } : item
-            ));
-
-            toast.success(!currentStatus
-                ? "Activity published"
-                : "Activity unpublished"
-            );
-        } catch (error) {
-            toast.error("Failed to update status");
-        }
+    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+        updateMutation.mutate({ id, data: { published: !currentStatus } });
     };
 
     const clearFilters = () => {
@@ -95,14 +62,14 @@ export default function ThingsToDoList() {
 
     // Stats calculation
     const stats = useMemo(() => {
-        const published = data.filter(item => item.published).length;
-        const categories = new Set(data.map(item => item.category)).size;
-        return { total: data.length, published, categories };
-    }, [data]);
+        const published = activities.filter(item => item.published).length;
+        const categories = new Set(activities.map(item => item.category)).size;
+        return { total: activities.length, published, categories };
+    }, [activities]);
 
     // Derived Data
     const filteredData = useMemo(() => {
-        return data.filter(item => {
+        return activities.filter(item => {
             // Search Filter
             const matchesSearch =
                 item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -110,7 +77,7 @@ export default function ThingsToDoList() {
 
             return matchesSearch;
         });
-    }, [data, searchQuery]);
+    }, [activities, searchQuery]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -245,7 +212,7 @@ export default function ThingsToDoList() {
 
                             {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {data.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {activities.length}
                             </div>
                         </div>
                     </div>

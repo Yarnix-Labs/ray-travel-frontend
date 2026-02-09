@@ -19,8 +19,11 @@ export interface TourPackage {
   duration: string;
   type: string;
   heroImage: string;
-  price: number;
-  discountedPrice?: number;
+  price: {
+    amount: number;
+    currency: string;
+    discountedAmount?: number;
+  };
   refNo: string;
   category: string;
   minPeople: number;

@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
-import { destinations } from "@/lib/data/destinations";
+import { usePublicDestinations } from "@/hooks/usePublicData";
 import { Link } from "react-router-dom";
 
 export const DestinationsSection = () => {
-  if (destinations.length === 0) return null;
+  const { data: destinations = [], isLoading } = usePublicDestinations();
+
+  if (isLoading || destinations.length === 0) return null;
 
   // For the homepage, we might want to show a specific subset or just the first few
   const displayDestinations = destinations.slice(0, 5);

@@ -10,7 +10,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { destinationService, AdminDestination as Destination } from '@/admin/services/destinationService';
+import { useDestination, useDestinationMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -62,11 +62,11 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
-            ? 'border-0'
-            : `border-2 border-dashed p-6 ${isDragging
-              ? 'border-primary bg-primary/5 scale-[1.01]'
-              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-            }`
+          ? 'border-0'
+          : `border-2 border-dashed p-6 ${isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+          }`
           }`}
       >
         {preview ? (
@@ -125,8 +125,10 @@ export default function DestinationForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
-  const [loading, setLoading] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
+
+  const { data: destination, isLoading: loading } = useDestination(id);
+  const { createMutation, updateMutation } = useDestinationMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
@@ -143,31 +145,18 @@ export default function DestinationForm() {
     name: 'contentBlocks'
   });
 
-  // Load existing data for edit mode
+  // Reset form when data is loaded
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      try {
-        const destination = destinationService.getById(id);
-        if (destination) {
-          form.reset({
-            title: destination.name || '',
-            heroImage: destination.image || '',
-            headerTitle: destination.headerTitle || '',
-            headerImage: destination.headerImage || '',
-            contentBlocks: destination.contentBlocks || []
-          });
-        } else {
-          toast.error('Destination not found');
-          navigate('/admin/destinations');
-        }
-      } catch (error) {
-        toast.error('Failed to load destination');
-      } finally {
-        setLoading(false);
-      }
+    if (destination) {
+      form.reset({
+        title: destination.name || '',
+        heroImage: destination.image || '',
+        headerTitle: destination.headerTitle || '',
+        headerImage: destination.headerImage || '',
+        contentBlocks: destination.contentBlocks || []
+      });
     }
-  }, [id, isEditMode]);
+  }, [destination, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -216,29 +205,23 @@ export default function DestinationForm() {
   };
 
   const onSubmit = async (data: any) => {
-    setSaving(true);
-    try {
-      const payload: Partial<Destination> = {
-        name: data.title,
-        image: data.heroImage,
-        headerTitle: data.headerTitle,
-        headerImage: data.headerImage,
-        contentBlocks: data.contentBlocks,
-        slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
-      };
+    const payload = {
+      name: data.title,
+      image: data.heroImage,
+      headerTitle: data.headerTitle,
+      headerImage: data.headerImage,
+      contentBlocks: data.contentBlocks,
+      slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
+    };
 
-      if (isEditMode && id) {
-        destinationService.update(id, payload);
-        toast.success('Destination updated successfully');
-      } else {
-        destinationService.create(payload as any);
-        toast.success('Destination created successfully');
-      }
-      navigate('/admin/destinations');
-    } catch (error) {
-      toast.error('Failed to save destination');
-    } finally {
-      setSaving(false);
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload }, {
+        onSuccess: () => navigate('/admin/destinations')
+      });
+    } else {
+      createMutation.mutate(payload as any, {
+        onSuccess: () => navigate('/admin/destinations')
+      });
     }
   };
 
@@ -490,13 +473,13 @@ export default function DestinationForm() {
                     setActiveSection(section.id);
                   }}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
                     }`}
                 >
                   <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted text-muted-foreground'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
                     }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (

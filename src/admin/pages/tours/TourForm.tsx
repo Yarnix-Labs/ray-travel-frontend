@@ -12,7 +12,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { tourStore } from '@/admin/pages/tours/TourList';
+import { useTour, useTourMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -55,11 +55,11 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
-            ? 'border-0'
-            : `border-2 border-dashed p-6 ${isDragging
-              ? 'border-primary bg-primary/5 scale-[1.01]'
-              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-            }`
+          ? 'border-0'
+          : `border-2 border-dashed p-6 ${isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+          }`
           }`}
       >
         {preview ? (
@@ -117,8 +117,10 @@ export default function TourForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
-  const [loading, setLoading] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
+
+  const { data: tour, isLoading: loading } = useTour(id);
+  const { createMutation, updateMutation } = useTourMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
@@ -155,36 +157,28 @@ export default function TourForm() {
   const watchCurrency = form.watch('currency');
   const watchPriceTitle = form.watch('priceTitle');
 
-  // Load existing data for edit mode
+  // Reset form when data is loaded
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      const tour = tourStore.getById(id);
-      if (tour) {
-        form.reset({
-          title: tour.name || '',
-          heroImage: tour.heroImage || '',
-          itineraryBrief: tour.itinerary || [],
-          tourRefNo: tour.slug || '',
-          packageType: tour.type || '',
-          duration: tour.duration || '',
-          minPeople: 2, // Not in base type
-          priceTitle: '6 Nights Package Starts From', // Form-only field
-          originalPrice: tour.price?.amount || 930,
-          discountedPrice: tour.price?.discountedAmount || 780,
-          currency: tour.price?.currency || 'USD',
-          packageDescription: tour.description || '',
-          includes: tour.includes || '',
-          excludes: tour.excludes || '',
-          highlights: tour.highlights || []
-        });
-      } else {
-        toast.error('Tour package not found');
-        navigate('/admin/tours');
-      }
-      setLoading(false);
+    if (tour) {
+      form.reset({
+        title: tour.name || '',
+        heroImage: tour.heroImage || '',
+        itineraryBrief: tour.itinerary || [],
+        tourRefNo: tour.slug || '',
+        packageType: tour.type || '',
+        duration: tour.duration || '',
+        minPeople: 2, // Not in base type
+        priceTitle: '6 Nights Package Starts From', // Form-only field
+        originalPrice: tour.price?.amount || 930,
+        discountedPrice: tour.price?.discountedAmount || 780,
+        currency: tour.price?.currency || 'USD',
+        packageDescription: tour.description || '',
+        includes: tour.includes || '',
+        excludes: tour.excludes || '',
+        highlights: tour.highlights || []
+      });
     }
-  }, [id, isEditMode]);
+  }, [tour, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -228,39 +222,33 @@ export default function TourForm() {
   }, []);
 
   const onSubmit = async (data) => {
-    setSaving(true);
-    try {
-      const payload = {
-        name: data.title,
-        heroImage: data.heroImage,
-        slug: data.tourRefNo,
-        type: data.packageType,
-        duration: data.duration,
-        minPeople: data.minPeople,
-        description: data.packageDescription,
-        includes: data.includes,
-        excludes: data.excludes,
-        itinerary: data.itineraryBrief,
-        highlights: data.highlights,
-        price: {
-          amount: data.originalPrice,
-          discountedAmount: data.discountedPrice,
-          currency: data.currency
-        }
-      };
-
-      if (isEditMode && id) {
-        tourStore.update(id, payload);
-        toast.success('Tour package updated successfully');
-      } else {
-        tourStore.create(payload);
-        toast.success('Tour package created successfully');
+    const payload = {
+      name: data.title,
+      heroImage: data.heroImage,
+      slug: data.tourRefNo,
+      type: data.packageType,
+      duration: data.duration,
+      minPeople: data.minPeople,
+      description: data.packageDescription,
+      includes: data.includes,
+      excludes: data.excludes,
+      itinerary: data.itineraryBrief,
+      highlights: data.highlights,
+      price: {
+        amount: data.originalPrice,
+        discountedAmount: data.discountedPrice,
+        currency: data.currency
       }
-      navigate('/admin/tours');
-    } catch (error) {
-      toast.error('Failed to save tour package');
-    } finally {
-      setSaving(false);
+    };
+
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload }, {
+        onSuccess: () => navigate('/admin/tours')
+      });
+    } else {
+      createMutation.mutate(payload as any, {
+        onSuccess: () => navigate('/admin/tours')
+      });
     }
   };
 
@@ -712,13 +700,13 @@ export default function TourForm() {
                     setActiveSection(section.id);
                   }}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
                     }`}
                 >
                   <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted text-muted-foreground'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
                     }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (

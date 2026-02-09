@@ -46,7 +46,15 @@ const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/Contact
 const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
 const SupportDesk = lazy(() => import("./admin/pages/SupportDesk"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 // Redirect component for handling /admin/* on subdomain
 const AdminRedirect = () => {

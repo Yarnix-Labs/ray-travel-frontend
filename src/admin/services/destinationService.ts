@@ -1,12 +1,12 @@
+import { ApiService, BaseEntity } from "./api";
+import { ENDPOINTS } from "@/api/endpoints";
+import type { Destination } from "@/lib/data/destinations";
 
-import { MockService, BaseEntity } from "./api";
-import { destinations, Destination } from "@/lib/data/destinations";
+export interface AdminDestination extends Destination, BaseEntity {}
 
-export interface AdminDestination extends Destination, BaseEntity { }
-
-class DestinationService extends MockService<AdminDestination> {
+class DestinationService extends ApiService<AdminDestination> {
     constructor() {
-        super("ray_admin_destinations", destinations as AdminDestination[]);
+        super(ENDPOINTS.destinations);
     }
 }
 

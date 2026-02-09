@@ -2,9 +2,10 @@ import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, Heart } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
-import { tourPackages as tours } from "@/lib/data/tourPackages";
+import { usePublicTours } from "@/hooks/usePublicData";
 
 export const PopularToursSection = () => {
+  const { data: tours = [], isLoading } = usePublicTours();
   const [favorites, setFavorites] = useState<Set<string>>(new Set(["3"]));
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -57,8 +58,8 @@ export const PopularToursSection = () => {
   const totalPages = Math.ceil(tours.length / 4);
   const dots = Array.from({ length: totalPages }, (_, i) => i);
 
-  if (tours.length === 0) {
-    return null; // Or a placeholder section
+  if (isLoading || tours.length === 0) {
+    return null; // Hide section while loading or if no tours
   }
 
   return (
@@ -116,7 +117,7 @@ export const PopularToursSection = () => {
 
                   {/* Price */}
                   <div className="flex items-baseline gap-1 mb-4">
-                    <span className="text-xl font-bold text-primary">${tour.price}</span>
+                    <span className="text-xl font-bold text-primary">${tour.price?.amount || 0}</span>
                     <span className="text-sm text-muted-foreground">/ Per Person</span>
                   </div>
 

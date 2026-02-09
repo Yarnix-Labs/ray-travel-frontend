@@ -25,16 +25,16 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
+import { useBlogs, useBlogMutations } from "@/hooks/useAdminData";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { blogService, AdminBlogPost } from "@/admin/services/blogService";
-
 export default function BlogPosts() {
     const navigate = useNavigate();
-    const [data, setData] = useState<AdminBlogPost[]>([]);
-    const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+
+    const { data: posts = [], isLoading: loading } = useBlogs();
+    const { deleteMutation, updateMutation } = useBlogMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
@@ -43,55 +43,17 @@ export default function BlogPosts() {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    useEffect(() => {
-        loadData();
-    }, []);
 
-    const loadData = () => {
-        setLoading(true);
-        try {
-            const posts = blogService.getAll();
-            setData(posts);
-        } catch (error) {
-            toast.error("Failed to load blog posts");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (deleteId) {
-            try {
-                blogService.delete(deleteId);
-                toast.success("Blog post deleted successfully");
-                loadData();
-            } catch (error) {
-                toast.error("Failed to delete post");
-            } finally {
-                setDeleteId(null);
-            }
+            deleteMutation.mutate(deleteId, {
+                onSettled: () => setDeleteId(null)
+            });
         }
     };
 
-    const handleTogglePublish = (id: string, currentStatus: boolean) => {
-        // Optimistic Update
-        setData(prev => prev.map(item =>
-            item.id === id ? { ...item, published: !currentStatus } : item
-        ));
-
-        try {
-            blogService.update(id, { published: !currentStatus });
-            toast.success(!currentStatus
-                ? "Post published"
-                : "Post unpublished"
-            );
-        } catch (error) {
-            // Revert on error
-            setData(prev => prev.map(item =>
-                item.id === id ? { ...item, published: currentStatus } : item
-            ));
-            toast.error("Failed to update status");
-        }
+    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+        updateMutation.mutate({ id, data: { published: !currentStatus } });
     };
 
     const clearFilters = () => {
@@ -100,14 +62,14 @@ export default function BlogPosts() {
 
     // Stats calculation
     const stats = useMemo(() => {
-        const published = data.filter(item => item.published).length;
-        const categories = new Set(data.map(item => item.category)).size;
-        return { total: data.length, published, categories };
-    }, [data]);
+        const published = posts.filter(item => item.published).length;
+        const categories = new Set(posts.map(item => item.category)).size;
+        return { total: posts.length, published, categories };
+    }, [posts]);
 
     // Derived Data
     const filteredData = useMemo(() => {
-        return data.filter(item => {
+        return posts.filter(item => {
             // Search Filter
             const matchesSearch =
                 item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -115,7 +77,7 @@ export default function BlogPosts() {
 
             return matchesSearch;
         });
-    }, [data, searchQuery]);
+    }, [posts, searchQuery]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -241,7 +203,7 @@ export default function BlogPosts() {
 
                             {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {data.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {posts.length}
                             </div>
                         </div>
                     </div>
@@ -309,8 +271,8 @@ export default function BlogPosts() {
                                                 <Badge
                                                     variant="secondary"
                                                     className={`text-xs font-medium ${item.published
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20"
-                                                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                                                        ? "bg-green-500/10 text-green-600 border border-green-500/20"
+                                                        : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                                                         }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}

@@ -26,15 +26,16 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 
-import { destinationService, AdminDestination } from "@/admin/services/destinationService";
+import { useDestinations, useDestinationMutations } from "@/hooks/useAdminData";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DestinationList() {
     const navigate = useNavigate();
-    const [data, setData] = useState<AdminDestination[]>([]);
-    const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+
+    const { data: destinations = [], isLoading: loading } = useDestinations();
+    const { deleteMutation, updateMutation } = useDestinationMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
@@ -43,33 +44,12 @@ export default function DestinationList() {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    useEffect(() => {
-        loadData();
-    }, []);
 
-    const loadData = () => {
-        setLoading(true);
-        try {
-            const destinations = destinationService.getAll();
-            setData(destinations);
-        } catch (error) {
-            toast.error("Failed to load destinations");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (deleteId) {
-            try {
-                destinationService.delete(deleteId);
-                toast.success("Destination deleted successfully");
-                loadData();
-            } catch (error) {
-                toast.error("Failed to delete destination");
-            } finally {
-                setDeleteId(null);
-            }
+            deleteMutation.mutate(deleteId, {
+                onSettled: () => setDeleteId(null)
+            });
         }
     };
 
@@ -77,36 +57,20 @@ export default function DestinationList() {
         setSearchQuery("");
     };
 
-    const handleTogglePublish = (id: string, currentStatus: boolean) => {
-        // Optimistic Update
-        setData(prev => prev.map(item =>
-            item.id === id ? { ...item, published: !currentStatus } : item
-        ));
-
-        try {
-            destinationService.update(id, { published: !currentStatus });
-            toast.success(currentStatus
-                ? "Destination unpublished"
-                : "Destination published"
-            );
-        } catch (error) {
-            setData(prev => prev.map(item =>
-                item.id === id ? { ...item, published: currentStatus } : item
-            ));
-            toast.error("Failed to update status");
-        }
+    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+        updateMutation.mutate({ id, data: { published: !currentStatus } });
     };
 
     // Stats calculation
     const stats = useMemo(() => {
-        const totalTours = data.reduce((sum, item) => sum + (item.tours || 0), 0);
-        const published = data.filter(item => item.published).length;
-        return { total: data.length, totalTours, published };
-    }, [data]);
+        const totalTours = destinations.reduce((sum, item) => sum + (item.tours || 0), 0);
+        const published = destinations.filter(item => item.published).length;
+        return { total: destinations.length, totalTours, published };
+    }, [destinations]);
 
     // Derived Data
     const filteredData = useMemo(() => {
-        return data.filter(item => {
+        return destinations.filter(item => {
             // Search Filter
             const matchesSearch =
                 item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -114,7 +78,7 @@ export default function DestinationList() {
 
             return matchesSearch;
         });
-    }, [data, searchQuery]);
+    }, [destinations, searchQuery]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -240,7 +204,7 @@ export default function DestinationList() {
 
                             {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {data.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {destinations.length}
                             </div>
                         </div>
                     </div>
@@ -302,8 +266,8 @@ export default function DestinationList() {
                                                 <Badge
                                                     variant="secondary"
                                                     className={`text-xs font-medium ${item.published
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20"
-                                                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                                                        ? "bg-green-500/10 text-green-600 border border-green-500/20"
+                                                        : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                                                         }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}

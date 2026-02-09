@@ -1,6 +1,6 @@
-
-import { MockService, BaseEntity } from "./api";
-import { thingsToDo, ThingToDo } from "@/lib/data/thingsToDo";
+import { ApiService, BaseEntity } from "./api";
+import { ENDPOINTS } from "@/api/endpoints";
+import type { ThingToDo } from "@/lib/data/thingsToDo";
 
 export interface AdminThingToDo extends ThingToDo, BaseEntity {
     category: string;
@@ -9,9 +9,9 @@ export interface AdminThingToDo extends ThingToDo, BaseEntity {
     published?: boolean;
 }
 
-class ThingsToDoService extends MockService<AdminThingToDo> {
+class ThingsToDoService extends ApiService<AdminThingToDo> {
     constructor() {
-        super("ray_admin_things_to_do", thingsToDo as AdminThingToDo[]);
+        super(ENDPOINTS.thingsToDo);
     }
 }
 

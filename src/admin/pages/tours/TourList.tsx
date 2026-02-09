@@ -19,8 +19,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { 
-    Edit, Trash2, Eye, Filter, RefreshCcw, Plus, Search, 
+import {
+    Edit, Trash2, Eye, Filter, RefreshCcw, Plus, Search,
     Package, TrendingUp, Globe, Clock, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight
 } from "lucide-react";
@@ -28,50 +28,17 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 
-// In-memory store (replaces removed tourService)
-export interface AdminTourPackage {
-    id: string;
-    name: string;
-    slug: string;
-    heroImage?: string;
-    type?: string;
-    duration?: string;
-    itinerary: { location?: string; [key: string]: unknown }[];
-    price?: { amount?: number; discountedAmount?: number; currency?: string };
-    description?: string;
-    includes?: string;
-    excludes?: string;
-    highlights?: string[];
-    published?: boolean;
-}
-
-const tourStoreList: AdminTourPackage[] = [];
-export const tourStore = {
-    getAll: () => [...tourStoreList],
-    getById: (id: string) => tourStoreList.find((t) => t.id === id),
-    create: (payload: Omit<AdminTourPackage, "id">) => {
-        const id = `tour-${Date.now()}`;
-        const item: AdminTourPackage = { ...payload, id };
-        tourStoreList.push(item);
-        return item;
-    },
-    update: (id: string, payload: Partial<AdminTourPackage>) => {
-        const i = tourStoreList.findIndex((t) => t.id === id);
-        if (i >= 0) tourStoreList[i] = { ...tourStoreList[i], ...payload };
-    },
-    delete: (id: string) => {
-        const i = tourStoreList.findIndex((t) => t.id === id);
-        if (i >= 0) tourStoreList.splice(i, 1);
-    },
-};
+import { useTours, useTourMutations } from "@/hooks/useAdminData";
+import { AdminTourPackage } from "@/admin/services/tourService";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TourList() {
     const navigate = useNavigate();
-    const [data, setData] = useState<AdminTourPackage[]>([]);
-    const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+
+    const { data: tours = [], isLoading: loading } = useTours();
+    const { deleteMutation, updateMutation } = useTourMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
@@ -82,45 +49,17 @@ export default function TourList() {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    useEffect(() => {
-        loadData();
-    }, []);
 
-    const loadData = () => {
-        setLoading(true);
-        setData(tourStore.getAll());
-        setLoading(false);
-    };
-
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (deleteId) {
-            tourStore.delete(deleteId);
-            toast.success("Tour package deleted successfully");
-            setDeleteId(null);
-            loadData();
+            deleteMutation.mutate(deleteId, {
+                onSettled: () => setDeleteId(null)
+            });
         }
     };
 
-    const handleTogglePublish = (id: string, currentStatus: boolean) => {
-        // Optimistic Update
-        setData(prev => prev.map(item => 
-            item.id === id ? { ...item, published: !currentStatus } : item
-        ));
-
-        // Call API
-        try {
-            tourStore.update(id, { published: !currentStatus });
-            toast.success(currentStatus 
-                ? "Package unpublished successfully" 
-                : "Package published successfully"
-            );
-        } catch (error) {
-            // Revert on error
-            setData(prev => prev.map(item => 
-                item.id === id ? { ...item, published: currentStatus } : item
-            ));
-            toast.error("Failed to update status");
-        }
+    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+        updateMutation.mutate({ id, data: { published: !currentStatus } });
     };
 
     const clearFilters = () => {
@@ -131,37 +70,38 @@ export default function TourList() {
 
     // Stats calculation
     const stats = useMemo(() => {
-        const published = data.filter(item => item.published).length;
-        const draft = data.filter(item => !item.published).length;
-        const types = new Set(data.map(item => item.type).filter(Boolean)).size;
-        return { total: data.length, published, draft, types };
-    }, [data]);
+        const published = tours.filter(item => item.published).length;
+        const draft = tours.filter(item => !item.published).length;
+        const types = new Set(tours.map(item => item.type).filter(Boolean)).size;
+        return { total: tours.length, published, draft, types };
+    }, [tours]);
 
     // Derived Data
     const filteredData = useMemo(() => {
-        return data.filter(item => {
+        return tours.filter(item => {
             // Search Filter
-            const matchesSearch = 
+            const matchesSearch =
                 item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 item.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                item.itinerary.some(day => 
+                item.itinerary.some(day =>
                     day.location.toLowerCase().includes(searchQuery.toLowerCase())
                 );
+            // ... existing filter logic continues but uses 'tours'
 
             // Status Filter
-            const matchesStatus = 
+            const matchesStatus =
                 statusFilter === "all" ? true :
-                statusFilter === "published" ? item.published :
-                statusFilter === "draft" ? !item.published : true;
+                    statusFilter === "published" ? item.published :
+                        statusFilter === "draft" ? !item.published : true;
 
             // Type Filter
-            const matchesType = 
+            const matchesType =
                 typeFilter === "all" ? true :
-                item.type === typeFilter;
+                    item.type === typeFilter;
 
             return matchesSearch && matchesStatus && matchesType;
         });
-    }, [data, searchQuery, statusFilter, typeFilter]);
+    }, [tours, searchQuery, statusFilter, typeFilter]);
 
     // Reset to page 1 when filters change
     useEffect(() => {
@@ -176,9 +116,9 @@ export default function TourList() {
     }, [filteredData, currentPage, pageSize]);
 
     const uniqueTypes = useMemo(() => {
-        const types = new Set(data.map(item => item.type).filter(Boolean));
+        const types = new Set(tours.map(item => item.type).filter(Boolean));
         return Array.from(types);
-    }, [data]);
+    }, [tours]);
 
     const columns: Column<AdminTourPackage>[] = [
         {
@@ -187,10 +127,10 @@ export default function TourList() {
             render: (item) => (
                 <div className={`flex items-center gap-4 ${!item.published ? 'opacity-60' : ''}`}>
                     <div className="h-14 w-24 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                        <img 
-                            src={item.heroImage} 
-                            alt={item.name} 
-                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-110" 
+                        <img
+                            src={item.heroImage}
+                            alt={item.name}
+                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-110"
                         />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -215,8 +155,8 @@ export default function TourList() {
                         {item.duration}
                     </div>
                     {item.type && (
-                        <Badge 
-                            variant="secondary" 
+                        <Badge
+                            variant="secondary"
                             className="w-fit text-[10px] px-2 py-0.5 font-medium bg-primary/10 text-primary border-0"
                         >
                             {item.type}
@@ -270,13 +210,12 @@ export default function TourList() {
                         aria-label="Toggle publish"
                         className="data-[state=checked]:bg-green-500"
                     />
-                    <Badge 
-                        variant={item.published ? "default" : "secondary"} 
-                        className={`text-xs font-medium ${
-                            item.published 
-                                ? "bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/20" 
-                                : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                        }`}
+                    <Badge
+                        variant={item.published ? "default" : "secondary"}
+                        className={`text-xs font-medium ${item.published
+                            ? "bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/20"
+                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                            }`}
                     >
                         {item.published ? "Published" : "Draft"}
                     </Badge>
@@ -303,7 +242,7 @@ export default function TourList() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
@@ -317,7 +256,7 @@ export default function TourList() {
                             Manage your travel packages and itineraries
                         </p>
                     </div>
-                    <Button 
+                    <Button
                         onClick={() => navigate("/admin/tours/new")}
                         className="gap-2 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200"
                     >
@@ -388,14 +327,14 @@ export default function TourList() {
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search by package name, ref, or destination..." 
+                            <Input
+                                placeholder="Search by package name, ref, or destination..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-10 h-10 bg-background border-border focus:border-primary"
                             />
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                             <Select value={statusFilter} onValueChange={setStatusFilter}>
                                 <SelectTrigger className="w-[140px] h-10 bg-background border-border">
@@ -436,10 +375,10 @@ export default function TourList() {
                             </Select>
 
                             {(searchQuery || statusFilter !== "all" || typeFilter !== "all") && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={clearFilters} 
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clearFilters}
                                     className="h-10 px-3 text-muted-foreground hover:text-foreground gap-2"
                                 >
                                     <RefreshCcw className="h-3.5 w-3.5" />
@@ -449,7 +388,7 @@ export default function TourList() {
 
                             {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {data.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {tours.length}
                             </div>
                         </div>
                     </div>
@@ -474,10 +413,10 @@ export default function TourList() {
                                             <div className={`flex items-center gap-4 ${!item.published ? 'opacity-60' : ''}`}>
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                                                     {item.heroImage ? (
-                                                        <img 
-                                                            src={item.heroImage} 
-                                                            alt={item.name} 
-                                                            className="h-full w-full object-cover" 
+                                                        <img
+                                                            src={item.heroImage}
+                                                            alt={item.name}
+                                                            className="h-full w-full object-cover"
                                                         />
                                                     ) : (
                                                         <div className="h-full w-full flex items-center justify-center">
@@ -533,13 +472,12 @@ export default function TourList() {
                                                     onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
                                                     className="data-[state=checked]:bg-green-500"
                                                 />
-                                                <Badge 
+                                                <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${
-                                                        item.published 
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20" 
-                                                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                                                    }`}
+                                                    className={`text-xs font-medium ${item.published
+                                                        ? "bg-green-500/10 text-green-600 border border-green-500/20"
+                                                        : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                                                        }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}
                                                 </Badge>
@@ -551,10 +489,10 @@ export default function TourList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/tour-packages/${item.slug}`, '_blank')}
                                                             >
                                                                 <Eye className="h-4 w-4" />
@@ -566,10 +504,10 @@ export default function TourList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => navigate(`/admin/tours/${item.id}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
@@ -581,10 +519,10 @@ export default function TourList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
@@ -622,12 +560,12 @@ export default function TourList() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            
+
                             {/* Page Info */}
                             <div className="text-sm font-medium">
                                 Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
                             </div>
-                            
+
                             {/* Navigation Buttons */}
                             <div className="flex items-center gap-1">
                                 <Button
@@ -678,13 +616,13 @@ export default function TourList() {
                             </div>
                             <h3 className="text-lg font-semibold text-foreground mb-2">No packages found</h3>
                             <p className="text-muted-foreground text-sm max-w-sm">
-                                {searchQuery || statusFilter !== "all" || typeFilter !== "all" 
+                                {searchQuery || statusFilter !== "all" || typeFilter !== "all"
                                     ? "Try adjusting your filters to find what you're looking for."
                                     : "Get started by creating your first tour package."
                                 }
                             </p>
                             {!searchQuery && statusFilter === "all" && typeFilter === "all" && (
-                                <Button 
+                                <Button
                                     onClick={() => navigate("/admin/tours/new")}
                                     className="mt-4 gap-2"
                                 >

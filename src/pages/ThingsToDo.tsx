@@ -68,7 +68,7 @@ const ThingsToDo = () => {
                                         <div className="relative overflow-hidden">
                                             <img
                                                 src={activity.heroImage}
-                                                alt={activity.name}
+                                                alt={activity.title}
                                                 className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                                             />
                                             <div className="absolute top-4 left-4">
@@ -86,10 +86,10 @@ const ThingsToDo = () => {
                                                 </div>
                                             </div>
                                             <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
-                                                {activity.name}
+                                                {activity.title}
                                             </h3>
                                             <p className="text-muted-foreground mb-4 flex-1 line-clamp-3">
-                                                {activity.tagline}
+                                                {activity.tagline || activity.description}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-4 border-t">
                                                 <Link to={`/things-to-do/${activity.slug}`} className="w-full">

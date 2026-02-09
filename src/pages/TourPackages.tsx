@@ -4,10 +4,36 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/images/sigiriyaDestination.jpg";
-
-import { tourPackages } from "@/lib/data/tourPackages";
+import { usePublicTours } from "@/hooks/usePublicData";
+import PageLoader from "@/components/PageLoader";
 
 const TourPackages = () => {
+    const { data: tourPackages = [], isLoading, error } = usePublicTours();
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-background">
+                <Header />
+                <PageLoader />
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-background">
+                <Header />
+                <main className="container mx-auto px-4 py-16">
+                    <div className="text-center py-20">
+                        <h2 className="text-2xl font-semibold text-destructive">Failed to load tour packages</h2>
+                        <p className="mt-2 text-muted-foreground">Please try again later or contact us for assistance.</p>
+                    </div>
+                </main>
+                <Footer />
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-background">
             <Header />
@@ -68,7 +94,7 @@ const TourPackages = () => {
                                                 {tour.duration}
                                             </span>
                                             <span className="text-lg font-bold text-primary">
-                                                ${tour.price}
+                                                ${tour.price?.amount || 0}
                                             </span>
                                         </div>
                                         <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">

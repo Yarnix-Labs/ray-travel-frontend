@@ -17,8 +17,8 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useThingToDo, useThingsToDoMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
-import { thingsToDoService, AdminThingToDo as ThingToDo } from '@/admin/services/thingsToDoService';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
@@ -69,11 +69,11 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
-            ? 'border-0'
-            : `border-2 border-dashed p-6 ${isDragging
-              ? 'border-primary bg-primary/5 scale-[1.01]'
-              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-            }`
+          ? 'border-0'
+          : `border-2 border-dashed p-6 ${isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+          }`
           }`}
       >
         {preview ? (
@@ -132,8 +132,10 @@ export default function ThingsToDoForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
-  const [loading, setLoading] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
+
+  const { data: thing, isLoading: loading } = useThingToDo(id);
+  const { createMutation, updateMutation } = useThingsToDoMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
@@ -153,34 +155,21 @@ export default function ThingsToDoForm() {
     name: 'contentBlocks'
   });
 
-  // Load existing data for edit mode
+  // Reset form when data is loaded
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      try {
-        const activity = thingsToDoService.getById(id);
-        if (activity) {
-          form.reset({
-            title: activity.name || '',
-            heroImage: activity.heroImage || '',
-            category: activity.category || '',
-            duration: activity.duration || '',
-            difficulty: activity.difficulty || '',
-            headerTitle: activity.tagline || '',
-            headerImage: activity.heroImage || '',
-            contentBlocks: activity.highlights || []
-          });
-        } else {
-          toast.error('Activity not found');
-          navigate('/admin/things-to-do');
-        }
-      } catch (error) {
-        toast.error('Failed to load activity');
-      } finally {
-        setLoading(false);
-      }
+    if (thing) {
+      form.reset({
+        title: thing.name || '',
+        heroImage: thing.heroImage || '',
+        category: thing.category || '',
+        duration: thing.duration || '',
+        difficulty: thing.difficulty || '',
+        headerTitle: thing.tagline || '',
+        headerImage: thing.heroImage || '',
+        contentBlocks: thing.highlights || []
+      });
     }
-  }, [id, isEditMode]);
+  }, [thing, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -229,31 +218,25 @@ export default function ThingsToDoForm() {
   };
 
   const onSubmit = async (data: any) => {
-    setSaving(true);
-    try {
-      const payload: Partial<ThingToDo> = {
-        name: data.title,
-        heroImage: data.heroImage,
-        category: data.category,
-        duration: data.duration,
-        difficulty: data.difficulty,
-        tagline: data.headerTitle,
-        highlights: data.contentBlocks,
-        slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
-      };
+    const payload = {
+      name: data.title,
+      heroImage: data.heroImage,
+      category: data.category,
+      duration: data.duration,
+      difficulty: data.difficulty,
+      tagline: data.headerTitle,
+      highlights: data.contentBlocks,
+      slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
+    };
 
-      if (isEditMode && id) {
-        thingsToDoService.update(id, payload);
-        toast.success('Activity updated successfully');
-      } else {
-        thingsToDoService.create(payload as any);
-        toast.success('Activity created successfully');
-      }
-      navigate('/admin/things-to-do');
-    } catch (error) {
-      toast.error('Failed to save activity');
-    } finally {
-      setSaving(false);
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload }, {
+        onSuccess: () => navigate('/admin/things-to-do')
+      });
+    } else {
+      createMutation.mutate(payload as any, {
+        onSuccess: () => navigate('/admin/things-to-do')
+      });
     }
   };
 
@@ -559,13 +542,13 @@ export default function ThingsToDoForm() {
                     setActiveSection(section.id);
                   }}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
                     }`}
                 >
                   <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted text-muted-foreground'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
                     }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (

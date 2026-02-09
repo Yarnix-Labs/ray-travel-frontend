@@ -2,13 +2,25 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { destinations } from "@/lib/data/destinations";
+import { usePublicDestinations } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPin, Calendar } from "lucide-react";
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import PageLoader from "@/components/PageLoader";
 
 const Destinations = () => {
+    const { data: destinations = [], isLoading, error } = usePublicDestinations();
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-background">
+                <Header />
+                <PageLoader />
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-background text-foreground">
             <Header />

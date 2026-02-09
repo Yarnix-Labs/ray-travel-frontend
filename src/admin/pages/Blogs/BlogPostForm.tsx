@@ -17,7 +17,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { blogService, AdminBlogPost as BlogPost } from '@/admin/services/blogService';
+import { useBlog, useBlogMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -69,11 +69,11 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
-            ? 'border-0'
-            : `border-2 border-dashed p-6 ${isDragging
-              ? 'border-primary bg-primary/5 scale-[1.01]'
-              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-            }`
+          ? 'border-0'
+          : `border-2 border-dashed p-6 ${isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+          }`
           }`}
       >
         {preview ? (
@@ -132,8 +132,10 @@ export default function BlogPostForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+
+  const { data: post, isLoading: loading } = useBlog(id);
+  const { createMutation, updateMutation } = useBlogMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
@@ -153,34 +155,21 @@ export default function BlogPostForm() {
     name: 'contentBlocks'
   });
 
-  // Load existing data for edit mode
+  // Reset form when data is loaded
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      try {
-        const post = blogService.getById(id);
-        if (post) {
-          form.reset({
-            title: post.title || '',
-            heroImage: post.image || '',
-            category: post.category || '',
-            date: post.publishedAt || '',
-            author: post.author || '',
-            headerTitle: post.headerTitle || '',
-            headerImage: post.headerImage || '',
-            contentBlocks: (post.contentBlocks as any) || []
-          });
-        } else {
-          toast.error('Blog post not found');
-          navigate('/admin/blog');
-        }
-      } catch (error) {
-        toast.error('Failed to load blog post');
-      } finally {
-        setLoading(false);
-      }
+    if (post) {
+      form.reset({
+        title: post.title || '',
+        heroImage: post.image || '',
+        category: post.category || '',
+        date: post.publishedAt || '',
+        author: post.author || '',
+        headerTitle: post.headerTitle || '',
+        headerImage: post.headerImage || '',
+        contentBlocks: (post.contentBlocks as any) || []
+      });
     }
-  }, [id, isEditMode]);
+  }, [post, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -229,36 +218,30 @@ export default function BlogPostForm() {
   };
 
   const onSubmit = async (data: any) => {
-    setSaving(true);
-    try {
-      const payload: Partial<BlogPost> = {
-        title: data.title,
-        image: data.heroImage,
-        category: data.category,
-        publishedAt: data.date,
-        author: data.author,
-        headerTitle: data.headerTitle,
-        headerImage: data.headerImage,
-        contentBlocks: data.contentBlocks,
-        slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''),
-        // Also map to public facing fields for compatibility
-        date: data.date,
-        excerpt: data.title, // Simple excerpt fallback
-        content: data.contentBlocks?.filter(b => b.type === 'description').map(b => b.content) || []
-      };
+    const payload = {
+      title: data.title,
+      image: data.heroImage,
+      category: data.category,
+      publishedAt: data.date,
+      author: data.author,
+      headerTitle: data.headerTitle,
+      headerImage: data.headerImage,
+      contentBlocks: data.contentBlocks,
+      slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''),
+      // Also map to public facing fields for compatibility
+      date: data.date,
+      excerpt: data.title, // Simple excerpt fallback
+      content: data.contentBlocks?.filter((b: any) => b.type === 'description').map((b: any) => b.content) || []
+    };
 
-      if (isEditMode && id) {
-        blogService.update(id, payload);
-        toast.success('Blog post updated successfully');
-      } else {
-        blogService.create(payload as any);
-        toast.success('Blog post created successfully');
-      }
-      navigate('/admin/blog');
-    } catch (error) {
-      toast.error('Failed to save blog post');
-    } finally {
-      setSaving(false);
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload }, {
+        onSuccess: () => navigate('/admin/blog')
+      });
+    } else {
+      createMutation.mutate(payload as any, {
+        onSuccess: () => navigate('/admin/blog')
+      });
     }
   };
 
@@ -558,13 +541,13 @@ export default function BlogPostForm() {
                     setActiveSection(section.id);
                   }}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
                     }`}
                 >
                   <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted text-muted-foreground'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
                     }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (

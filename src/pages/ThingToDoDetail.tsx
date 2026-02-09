@@ -20,16 +20,16 @@ const ThingToDoDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       {/* Hero Section */}
       <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${activity.heroImage})` }}
         >
           <div className="absolute inset-0 bg-black/50" />
         </div>
-        <motion.div 
+        <motion.div
           className="relative z-10 text-center text-white px-4"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -39,8 +39,8 @@ const ThingToDoDetail = () => {
             <Clock className="w-5 h-5" />
             {activity.duration}
           </span>
-          <h1 className="text-4xl md:text-6xl font-bold mb-4">{activity.name}</h1>
-          <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">{activity.tagline}</p>
+          <h1 className="text-4xl md:text-6xl font-bold mb-4">{activity.title}</h1>
+          <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">{activity.tagline || activity.description}</p>
         </motion.div>
       </section>
 
@@ -55,7 +55,7 @@ const ThingToDoDetail = () => {
             className="text-center"
           >
             <h2 className="text-3xl font-bold mb-6 text-foreground">Overview</h2>
-            <p className="text-lg text-muted-foreground leading-relaxed">{activity.overview}</p>
+            <p className="text-lg text-muted-foreground leading-relaxed">{activity.overview || activity.description}</p>
           </motion.div>
         </div>
       </section>
@@ -71,7 +71,7 @@ const ThingToDoDetail = () => {
           >
             Experience Highlights
           </motion.h2>
-          
+
           <div className="space-y-24">
             {activity.highlights.map((highlight, index) => (
               <motion.div
@@ -85,8 +85,8 @@ const ThingToDoDetail = () => {
                 {/* Image */}
                 <div className="w-full lg:w-1/2 relative">
                   <div className="relative overflow-hidden rounded-2xl shadow-xl">
-                    <img 
-                      src={highlight.image} 
+                    <img
+                      src={highlight.image}
                       alt={highlight.title}
                       className="w-full h-[300px] md:h-[400px] object-cover"
                     />
@@ -125,8 +125,8 @@ const ThingToDoDetail = () => {
             className="flex flex-col lg:flex-row gap-12 items-center"
           >
             <div className="w-full lg:w-1/2">
-              <img 
-                src={activity.vision.image} 
+              <img
+                src={activity.vision.image}
                 alt={activity.vision.title}
                 className="w-full h-[400px] object-cover rounded-2xl shadow-xl"
               />
@@ -146,13 +146,13 @@ const ThingToDoDetail = () => {
 
       {/* Contact Section */}
       <section className="relative py-20 px-4">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${safariSunset})` }}
         >
           <div className="absolute inset-0 bg-black/70" />
         </div>
-        
+
         <div className="container mx-auto max-w-6xl relative z-10">
           <div className="flex flex-col lg:flex-row gap-12">
             {/* Contact Info */}
@@ -166,7 +166,7 @@ const ThingToDoDetail = () => {
               <p className="text-white/80">
                 Ready to experience this adventure? Contact us to book your spot or ask any questions.
               </p>
-              
+
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-coral rounded-full flex items-center justify-center">

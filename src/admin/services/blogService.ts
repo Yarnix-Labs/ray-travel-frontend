@@ -1,5 +1,6 @@
-import { MockService } from "./api";
-import { blogPosts, BlogPost } from "@/lib/data/blogPosts";
+import { ApiService } from "./api";
+import { ENDPOINTS } from "@/api/endpoints";
+import type { BlogPost } from "@/lib/data/blogPosts";
 
 export interface AdminBlogPost extends BlogPost {
     published?: boolean;
@@ -9,9 +10,9 @@ export interface AdminBlogPost extends BlogPost {
     contentBlocks?: { type?: string; content?: string; title?: string; image?: string; description?: string }[];
 }
 
-class BlogService extends MockService<AdminBlogPost> {
+class BlogService extends ApiService<AdminBlogPost> {
     constructor() {
-        super("ray_admin_blogs", blogPosts as AdminBlogPost[]);
+        super(ENDPOINTS.blogs);
     }
 }
 

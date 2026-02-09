@@ -2,11 +2,12 @@ import { useParams, Navigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { getTourPackageBySlug } from "@/lib/data/tourPackages";
+import { usePublicTourBySlug } from "@/hooks/usePublicData";
 import { ItineraryBrief } from "@/components/tours/ItineraryBrief";
 import { PackageDescription } from "@/components/tours/PackageDescription";
 import { TourDetailsSidebar } from "@/components/tours/TourDetailsSidebar";
 import { ItineraryDayCard } from "@/components/tours/ItineraryDayCard";
+import PageLoader from "@/components/PageLoader";
 
 // Import images
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
@@ -35,9 +36,18 @@ const dayImages: Record<number, { main: string; secondary: string }> = {
 
 const TourPackageDetail = () => {
   const { slug } = useParams<{ slug: string }>();
-  const tourPackage = slug ? getTourPackageBySlug(slug) : undefined;
+  const { data: tourPackage, isLoading, error } = usePublicTourBySlug(slug);
 
-  if (!tourPackage) {
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <PageLoader />
+      </div>
+    );
+  }
+
+  if (error || !tourPackage) {
     return <Navigate to="/tour-packages" replace />;
   }
 

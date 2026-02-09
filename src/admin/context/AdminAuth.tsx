@@ -1,10 +1,11 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
+import { adminAuthService } from "@/admin/services/authService";
 
 interface AdminAuthContextType {
     isAuthenticated: boolean;
-    login: (password: string) => boolean;
+    login: (email: string, password: string) => Promise<boolean>;
     logout: () => void;
     isLoading: boolean;
 }
@@ -20,15 +21,20 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         // Check if user is logged in
         const storedAuth = localStorage.getItem("ray_admin_auth");
-        if (storedAuth === "true") {
+        const storedToken = localStorage.getItem("ray_auth_token");
+        if (storedAuth === "true" || !!storedToken) {
             setIsAuthenticated(true);
         }
         setIsLoading(false);
     }, []);
 
-    const login = (password: string) => {
-        // Simple hardcoded password for demo
-        if (password === "admin123") {
+    const login = async (email: string, password: string) => {
+        try {
+            const data = await adminAuthService.login({ email, password });
+            const accessToken = data.data.tokens.accessToken;
+            const refreshToken = data.data.tokens.refreshToken;
+            localStorage.setItem("ray_auth_token", accessToken);
+            localStorage.setItem("ray_refresh_token", refreshToken);
             localStorage.setItem("ray_admin_auth", "true");
             setIsAuthenticated(true);
             toast.success("Welcome back, Admin!");
@@ -37,14 +43,15 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
             const from = location.state?.from?.pathname || "/admin";
             navigate(from, { replace: true });
             return true;
-        } else {
-            toast.error("Invalid password");
+        } catch {
             return false;
         }
     };
 
     const logout = () => {
         localStorage.removeItem("ray_admin_auth");
+        localStorage.removeItem("ray_auth_token");
+        localStorage.removeItem("ray_refresh_token");
         setIsAuthenticated(false);
         toast.info("Logged out successfully");
         navigate("/admin/login");

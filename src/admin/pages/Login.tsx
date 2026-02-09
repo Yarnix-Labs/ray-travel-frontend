@@ -6,13 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Lock, User, KeyRound } from "lucide-react";
 
 const AdminLogin = () => {
-    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const { login } = useAdminAuth();
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        login(password);
+        await login(email, password);
     };
 
     return (
@@ -40,15 +40,15 @@ const AdminLogin = () => {
                     <CardContent className="space-y-5 px-8">
                         <div className="space-y-2">
                             <label className="text-sm font-medium" style={{ color: '#2f3541' }}>
-                                Username
+                                Email
                             </label>
                             <div className="relative">
                                 <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                                 <Input
-                                    type="text"
-                                    placeholder="Enter your username"
-                                    value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
+                                    type="email"
+                                    placeholder="Enter your email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
                                     className="h-12 pl-11 border-2 focus:border-[#209aa0] focus:border-opacity-100 transition-all"
                                     style={{ 
                                         borderColor: '#e5e7eb'

@@ -9,7 +9,9 @@ export const ENDPOINTS = {
 
     destinations: "/destinations",
     destinationBySlug: (slug: string) => `/destinations/by-slug/${slug}`,
-    destinationById: (id: string) => `/destinations/${id}`,
+    destinationById: (id: string) => `/destinations/published/${id}`,
+    destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
+    
 
     blogs: "/blogs",
     blogBySlug: (slug: string) => `/blogs/by-slug/${slug}`,

@@ -28,6 +28,26 @@ export async function getPublicTourBySlug(slug: string): Promise<TourPackage | u
 }
 
 // --- Destinations ---
+
+interface DestinationListResponse {
+    items: Destination[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
+
+export async function getPublicDestinationsList(page: number = 1): Promise<DestinationListResponse> {
+    const { data } = await axiosInstance.get(ENDPOINTS.destinationsList(page));
+    return data.data;
+    
+}
+
 export async function getPublicDestinations(): Promise<Destination[]> {
     const { data } = await axiosInstance.get<Destination[]>(ENDPOINTS.destinations);
     return data;
@@ -43,6 +63,25 @@ export async function getPublicDestinationBySlug(slug: string): Promise<Destinat
         return list.find((d) => d.slug === slug);
     }
 }
+
+// ✅ Get single destination by ID (published)
+export async function getPublicDestinationById(id: number): Promise<Destination> {
+    try {
+        const { data } = await axiosInstance.get(
+            ENDPOINTS.destinationById(id.toString())
+        );
+        
+        console.log("📡 API Response for destination ID", id, ":", data);
+        
+        // Return the nested destination object
+        return data.data;
+    } catch (error) {
+        console.error("❌ Error fetching destination by ID:", error);
+        throw error;
+    }
+}
+
+
 
 // --- Blogs ---
 export async function getPublicBlogs(): Promise<BlogPost[]> {

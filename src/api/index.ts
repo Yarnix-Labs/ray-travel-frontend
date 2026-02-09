@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 /** Base URL for the API (no trailing slash). */
 export const API_BASE_URL =
-    import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
+    import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
 
 const axiosInstance: AxiosInstance = axios.create({
     baseURL: API_BASE_URL,

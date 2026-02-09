@@ -128,8 +128,8 @@ const App = () => {
                   <Route path="/book/:slug" element={<BookingPage />} />
                   <Route path="/things-to-do" element={<ThingsToDo />} />
                   <Route path="/destinations" element={<Destinations />} />
-                  <Route path="/destinations/:slug" element={<DestinationDetail />} />
-                  <Route path="/tour-packages/:slug" element={<TourPackageDetail />} />
+                  <Route path="/destinations/:id" element={<DestinationDetail />} />
+                  {/* <Route path="/tour-packages/:slug" element={<TourPackageDetail />} /> */}
                   <Route path="/things-to-do/:slug" element={<ThingToDoDetail />} />
                   <Route path="/about" element={<AboutUs />} />
                   <Route path="/contact" element={<ContactUs />} />

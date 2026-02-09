@@ -15,8 +15,11 @@ import {
     getPublicBlogs,
     getPublicBlogBySlug,
     getPublicThingsToDo,
+    getPublicDestinationsList,
+    getPublicDestinationById,
     getPublicThingToDoBySlug,
 } from "@/api/services/public";
+
 
 // --- Tours ---
 export function usePublicTours(): UseQueryResult<Awaited<ReturnType<typeof getPublicTours>>> {
@@ -35,6 +38,33 @@ export function usePublicTourBySlug(slug: string | undefined) {
 }
 
 // --- Destinations ---
+
+// ✅ By ID (published endpoint)
+export function usePublicDestinationById(
+    id: number | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinationById>>> {
+    return useQuery({
+        queryKey: ["public", "destinations", "detail", id],
+        queryFn: () => {
+            if (!id) {
+                return Promise.resolve(null);
+            }
+            return getPublicDestinationById(id);
+        },
+        enabled: !!id,  // Only run when ID exists
+        staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
+        retry: 2,  // Retry failed requests twice
+    });
+}
+
+
+export function usePublicDestinationsList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinationsList>>> {
+    return useQuery({
+        queryKey: ["public", "destinations", "list", page],
+        queryFn: () => getPublicDestinationsList(page),
+    });
+}
+
 export function usePublicDestinations(): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinations>>> {
     return useQuery({
         queryKey: ["public", "destinations"],

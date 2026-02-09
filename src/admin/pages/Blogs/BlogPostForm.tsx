@@ -10,13 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  Trash2, Plus, Image, GripVertical, 
+import {
+  Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, ArrowLeft, FileText, Loader2, Calendar, User
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
+import { blogService, AdminBlogPost as BlogPost } from '@/admin/services/blogService';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -67,21 +68,20 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
-        }`}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
+            ? 'border-0'
+            : `border-2 border-dashed p-6 ${isDragging
+              ? 'border-primary bg-primary/5 scale-[1.01]'
+              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+            }`
+          }`}
       >
         {preview ? (
           <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -129,12 +129,12 @@ export default function BlogPostForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  
+
   const form = useForm({
     defaultValues: {
       title: '',
@@ -157,76 +157,28 @@ export default function BlogPostForm() {
   useEffect(() => {
     if (isEditMode && id) {
       setLoading(true);
-      // TODO: Replace with actual blogService when available
-      // Mock database of posts (mirroring BlogPosts.tsx)
-      const mockPosts = [
-        {
-            id: "1",
-            title: "Top 10 Beaches in Sri Lanka",
-            category: "Travel Tips",
-            publishedAt: "2024-01-15",
-            image: "/src/assets/images/destination-adventure.jpg",
-            author: "Admin"
-        },
-        {
-            id: "2",
-            title: "Hidden Gems of Kandy",
-            category: "Destinations",
-            publishedAt: "2024-01-10",
-            image: "/src/assets/images/tour-temple.jpg",
-            author: "Admin"
-        },
-        {
-            id: "3",
-            title: "Best Time to Visit Sigiriya",
-            category: "Travel Tips",
-            publishedAt: "2024-03-01",
-            image: "/src/assets/images/sigirya.jpg",
-            author: "Admin"
-        },
-        {
-            id: "4",
-            title: "Wildlife Safari Guide",
-            category: "Activities",
-            publishedAt: "2024-01-05",
-            image: "/src/assets/images/elephant.jpg",
-            author: "Admin"
-        },
-      ];
-
-      const foundPost = mockPosts.find(p => p.id === id);
-
-      const mockData = foundPost ? {
-        title: foundPost.title,
-        image: foundPost.image,
-        category: foundPost.category,
-        publishedAt: foundPost.publishedAt,
-        author: foundPost.author,
-        headerTitle: `${foundPost.title} - Complete Guide`, // Simulated detail
-        headerImage: foundPost.image,
-        contentBlocks: []
-      } : {
-        title: 'Discovering Sri Lanka',
-        image: '/src/assets/images/sigirya.jpg',
-        category: 'Travel Guide',
-        publishedAt: 'March 30, 2023',
-        author: 'Travel Connection',
-        headerTitle: 'A Journey Through Paradise',
-        headerImage: '',
-        contentBlocks: []
-      };
-      
-      form.reset({
-        title: mockData.title || '',
-        heroImage: mockData.image || '',
-        category: mockData.category || '',
-        date: mockData.publishedAt || '',
-        author: mockData.author || '',
-        headerTitle: mockData.headerTitle || '',
-        headerImage: mockData.headerImage || '',
-        contentBlocks: mockData.contentBlocks || []
-      });
-      setLoading(false);
+      try {
+        const post = blogService.getById(id);
+        if (post) {
+          form.reset({
+            title: post.title || '',
+            heroImage: post.image || '',
+            category: post.category || '',
+            date: post.publishedAt || '',
+            author: post.author || '',
+            headerTitle: post.headerTitle || '',
+            headerImage: post.headerImage || '',
+            contentBlocks: (post.contentBlocks as any) || []
+          });
+        } else {
+          toast.error('Blog post not found');
+          navigate('/admin/blog');
+        }
+      } catch (error) {
+        toast.error('Failed to load blog post');
+      } finally {
+        setLoading(false);
+      }
     }
   }, [id, isEditMode]);
 
@@ -241,7 +193,7 @@ export default function BlogPostForm() {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
       let currentSection = sections[0].id;
-      
+
       for (const section of sections) {
         const element = document.getElementById(section.id);
         if (element) {
@@ -251,13 +203,13 @@ export default function BlogPostForm() {
           }
         }
       }
-      
+
       setActiveSection(currentSection);
     };
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
@@ -276,10 +228,10 @@ export default function BlogPostForm() {
     setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
   };
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: any) => {
     setSaving(true);
     try {
-      const payload = {
+      const payload: Partial<BlogPost> = {
         title: data.title,
         image: data.heroImage,
         category: data.category,
@@ -287,14 +239,19 @@ export default function BlogPostForm() {
         author: data.author,
         headerTitle: data.headerTitle,
         headerImage: data.headerImage,
-        contentBlocks: data.contentBlocks
+        contentBlocks: data.contentBlocks,
+        slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''),
+        // Also map to public facing fields for compatibility
+        date: data.date,
+        excerpt: data.title, // Simple excerpt fallback
+        content: data.contentBlocks?.filter(b => b.type === 'description').map(b => b.content) || []
       };
 
       if (isEditMode && id) {
-        // TODO: blogService.update(id, payload);
+        blogService.update(id, payload);
         toast.success('Blog post updated successfully');
       } else {
-        // TODO: blogService.create(payload);
+        blogService.create(payload as any);
         toast.success('Blog post created successfully');
       }
       navigate('/admin/blog');
@@ -326,8 +283,8 @@ export default function BlogPostForm() {
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="icon"
                 onClick={() => navigate('/admin/blog')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
@@ -345,15 +302,15 @@ export default function BlogPostForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
                 disabled={saving}
               >
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button 
-                onClick={form.handleSubmit(onSubmit)} 
+              <Button
+                onClick={form.handleSubmit(onSubmit)}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
@@ -388,7 +345,7 @@ export default function BlogPostForm() {
                 value={form.watch('heroImage')}
                 onChange={(val) => form.setValue('heroImage', val)}
               />
-              
+
               {/* Category, Date, Author Row */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
@@ -523,7 +480,7 @@ export default function BlogPostForm() {
               ) : (
                 <div className="space-y-4">
                   {contentFields.map((field, index) => (
-                    <div 
+                    <div
                       key={field.id}
                       className="border border-border rounded-lg bg-card shadow-sm overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-2"
                     >
@@ -553,7 +510,7 @@ export default function BlogPostForm() {
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
-                      
+
                       {/* Block Content */}
                       <div className="p-4">
                         {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
@@ -600,17 +557,15 @@ export default function BlogPostForm() {
                     document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
                     setActiveSection(section.id);
                   }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                    activeSection === section.id
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
                       ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                  }`}
+                    }`}
                 >
-                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                    activeSection === section.id 
-                      ? 'bg-primary-foreground/20 text-primary-foreground' 
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-muted text-muted-foreground'
-                  }`}>{index + 1}</span>
+                    }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (
                     <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
@@ -619,7 +574,7 @@ export default function BlogPostForm() {
               ))}
             </CardContent>
           </Card>
-          
+
           {/* Helper Card */}
           <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
             <CardContent className="pt-4 pb-4">

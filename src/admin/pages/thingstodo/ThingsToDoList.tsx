@@ -17,8 +17,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { 
-    Edit, Trash2, Eye, RefreshCcw, Plus, Search, 
+import {
+    Edit, Trash2, Eye, RefreshCcw, Plus, Search,
     Compass, Clock, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight, Globe, Mountain
 } from "lucide-react";
@@ -27,65 +27,7 @@ import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-
-interface ThingToDo {
-    id: string;
-    name: string;
-    slug: string;
-    category: string;
-    location: string;
-    duration: string;
-    difficulty: "Easy" | "Moderate" | "Challenging";
-    image: string;
-    published?: boolean;
-}
-
-const mockActivities: ThingToDo[] = [
-    {
-        id: "1",
-        name: "Sigiriya Rock Climbing",
-        slug: "sigiriya-rock-climbing",
-        category: "Adventure",
-        location: "Sigiriya",
-        duration: "3-4 hours",
-        difficulty: "Moderate",
-        image: "/src/assets/images/sigirya.jpg",
-        published: true,
-    },
-    {
-        id: "2",
-        name: "Whale Watching Mirissa",
-        slug: "whale-watching-mirissa",
-        category: "Wildlife",
-        location: "Mirissa",
-        duration: "Half Day",
-        difficulty: "Easy",
-        image: "/src/assets/images/seawomen.jpg",
-        published: true,
-    },
-    {
-        id: "3",
-        name: "Tea Plantation Tour",
-        slug: "tea-plantation-tour",
-        category: "Cultural",
-        location: "Nuwara Eliya",
-        duration: "2-3 hours",
-        difficulty: "Easy",
-        image: "/src/assets/images/tea.jpg",
-        published: false,
-    },
-    {
-        id: "4",
-        name: "Elephant Safari",
-        slug: "elephant-safari",
-        category: "Wildlife",
-        location: "Udawalawe",
-        duration: "Half Day",
-        difficulty: "Easy",
-        image: "/src/assets/images/elephant.jpg",
-        published: true,
-    },
-];
+import { thingsToDoService, AdminThingToDo as ThingToDo } from "@/admin/services/thingsToDoService";
 
 export default function ThingsToDoList() {
     const navigate = useNavigate();
@@ -106,29 +48,45 @@ export default function ThingsToDoList() {
 
     const loadData = () => {
         setLoading(true);
-        // Simulate API call
-        setData(mockActivities);
-        setLoading(false);
+        try {
+            const activities = thingsToDoService.getAll();
+            setData(activities);
+        } catch (error) {
+            toast.error("Failed to load activities");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleDelete = () => {
         if (deleteId) {
-            setData(data.filter(p => p.id !== deleteId));
-            toast.success("Activity deleted successfully");
-            setDeleteId(null);
+            try {
+                thingsToDoService.delete(deleteId);
+                setData(prev => prev.filter(p => p.id !== deleteId));
+                toast.success("Activity deleted successfully");
+            } catch (error) {
+                toast.error("Failed to delete activity");
+            } finally {
+                setDeleteId(null);
+            }
         }
     };
 
     const handleTogglePublish = (id: string, currentStatus: boolean) => {
-        // Optimistic Update
-        setData(prev => prev.map(item => 
-            item.id === id ? { ...item, published: !currentStatus } : item
-        ));
-        
-        toast.success(!currentStatus 
-            ? "Activity published" 
-            : "Activity unpublished"
-        );
+        try {
+            thingsToDoService.update(id, { published: !currentStatus });
+            // Optimistic Update
+            setData(prev => prev.map(item =>
+                item.id === id ? { ...item, published: !currentStatus } : item
+            ));
+
+            toast.success(!currentStatus
+                ? "Activity published"
+                : "Activity unpublished"
+            );
+        } catch (error) {
+            toast.error("Failed to update status");
+        }
     };
 
     const clearFilters = () => {
@@ -146,7 +104,7 @@ export default function ThingsToDoList() {
     const filteredData = useMemo(() => {
         return data.filter(item => {
             // Search Filter
-            const matchesSearch = 
+            const matchesSearch =
                 item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 item.location.toLowerCase().includes(searchQuery.toLowerCase());
 
@@ -192,7 +150,7 @@ export default function ThingsToDoList() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
@@ -206,7 +164,7 @@ export default function ThingsToDoList() {
                             Manage activities and experiences for travelers
                         </p>
                     </div>
-                    <Button 
+                    <Button
                         onClick={() => navigate("/admin/things-to-do/new")}
                         className="gap-2 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200"
                     >
@@ -264,20 +222,20 @@ export default function ThingsToDoList() {
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search by activity name..." 
+                            <Input
+                                placeholder="Search by activity name..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-10 h-10 bg-background border-border focus:border-primary"
                             />
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                             {searchQuery && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={clearFilters} 
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clearFilters}
                                     className="h-10 px-3 text-muted-foreground hover:text-foreground gap-2"
                                 >
                                     <RefreshCcw className="h-3.5 w-3.5" />
@@ -312,11 +270,11 @@ export default function ThingsToDoList() {
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-4">
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                                                    {item.image ? (
-                                                        <img 
-                                                            src={item.image} 
-                                                            alt={item.name} 
-                                                            className="h-full w-full object-cover" 
+                                                    {item.heroImage ? (
+                                                        <img
+                                                            src={item.heroImage}
+                                                            alt={item.name}
+                                                            className="h-full w-full object-cover"
                                                         />
                                                     ) : (
                                                         <div className="h-full w-full flex items-center justify-center">
@@ -359,13 +317,12 @@ export default function ThingsToDoList() {
                                                     onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
                                                     className="data-[state=checked]:bg-green-500"
                                                 />
-                                                <Badge 
+                                                <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${
-                                                        item.published 
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20" 
-                                                            : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                                                    }`}
+                                                    className={`text-xs font-medium ${item.published
+                                                        ? "bg-green-500/10 text-green-600 border border-green-500/20"
+                                                        : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                                                        }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}
                                                 </Badge>
@@ -377,10 +334,10 @@ export default function ThingsToDoList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/things-to-do/${item.slug || item.id}`, '_blank')}
                                                             >
                                                                 <Eye className="h-4 w-4" />
@@ -392,10 +349,10 @@ export default function ThingsToDoList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => navigate(`/admin/things-to-do/${item.id}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
@@ -407,10 +364,10 @@ export default function ThingsToDoList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
@@ -448,12 +405,12 @@ export default function ThingsToDoList() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            
+
                             {/* Page Info */}
                             <div className="text-sm font-medium">
                                 Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
                             </div>
-                            
+
                             {/* Navigation Buttons */}
                             <div className="flex items-center gap-1">
                                 <Button
@@ -504,13 +461,13 @@ export default function ThingsToDoList() {
                             </div>
                             <h3 className="text-lg font-semibold text-foreground mb-2">No activities found</h3>
                             <p className="text-muted-foreground text-sm max-w-sm">
-                                {searchQuery 
+                                {searchQuery
                                     ? "Try adjusting your search to find what you're looking for."
                                     : "Get started by adding your first activity."
                                 }
                             </p>
                             {!searchQuery && (
-                                <Button 
+                                <Button
                                     onClick={() => navigate("/admin/things-to-do/new")}
                                     className="mt-4 gap-2"
                                 >

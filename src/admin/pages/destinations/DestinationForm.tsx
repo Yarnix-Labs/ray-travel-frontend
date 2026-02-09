@@ -3,14 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { 
-  Trash2, Plus, Image, GripVertical, 
+import {
+  Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, ArrowLeft, MapPin, FileText, Loader2
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { destinationStore } from '@/admin/pages/destinations/DestinationList';
+import { destinationService, AdminDestination as Destination } from '@/admin/services/destinationService';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -61,21 +61,20 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
-        }`}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
+            ? 'border-0'
+            : `border-2 border-dashed p-6 ${isDragging
+              ? 'border-primary bg-primary/5 scale-[1.01]'
+              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+            }`
+          }`}
       >
         {preview ? (
           <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -123,12 +122,12 @@ export default function DestinationForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
-  
+
   const form = useForm({
     defaultValues: {
       title: '',
@@ -148,20 +147,25 @@ export default function DestinationForm() {
   useEffect(() => {
     if (isEditMode && id) {
       setLoading(true);
-      const destination = destinationStore.getById(id);
-      if (destination) {
-        form.reset({
-          title: destination.name || '',
-          heroImage: destination.image || '',
-          headerTitle: destination.headerTitle || '',
-          headerImage: destination.headerImage || '',
-          contentBlocks: destination.contentBlocks || []
-        });
-      } else {
-        toast.error('Destination not found');
-        navigate('/admin/destinations');
+      try {
+        const destination = destinationService.getById(id);
+        if (destination) {
+          form.reset({
+            title: destination.name || '',
+            heroImage: destination.image || '',
+            headerTitle: destination.headerTitle || '',
+            headerImage: destination.headerImage || '',
+            contentBlocks: destination.contentBlocks || []
+          });
+        } else {
+          toast.error('Destination not found');
+          navigate('/admin/destinations');
+        }
+      } catch (error) {
+        toast.error('Failed to load destination');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
   }, [id, isEditMode]);
 
@@ -176,7 +180,7 @@ export default function DestinationForm() {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
       let currentSection = sections[0].id;
-      
+
       for (const section of sections) {
         const element = document.getElementById(section.id);
         if (element) {
@@ -186,13 +190,13 @@ export default function DestinationForm() {
           }
         }
       }
-      
+
       setActiveSection(currentSection);
     };
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
@@ -211,22 +215,23 @@ export default function DestinationForm() {
     setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
   };
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: any) => {
     setSaving(true);
     try {
-      const payload = {
+      const payload: Partial<Destination> = {
         name: data.title,
         image: data.heroImage,
         headerTitle: data.headerTitle,
         headerImage: data.headerImage,
-        contentBlocks: data.contentBlocks
+        contentBlocks: data.contentBlocks,
+        slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
       };
 
       if (isEditMode && id) {
-        destinationStore.update(id, payload);
+        destinationService.update(id, payload);
         toast.success('Destination updated successfully');
       } else {
-        destinationStore.create(payload);
+        destinationService.create(payload as any);
         toast.success('Destination created successfully');
       }
       navigate('/admin/destinations');
@@ -258,8 +263,8 @@ export default function DestinationForm() {
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="icon"
                 onClick={() => navigate('/admin/destinations')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
@@ -277,15 +282,15 @@ export default function DestinationForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
                 disabled={saving}
               >
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button 
-                onClick={form.handleSubmit(onSubmit)} 
+              <Button
+                onClick={form.handleSubmit(onSubmit)}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
@@ -408,7 +413,7 @@ export default function DestinationForm() {
               ) : (
                 <div className="space-y-4">
                   {contentFields.map((field, index) => (
-                    <div 
+                    <div
                       key={field.id}
                       className="border border-border rounded-lg bg-card shadow-sm overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-2"
                     >
@@ -438,7 +443,7 @@ export default function DestinationForm() {
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
-                      
+
                       {/* Block Content */}
                       <div className="p-4">
                         {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
@@ -484,17 +489,15 @@ export default function DestinationForm() {
                     document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
                     setActiveSection(section.id);
                   }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                    activeSection === section.id
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
                       ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                  }`}
+                    }`}
                 >
-                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                    activeSection === section.id 
-                      ? 'bg-primary-foreground/20 text-primary-foreground' 
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-muted text-muted-foreground'
-                  }`}>{index + 1}</span>
+                    }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (
                     <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
@@ -503,7 +506,7 @@ export default function DestinationForm() {
               ))}
             </CardContent>
           </Card>
-          
+
           {/* Helper Card */}
           <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
             <CardContent className="pt-4 pb-4">

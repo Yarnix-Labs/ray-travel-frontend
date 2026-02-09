@@ -5,36 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/images/sigiriyaDestination.jpg";
 
-// Placeholder data - replace with actual API call later
-const tourPackages = [
-    {
-        id: 1,
-        title: "Best of Sri Lanka",
-        slug: "best-of-sri-lanka",
-        image: "/images/sigiriya.jpg",
-        description: "Experience the ultimate Sri Lankan adventure covering cultural triangles, hill country, and pristine beaches.",
-        duration: "10 Days",
-        price: "$1200",
-    },
-    {
-        id: 2,
-        title: "Cultural Triangle",
-        slug: "cultural-triangle",
-        image: "/images/temple.jpg",
-        description: "Immerse yourself in the rich history and heritage of Sri Lanka's ancient cities.",
-        duration: "5 Days",
-        price: "$600",
-    },
-    {
-        id: 3,
-        title: "Beach Paradise",
-        slug: "beach-paradise",
-        image: "/images/beach.jpg",
-        description: "Relax and rejuvenate on the golden sands of Sri Lanka's most beautiful coastlines.",
-        duration: "7 Days",
-        price: "$850",
-    },
-];
+import { tourPackages } from "@/lib/data/tourPackages";
 
 const TourPackages = () => {
     return (
@@ -63,55 +34,58 @@ const TourPackages = () => {
             </section>
 
             <main className="container mx-auto px-4 py-16">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {tourPackages.map((tour, index) => (
-                        <motion.div
-                            key={tour.id}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.5, delay: index * 0.1 }}
-                        >
-                            <Link
-                                to={`/tour-packages/${tour.slug}`}
-                                className="group block bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border/50 h-full flex flex-col"
+                {tourPackages.length === 0 ? (
+                    <div className="text-center py-20">
+                        <h2 className="text-2xl font-semibold text-muted-foreground">No tour packages available at the moment.</h2>
+                        <p className="mt-2 text-muted-foreground">Please check back later or contact us for custom inquiries.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {tourPackages.map((tour, index) => (
+                            <motion.div
+                                key={tour.id}
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.5, delay: index * 0.1 }}
                             >
-                                <div className="relative aspect-[4/3] bg-muted overflow-hidden">
-                                    {/* Placeholder for image if real one fails */}
-                                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground bg-muted">
-                                        Image
+                                <Link
+                                    to={`/tour-packages/${tour.slug}`}
+                                    className="group block bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border/50 h-full flex flex-col"
+                                >
+                                    <div className="relative aspect-[4/3] bg-muted overflow-hidden">
+                                        <img
+                                            src={tour.heroImage}
+                                            alt={tour.name}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                        />
+                                        <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition-colors" />
                                     </div>
-                                    {/* <img 
-                    src={tour.image} 
-                    alt={tour.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  /> */}
-                                    <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition-colors" />
-                                </div>
 
-                                <div className="p-6 flex flex-col flex-grow">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <span className="inline-block px-3 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
-                                            {tour.duration}
-                                        </span>
-                                        <span className="text-lg font-bold text-primary">
-                                            {tour.price}
-                                        </span>
+                                    <div className="p-6 flex flex-col flex-grow">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <span className="inline-block px-3 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
+                                                {tour.duration}
+                                            </span>
+                                            <span className="text-lg font-bold text-primary">
+                                                ${tour.price}
+                                            </span>
+                                        </div>
+                                        <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">
+                                            {tour.name}
+                                        </h3>
+                                        <p className="text-muted-foreground text-sm line-clamp-3 mb-4 flex-grow">
+                                            {tour.packageDescription}
+                                        </p>
+                                        <div className="flex items-center text-primary font-medium text-sm group-hover:translate-x-1 transition-transform mt-auto">
+                                            View Itinerary <ArrowRight className="w-4 h-4 ml-1" />
+                                        </div>
                                     </div>
-                                    <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">
-                                        {tour.title}
-                                    </h3>
-                                    <p className="text-muted-foreground text-sm line-clamp-3 mb-4 flex-grow">
-                                        {tour.description}
-                                    </p>
-                                    <div className="flex items-center text-primary font-medium text-sm group-hover:translate-x-1 transition-transform mt-auto">
-                                        View Itinerary <ArrowRight className="w-4 h-4 ml-1" />
-                                    </div>
-                                </div>
-                            </Link>
-                        </motion.div>
-                    ))}
-                </div>
+                                </Link>
+                            </motion.div>
+                        ))}
+                    </div>
+                )}
             </main>
 
             <Footer />

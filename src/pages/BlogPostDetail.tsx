@@ -23,19 +23,19 @@ const BlogPostDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       {/* Hero Section */}
       <section className="relative h-[60vh] min-h-[500px] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img 
-            src={post.image} 
-            alt={post.title} 
+          <img
+            src={post.image}
+            alt={post.title}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
         </div>
         <div className="relative z-10 text-center text-white px-4 max-w-4xl mx-auto">
-          <motion.div 
+          <motion.div
             className="mb-4"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -45,7 +45,7 @@ const BlogPostDetail = () => {
               {post.category}
             </span>
           </motion.div>
-          <motion.h1 
+          <motion.h1
             className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -53,7 +53,7 @@ const BlogPostDetail = () => {
           >
             {post.title}
           </motion.h1>
-          <motion.div 
+          <motion.div
             className="flex items-center justify-center gap-6 text-white/90"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -100,7 +100,7 @@ const BlogPostDetail = () => {
               {post.excerpt}
             </p>
             {post.content.map((paragraph, index) => (
-              <motion.p 
+              <motion.p
                 key={index}
                 className="text-foreground/90 mb-6 leading-relaxed text-lg"
                 initial={{ opacity: 0, y: 20 }}
@@ -115,61 +115,63 @@ const BlogPostDetail = () => {
       </section>
 
       {/* Related Posts */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-12"
-          >
-            <p className="font-caveat text-2xl text-primary mb-2">Keep Reading</p>
-            <h2 className="text-3xl md:text-4xl font-bold">Related Articles</h2>
-          </motion.div>
+      {relatedPosts.length > 0 && (
+        <section className="py-16 bg-muted/30">
+          <div className="container mx-auto max-w-6xl px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-12"
+            >
+              <p className="font-caveat text-2xl text-primary mb-2">Keep Reading</p>
+              <h2 className="text-3xl md:text-4xl font-bold">Related Articles</h2>
+            </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {relatedPosts.map((relatedPost, index) => (
-              <motion.div
-                key={relatedPost.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
-                  <div className="relative overflow-hidden">
-                    <img 
-                      src={relatedPost.image} 
-                      alt={relatedPost.title}
-                      className="w-full h-44 object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute top-3 left-3">
-                      <span className="bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-medium">
-                        {relatedPost.category}
-                      </span>
+            <div className="grid md:grid-cols-3 gap-8">
+              {relatedPosts.map((relatedPost, index) => (
+                <motion.div
+                  key={relatedPost.id}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                >
+                  <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
+                    <div className="relative overflow-hidden">
+                      <img
+                        src={relatedPost.image}
+                        alt={relatedPost.title}
+                        className="w-full h-44 object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
+                      <div className="absolute top-3 left-3">
+                        <span className="bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-medium">
+                          {relatedPost.category}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  <CardContent className="flex-1 flex flex-col p-5">
-                    <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors line-clamp-2">
-                      {relatedPost.title}
-                    </h3>
-                    <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-2">
-                      {relatedPost.excerpt}
-                    </p>
-                    <Link to={`/blog/${relatedPost.slug}`}>
-                      <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary">
-                        Read More
-                        <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
-                      </Button>
-                    </Link>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
+                    <CardContent className="flex-1 flex flex-col p-5">
+                      <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                        {relatedPost.title}
+                      </h3>
+                      <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-2">
+                        {relatedPost.excerpt}
+                      </p>
+                      <Link to={`/blog/${relatedPost.slug}`}>
+                        <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary">
+                          Read More
+                          <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <Footer />
     </div>

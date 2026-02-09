@@ -17,8 +17,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { 
-    Edit, Trash2, Eye, RefreshCcw, Plus, Search, 
+import {
+    Edit, Trash2, Eye, RefreshCcw, Plus, Search,
     FileText, Calendar, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight, Globe, Layers, User
 } from "lucide-react";
@@ -28,63 +28,11 @@ import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface BlogPost {
-    id: string;
-    title: string;
-    slug: string;
-    category: string;
-    author: string;
-    publishedAt: string;
-    image: string;
-    published: boolean;
-}
-
-const mockPosts: BlogPost[] = [
-    {
-        id: "1",
-        title: "Top 10 Beaches in Sri Lanka",
-        slug: "top-10-beaches-sri-lanka",
-        category: "Travel Tips",
-        author: "Admin",
-        publishedAt: "2024-01-15",
-        image: "/src/assets/images/destination-adventure.jpg",
-        published: true,
-    },
-    {
-        id: "2",
-        title: "Hidden Gems of Kandy",
-        slug: "hidden-gems-kandy",
-        category: "Destinations",
-        author: "Admin",
-        publishedAt: "2024-01-10",
-        image: "/src/assets/images/tour-temple.jpg",
-        published: true,
-    },
-    {
-        id: "3",
-        title: "Best Time to Visit Sigiriya",
-        slug: "best-time-visit-sigiriya",
-        category: "Travel Tips",
-        author: "Admin",
-        publishedAt: "2024-03-01",
-        image: "/src/assets/images/sigirya.jpg",
-        published: false,
-    },
-    {
-        id: "4",
-        title: "Wildlife Safari Guide",
-        slug: "wildlife-safari-guide",
-        category: "Activities",
-        author: "Admin",
-        publishedAt: "2024-01-05",
-        image: "/src/assets/images/elephant.jpg",
-        published: true,
-    },
-];
+import { blogService, AdminBlogPost } from "@/admin/services/blogService";
 
 export default function BlogPosts() {
     const navigate = useNavigate();
-    const [data, setData] = useState<BlogPost[]>([]);
+    const [data, setData] = useState<AdminBlogPost[]>([]);
     const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -101,29 +49,49 @@ export default function BlogPosts() {
 
     const loadData = () => {
         setLoading(true);
-        // Simulate API call
-        setData(mockPosts);
-        setLoading(false);
+        try {
+            const posts = blogService.getAll();
+            setData(posts);
+        } catch (error) {
+            toast.error("Failed to load blog posts");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleDelete = () => {
         if (deleteId) {
-            setData(data.filter(p => p.id !== deleteId));
-            toast.success("Blog post deleted successfully");
-            setDeleteId(null);
+            try {
+                blogService.delete(deleteId);
+                toast.success("Blog post deleted successfully");
+                loadData();
+            } catch (error) {
+                toast.error("Failed to delete post");
+            } finally {
+                setDeleteId(null);
+            }
         }
     };
 
     const handleTogglePublish = (id: string, currentStatus: boolean) => {
         // Optimistic Update
-        setData(prev => prev.map(item => 
+        setData(prev => prev.map(item =>
             item.id === id ? { ...item, published: !currentStatus } : item
         ));
-        
-        toast.success(!currentStatus 
-            ? "Post published" 
-            : "Post unpublished"
-        );
+
+        try {
+            blogService.update(id, { published: !currentStatus });
+            toast.success(!currentStatus
+                ? "Post published"
+                : "Post unpublished"
+            );
+        } catch (error) {
+            // Revert on error
+            setData(prev => prev.map(item =>
+                item.id === id ? { ...item, published: currentStatus } : item
+            ));
+            toast.error("Failed to update status");
+        }
     };
 
     const clearFilters = () => {
@@ -141,7 +109,7 @@ export default function BlogPosts() {
     const filteredData = useMemo(() => {
         return data.filter(item => {
             // Search Filter
-            const matchesSearch = 
+            const matchesSearch =
                 item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 item.category.toLowerCase().includes(searchQuery.toLowerCase());
 
@@ -178,7 +146,7 @@ export default function BlogPosts() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
@@ -192,7 +160,7 @@ export default function BlogPosts() {
                             Manage your blog articles and travel guides
                         </p>
                     </div>
-                    <Button 
+                    <Button
                         onClick={() => navigate("/admin/blog/new")}
                         className="gap-2 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200"
                     >
@@ -250,20 +218,20 @@ export default function BlogPosts() {
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search by title..." 
+                            <Input
+                                placeholder="Search by title..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-10 h-10 bg-background border-border focus:border-primary"
                             />
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                             {searchQuery && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={clearFilters} 
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clearFilters}
                                     className="h-10 px-3 text-muted-foreground hover:text-foreground gap-2"
                                 >
                                     <RefreshCcw className="h-3.5 w-3.5" />
@@ -298,10 +266,10 @@ export default function BlogPosts() {
                                             <div className="flex items-center gap-4">
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                                                     {item.image ? (
-                                                        <img 
-                                                            src={item.image} 
-                                                            alt={item.title} 
-                                                            className="h-full w-full object-cover" 
+                                                        <img
+                                                            src={item.image}
+                                                            alt={item.title}
+                                                            className="h-full w-full object-cover"
                                                         />
                                                     ) : (
                                                         <div className="h-full w-full flex items-center justify-center">
@@ -338,13 +306,12 @@ export default function BlogPosts() {
                                                     onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
                                                     className="data-[state=checked]:bg-green-500"
                                                 />
-                                                <Badge 
+                                                <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${
-                                                        item.published 
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20" 
+                                                    className={`text-xs font-medium ${item.published
+                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20"
                                                             : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}
                                                 </Badge>
@@ -356,10 +323,10 @@ export default function BlogPosts() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/blog/${item.slug || item.id}`, '_blank')}
                                                             >
                                                                 <Eye className="h-4 w-4" />
@@ -371,10 +338,10 @@ export default function BlogPosts() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => navigate(`/admin/blog/${item.id}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
@@ -386,10 +353,10 @@ export default function BlogPosts() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
@@ -427,12 +394,12 @@ export default function BlogPosts() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            
+
                             {/* Page Info */}
                             <div className="text-sm font-medium">
                                 Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
                             </div>
-                            
+
                             {/* Navigation Buttons */}
                             <div className="flex items-center gap-1">
                                 <Button
@@ -483,13 +450,13 @@ export default function BlogPosts() {
                             </div>
                             <h3 className="text-lg font-semibold text-foreground mb-2">No posts found</h3>
                             <p className="text-muted-foreground text-sm max-w-sm">
-                                {searchQuery 
+                                {searchQuery
                                     ? "Try adjusting your search to find what you're looking for."
                                     : "Get started by creating your first blog post."
                                 }
                             </p>
                             {!searchQuery && (
-                                <Button 
+                                <Button
                                     onClick={() => navigate("/admin/blog/new")}
                                     className="mt-4 gap-2"
                                 >

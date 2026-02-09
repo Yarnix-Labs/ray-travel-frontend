@@ -17,8 +17,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { 
-    Edit, Trash2, Eye, RefreshCcw, Plus, Search, 
+import {
+    Edit, Trash2, Eye, RefreshCcw, Plus, Search,
     MapPin, Map, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight, Globe
 } from "lucide-react";
@@ -26,40 +26,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 
-// In-memory store (replaces removed destinationService)
-export interface AdminDestination {
-    id: string;
-    name: string;
-    subtitle?: string;
-    slug?: string;
-    image?: string;
-    headerTitle?: string;
-    headerImage?: string;
-    contentBlocks?: { type?: string; content?: string; title?: string; image?: string; description?: string }[];
-    tours?: number;
-    published?: boolean;
-}
-
-const store: AdminDestination[] = [];
-export const destinationStore = {
-    getAll: () => [...store],
-    getById: (id: string) => store.find(d => d.id === id),
-    create: (payload: Omit<AdminDestination, 'id'>) => {
-        const id = `dest-${Date.now()}`;
-        const slug = (payload.name || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || id;
-        const item: AdminDestination = { ...payload, id, slug, published: false };
-        store.push(item);
-        return item;
-    },
-    update: (id: string, payload: Partial<AdminDestination>) => {
-        const i = store.findIndex(d => d.id === id);
-        if (i >= 0) store[i] = { ...store[i], ...payload };
-    },
-    delete: (id: string) => {
-        const i = store.findIndex(d => d.id === id);
-        if (i >= 0) store.splice(i, 1);
-    },
-};
+import { destinationService, AdminDestination } from "@/admin/services/destinationService";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -82,16 +49,27 @@ export default function DestinationList() {
 
     const loadData = () => {
         setLoading(true);
-        setData(destinationStore.getAll());
-        setLoading(false);
+        try {
+            const destinations = destinationService.getAll();
+            setData(destinations);
+        } catch (error) {
+            toast.error("Failed to load destinations");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleDelete = () => {
         if (deleteId) {
-            destinationStore.delete(deleteId);
-            toast.success("Destination deleted successfully");
-            setDeleteId(null);
-            loadData();
+            try {
+                destinationService.delete(deleteId);
+                toast.success("Destination deleted successfully");
+                loadData();
+            } catch (error) {
+                toast.error("Failed to delete destination");
+            } finally {
+                setDeleteId(null);
+            }
         }
     };
 
@@ -101,18 +79,18 @@ export default function DestinationList() {
 
     const handleTogglePublish = (id: string, currentStatus: boolean) => {
         // Optimistic Update
-        setData(prev => prev.map(item => 
+        setData(prev => prev.map(item =>
             item.id === id ? { ...item, published: !currentStatus } : item
         ));
 
         try {
-            destinationStore.update(id, { published: !currentStatus });
-            toast.success(currentStatus 
-                ? "Destination unpublished" 
+            destinationService.update(id, { published: !currentStatus });
+            toast.success(currentStatus
+                ? "Destination unpublished"
                 : "Destination published"
             );
         } catch (error) {
-            setData(prev => prev.map(item => 
+            setData(prev => prev.map(item =>
                 item.id === id ? { ...item, published: currentStatus } : item
             ));
             toast.error("Failed to update status");
@@ -130,7 +108,7 @@ export default function DestinationList() {
     const filteredData = useMemo(() => {
         return data.filter(item => {
             // Search Filter
-            const matchesSearch = 
+            const matchesSearch =
                 item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 (item.subtitle?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
 
@@ -167,7 +145,7 @@ export default function DestinationList() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
@@ -181,7 +159,7 @@ export default function DestinationList() {
                             Manage the locations available for tours
                         </p>
                     </div>
-                    <Button 
+                    <Button
                         onClick={() => navigate("/admin/destinations/new")}
                         className="gap-2 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200"
                     >
@@ -239,20 +217,20 @@ export default function DestinationList() {
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search by destination name..." 
+                            <Input
+                                placeholder="Search by destination name..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-10 h-10 bg-background border-border focus:border-primary"
                             />
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                             {searchQuery && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={clearFilters} 
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clearFilters}
                                     className="h-10 px-3 text-muted-foreground hover:text-foreground gap-2"
                                 >
                                     <RefreshCcw className="h-3.5 w-3.5" />
@@ -286,10 +264,10 @@ export default function DestinationList() {
                                             <div className="flex items-center gap-4">
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                                                     {item.image ? (
-                                                        <img 
-                                                            src={item.image} 
-                                                            alt={item.name} 
-                                                            className="h-full w-full object-cover" 
+                                                        <img
+                                                            src={item.image}
+                                                            alt={item.name}
+                                                            className="h-full w-full object-cover"
                                                         />
                                                     ) : (
                                                         <div className="h-full w-full flex items-center justify-center">
@@ -321,13 +299,12 @@ export default function DestinationList() {
                                                     onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
                                                     className="data-[state=checked]:bg-green-500"
                                                 />
-                                                <Badge 
+                                                <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${
-                                                        item.published 
-                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20" 
+                                                    className={`text-xs font-medium ${item.published
+                                                            ? "bg-green-500/10 text-green-600 border border-green-500/20"
                                                             : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {item.published ? "Published" : "Draft"}
                                                 </Badge>
@@ -339,10 +316,10 @@ export default function DestinationList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/destinations/${item.slug || item.id}`, '_blank')}
                                                             >
                                                                 <Eye className="h-4 w-4" />
@@ -354,10 +331,10 @@ export default function DestinationList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => navigate(`/admin/destinations/${item.id}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
@@ -369,10 +346,10 @@ export default function DestinationList() {
                                                 <TooltipProvider>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10" 
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
@@ -410,12 +387,12 @@ export default function DestinationList() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            
+
                             {/* Page Info */}
                             <div className="text-sm font-medium">
                                 Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
                             </div>
-                            
+
                             {/* Navigation Buttons */}
                             <div className="flex items-center gap-1">
                                 <Button
@@ -466,13 +443,13 @@ export default function DestinationList() {
                             </div>
                             <h3 className="text-lg font-semibold text-foreground mb-2">No destinations found</h3>
                             <p className="text-muted-foreground text-sm max-w-sm">
-                                {searchQuery 
+                                {searchQuery
                                     ? "Try adjusting your search to find what you're looking for."
                                     : "Get started by adding your first destination."
                                 }
                             </p>
                             {!searchQuery && (
-                                <Button 
+                                <Button
                                     onClick={() => navigate("/admin/destinations/new")}
                                     className="mt-4 gap-2"
                                 >

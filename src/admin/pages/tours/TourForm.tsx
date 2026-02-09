@@ -5,8 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { 
-  Trash2, Plus, Image, GripVertical, 
+import {
+  Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, X, ArrowLeft, Loader2
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
@@ -54,21 +54,20 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
-        }`}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
+            ? 'border-0'
+            : `border-2 border-dashed p-6 ${isDragging
+              ? 'border-primary bg-primary/5 scale-[1.01]'
+              : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+            }`
+          }`}
       >
         {preview ? (
           <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -116,11 +115,11 @@ export default function TourForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
-  
+
   const form = useForm({
     defaultValues: {
       title: '',
@@ -129,10 +128,10 @@ export default function TourForm() {
       tourRefNo: '',
       packageType: '',
       duration: '',
-      minPeople: 2,
-      priceTitle: '6 Nights Package Starts From',
-      originalPrice: 930,
-      discountedPrice: 780,
+      minPeople: 1,
+      priceTitle: '',
+      originalPrice: 0,
+      discountedPrice: 0,
       currency: 'USD',
       packageDescription: '',
       includes: '',
@@ -201,10 +200,10 @@ export default function TourForm() {
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150; // Offset for header
-      
+
       // Find the section that is currently in view
       let currentSection = sections[0].id;
-      
+
       for (const section of sections) {
         const element = document.getElementById(section.id);
         if (element) {
@@ -214,15 +213,15 @@ export default function TourForm() {
           }
         }
       }
-      
+
       setActiveSection(currentSection);
     };
 
     // Call once on mount to set initial state
     handleScroll();
-    
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
@@ -286,8 +285,8 @@ export default function TourForm() {
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="icon"
                 onClick={() => navigate('/admin/tours')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
@@ -305,15 +304,15 @@ export default function TourForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
                 disabled={saving}
               >
                 <Save className="w-4 h-4" /> Save Draft
               </Button>
-              <Button 
-                onClick={form.handleSubmit(onSubmit)} 
+              <Button
+                onClick={form.handleSubmit(onSubmit)}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
@@ -495,7 +494,7 @@ export default function TourForm() {
                   <Input type="number" step="0.01" {...form.register('discountedPrice')} className="bg-background border-border focus:border-primary" />
                 </div>
               </div>
-              
+
               {/* Live Preview */}
               <div className="border-t border-border pt-6">
                 <Label className="text-sm font-semibold text-foreground mb-3 block">Live Preview:</Label>
@@ -591,9 +590,9 @@ export default function TourForm() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => appendHighlight({ 
-                  image: '', 
-                  dayTitle: '', 
+                onClick={() => appendHighlight({
+                  image: '',
+                  dayTitle: '',
                   description: '',
                   checkInHotel: '',
                   roomType: '',
@@ -633,14 +632,14 @@ export default function TourForm() {
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                    
+
                     <div className="space-y-5">
                       <ImageUpload
                         label="Highlight Image"
                         value={form.watch(`highlights.${index}.image`)}
                         onChange={(val) => form.setValue(`highlights.${index}.image`, val)}
                       />
-                      
+
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-foreground">Day / Title <span className="text-destructive">*</span></Label>
                         <Input
@@ -649,7 +648,7 @@ export default function TourForm() {
                           className="bg-background border-border focus:border-primary"
                         />
                       </div>
-                      
+
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-foreground">Description</Label>
                         <Controller
@@ -712,17 +711,15 @@ export default function TourForm() {
                     document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
                     setActiveSection(section.id);
                   }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                    activeSection === section.id
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
                       ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                  }`}
+                    }`}
                 >
-                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                    activeSection === section.id 
-                      ? 'bg-primary-foreground/20 text-primary-foreground' 
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-muted text-muted-foreground'
-                  }`}>{index + 1}</span>
+                    }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (
                     <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
@@ -731,7 +728,7 @@ export default function TourForm() {
               ))}
             </CardContent>
           </Card>
-          
+
           {/* Helper Card */}
           <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
             <CardContent className="pt-4 pb-4">

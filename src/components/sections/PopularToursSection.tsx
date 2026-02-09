@@ -2,80 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, Heart } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
-import tourRuins from "@/assets/images/tour-ruins.jpg";
-import tourMountains from "@/assets/images/tour-mountains.jpg";
-import tourBeach from "@/assets/images/tour-beach.jpg";
-import tourTemple from "@/assets/images/tour-temple.jpg";
-
-const tours = [
-  {
-    id: "1",
-    title: "Discover Depth of Beach",
-    image: tourRuins,
-    rating: 8.0,
-    ratingLabel: "Superb",
-    price: 1870,
-    duration: "3 Days",
-    minAge: "12+",
-    location: "Los Angeles",
-  },
-  {
-    id: "2",
-    title: "National Park 2 Days Tour",
-    image: tourMountains,
-    rating: 8.0,
-    ratingLabel: "Superb",
-    price: 1870,
-    duration: "3 Days",
-    minAge: "12+",
-    location: "Los Angeles",
-  },
-  {
-    id: "3",
-    title: "National Park 2 Days Tour",
-    image: tourBeach,
-    rating: 8.0,
-    ratingLabel: "Superb",
-    price: 1870,
-    duration: "3 Days",
-    minAge: "12+",
-    location: "Los Angeles",
-    isFavorite: true,
-  },
-  {
-    id: "4",
-    title: "National Park 2 Days Tour",
-    image: tourTemple,
-    rating: 8.0,
-    ratingLabel: "Superb",
-    price: 1870,
-    duration: "3 Days",
-    minAge: "12+",
-    location: "Los Angeles",
-  },
-  {
-    id: "5",
-    title: "Mountain Adventure Trek",
-    image: tourMountains,
-    rating: 9.0,
-    ratingLabel: "Excellent",
-    price: 2150,
-    duration: "5 Days",
-    minAge: "18+",
-    location: "Colorado",
-  },
-  {
-    id: "6",
-    title: "Tropical Paradise Escape",
-    image: tourBeach,
-    rating: 8.5,
-    ratingLabel: "Superb",
-    price: 1650,
-    duration: "4 Days",
-    minAge: "12+",
-    location: "Hawaii",
-  },
-];
+import { tourPackages as tours } from "@/lib/data/tourPackages";
 
 export const PopularToursSection = () => {
   const [favorites, setFavorites] = useState<Set<string>>(new Set(["3"]));
@@ -130,6 +57,10 @@ export const PopularToursSection = () => {
   const totalPages = Math.ceil(tours.length / 4);
   const dots = Array.from({ length: totalPages }, (_, i) => i);
 
+  if (tours.length === 0) {
+    return null; // Or a placeholder section
+  }
+
   return (
     <section className="py-20 bg-background">
       <div className="container max-w-6xl mx-auto px-4">
@@ -160,8 +91,8 @@ export const PopularToursSection = () => {
                 {/* Image */}
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <img
-                    src={tour.image}
-                    alt={tour.title}
+                    src={tour.heroImage}
+                    alt={tour.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   {/* Favorite Button */}
@@ -178,15 +109,9 @@ export const PopularToursSection = () => {
 
                 {/* Content */}
                 <div className="p-5">
-                  {/* Rating */}
-                  <div className="flex items-center gap-2 mb-2">
-                    <Star className="w-4 h-4 text-gold fill-gold" />
-                    <span className="text-sm font-medium">{tour.rating} {tour.ratingLabel}</span>
-                  </div>
-
                   {/* Title */}
                   <h3 className="font-semibold text-lg mb-2 group-hover:text-primary transition-colors">
-                    {tour.title}
+                    {tour.name}
                   </h3>
 
                   {/* Price */}
@@ -198,8 +123,7 @@ export const PopularToursSection = () => {
                   {/* Meta */}
                   <div className="flex items-center justify-between py-3 border-t border-border text-sm text-muted-foreground bg-muted/50 -mx-5 px-5 -mb-5">
                     <span>{tour.duration}</span>
-                    <span>{tour.minAge}</span>
-                    <span>{tour.location}</span>
+                    <span>{tour.type}</span>
                   </div>
                 </div>
               </motion.div>

@@ -5,6 +5,7 @@
 export const ENDPOINTS = {
     authLogin: "/auth/login",
     authRefresh: "/auth/refresh",
+    authLogout: "/auth/logout",
     tours: "/tours",
     tourBySlug: (slug: string) => `/tours/by-slug/${slug}`,
     tourById: (id: string) => `/tours/${id}`,

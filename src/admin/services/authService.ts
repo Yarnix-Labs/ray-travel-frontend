@@ -25,6 +25,10 @@ export const adminAuthService = {
         const { data } = await axiosInstance.post<AdminLoginResponse>(ENDPOINTS.authLogin, payload);
         return data;
     },
+    async logout(): Promise<AdminLogoutResponse> {
+        const { data } = await axiosInstance.post<AdminLogoutResponse>(ENDPOINTS.authLogout);
+        return data;
+    },
 };
 
 export interface AdminRefreshResponse {
@@ -35,6 +39,15 @@ export interface AdminRefreshResponse {
         accessToken: string;
         refreshToken: string;
     };
+    timestamp: string;
+    path: string;
+}
+
+export interface AdminLogoutResponse {
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: null;
     timestamp: string;
     path: string;
 }

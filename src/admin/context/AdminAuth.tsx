@@ -6,7 +6,7 @@ import { adminAuthService } from "@/admin/services/authService";
 interface AdminAuthContextType {
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<boolean>;
-    logout: () => void;
+    logout: () => Promise<void>;
     isLoading: boolean;
 }
 
@@ -48,7 +48,12 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            await adminAuthService.logout();
+        } catch {
+            // Ignore logout API failures and still clear client state
+        }
         localStorage.removeItem("ray_admin_auth");
         localStorage.removeItem("ray_auth_token");
         localStorage.removeItem("ray_refresh_token");

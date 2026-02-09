@@ -6,9 +6,12 @@ export const ENDPOINTS = {
     authLogin: "/auth/login",
     authRefresh: "/auth/refresh",
     authLogout: "/auth/logout",
-    tours: "/tours",
-    tourBySlug: (slug: string) => `/tours/by-slug/${slug}`,
-    tourById: (id: string) => `/tours/${id}`,
+    storageUploadImage: "/storage/upload/image",
+    tourPackages: "/tour-packages",
+
+    tours: "/tour-packages",
+    tourBySlug: (slug: string) => `/tour-packages/by-slug/${slug}`,
+    tourById: (id: string) => `/tour-packages/${id}`,
 
     destinations: "/destinations",
     destinationBySlug: (slug: string) => `/destinations/by-slug/${slug}`,

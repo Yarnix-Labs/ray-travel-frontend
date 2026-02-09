@@ -12,37 +12,43 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useTour, useTourMutations } from '@/hooks/useAdminData';
+import { useTourContext } from '@/admin/context/TourContext';
+import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label, className = '' }) => {
   const [preview, setPreview] = useState(value || '');
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
 
-  const handleDrop = (e) => {
+  const handleDrop = async (e) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
-  const processFile = (file) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target.result);
-      onChange?.(e.target.result);
-    };
-    reader.readAsDataURL(file);
+  const processFile = async (file) => {
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setPreview(url);
+      onChange?.(url);
+    } catch {
+      toast.error("Image upload failed. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleFileSelect = (e) => {
+  const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
@@ -53,7 +59,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
           ? 'border-0'
           : `border-2 border-dashed p-6 ${isDragging
@@ -75,6 +81,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
                   className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
+                  disabled={isUploading}
                 >
                   <Upload className="w-4 h-4" />
                 </button>
@@ -82,6 +89,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
                   className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
+                  disabled={isUploading}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -91,10 +99,14 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <Image className="w-6 h-6 text-primary" />
+              {isUploading ? (
+                <Loader2 className="w-6 h-6 text-primary animate-spin" />
+              ) : (
+                <Image className="w-6 h-6 text-primary" />
+              )}
             </div>
             <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
+              {isUploading ? 'Uploading image...' : isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
             </p>
             <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
           </div>
@@ -104,6 +116,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
           type="file"
           accept="image/*"
           onChange={handleFileSelect}
+          disabled={isUploading}
           className="hidden"
         />
       </div>
@@ -118,9 +131,10 @@ export default function TourForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
 
-  const { data: tour, isLoading: loading } = useTour(id);
-  const { createMutation, updateMutation } = useTourMutations();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  const { getTourById, createTour, updateTour, isLoading, isSaving } = useTourContext();
+  const [tour, setTour] = useState(null);
+  const loading = isLoading;
+  const saving = isSaving;
 
   const form = useForm({
     defaultValues: {
@@ -158,6 +172,34 @@ export default function TourForm() {
   const watchPriceTitle = form.watch('priceTitle');
 
   // Reset form when data is loaded
+  useEffect(() => {
+    let isActive = true;
+
+    const loadTour = async () => {
+      if (!isEditMode || !id) {
+        setTour(null);
+        return;
+      }
+
+      try {
+        const data = await getTourById(id);
+        if (isActive) {
+          setTour(data || null);
+        }
+      } catch {
+        if (isActive) {
+          setTour(null);
+        }
+      }
+    };
+
+    loadTour();
+
+    return () => {
+      isActive = false;
+    };
+  }, [getTourById, id, isEditMode]);
+
   useEffect(() => {
     if (tour) {
       form.reset({
@@ -221,34 +263,152 @@ export default function TourForm() {
     };
   }, []);
 
+  const isDataUrl = (value) => typeof value === 'string' && value.startsWith('data:');
+
+  const parseNumber = (value) => {
+    if (value === null || value === undefined || value === '') return NaN;
+    const parsed = typeof value === 'number' ? value : Number(value);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  };
+
+  const stripHtml = (value) => {
+    if (!value) return "";
+    return String(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  };
+
+  const validateText = (label, value) => {
+    if (!stripHtml(value)) {
+      toast.error(`${label} is required.`);
+      return false;
+    }
+    return true;
+  };
+
+  const parseDurationValue = (value) => {
+    if (typeof value === 'number') return value;
+    if (!value) return NaN;
+    const match = String(value).match(/\d+/);
+    return match ? Number(match[0]) : NaN;
+  };
+
   const onSubmit = async (data) => {
+    console.log("TourForm submit data:", data);
+    if (isDataUrl(data.heroImage)) {
+      toast.error("Hero image upload is not complete. Please upload and try again.");
+      return;
+    }
+
+    const durationValue = parseDurationValue(data.duration);
+    const minPeopleValue = parseNumber(data.minPeople);
+    const originalPriceValue = parseNumber(data.originalPrice);
+    const discountedPriceValue = parseNumber(data.discountedPrice);
+
+    if (!Number.isFinite(durationValue)) {
+      toast.error("Duration must be a number (e.g., 1, 3, 7).");
+      return;
+    }
+    if (!Number.isFinite(minPeopleValue)) {
+      toast.error("Minimum people must be a number.");
+      return;
+    }
+    if (!Number.isFinite(originalPriceValue)) {
+      toast.error("Original price must be a number.");
+      return;
+    }
+    if (!Number.isFinite(discountedPriceValue)) {
+      toast.error("Discounted price must be a number.");
+      return;
+    }
+    if (originalPriceValue <= 0 || discountedPriceValue <= 0) {
+      toast.error("Prices must be greater than zero.");
+      return;
+    }
+    if (!validateText("Package title", data.title)) return;
+    if (!validateText("Short description", data.packageDescription)) return;
+    if (!validateText("Full description", data.packageDescription)) return;
+    if (!data.heroImage) {
+      toast.error("Hero image is required.");
+      return;
+    }
+    if (!data.packageType) {
+      toast.error("Package type is required.");
+      return;
+    }
+    if (minPeopleValue < 1) {
+      toast.error("Minimum people must be at least 1.");
+      return;
+    }
+
+    const includesText = stripHtml(data.includes);
+    const excludesText = stripHtml(data.excludes);
+    if (!includesText) {
+      toast.error("Includes is required.");
+      return;
+    }
+    if (!excludesText) {
+      toast.error("Excludes is required.");
+      return;
+    }
+    if (!Array.isArray(data.itineraryBrief) || data.itineraryBrief.length === 0) {
+      toast.error("Add at least one day to the itinerary.");
+      return;
+    }
+
+    const itinerary = (data.itineraryBrief || []).map((day, index) => ({
+      day: index + 1,
+      title: day.dayTitle || `Day ${index + 1}`,
+      location: day.dayTitle || `Day ${index + 1}`,
+      description: day.description || "",
+    }));
+
+    for (let i = 0; i < itinerary.length; i += 1) {
+      const day = itinerary[i];
+      if (!stripHtml(day.title)) {
+        toast.error(`Day ${i + 1} title is required.`);
+        return;
+      }
+      if (!stripHtml(day.location)) {
+        toast.error(`Day ${i + 1} location is required.`);
+        return;
+      }
+      if (!stripHtml(day.description)) {
+        toast.error(`Day ${i + 1} description is required.`);
+        return;
+      }
+    }
+
     const payload = {
       name: data.title,
       heroImage: data.heroImage,
       slug: data.tourRefNo,
       type: data.packageType,
-      duration: data.duration,
-      minPeople: data.minPeople,
+      duration: durationValue,
+      minPeople: minPeopleValue,
       description: data.packageDescription,
       includes: data.includes,
       excludes: data.excludes,
-      itinerary: data.itineraryBrief,
+      itinerary,
       highlights: data.highlights,
       price: {
-        amount: data.originalPrice,
-        discountedAmount: data.discountedPrice,
+        amount: originalPriceValue,
+        discountedAmount: discountedPriceValue,
         currency: data.currency
       }
     };
+    console.log("TourForm payload:", payload);
 
-    if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload }, {
-        onSuccess: () => navigate('/admin/tours')
-      });
-    } else {
-      createMutation.mutate(payload as any, {
-        onSuccess: () => navigate('/admin/tours')
-      });
+    try {
+      if (isEditMode && id) {
+        await updateTour(id, payload as any);
+        navigate('/admin/tours');
+      } else {
+        await createTour(payload as any);
+        navigate('/admin/tours');
+      }
+    } catch (error) {
+      console.log("TourForm publish error detail:", error);
+      console.log("TourForm publish failed");
+      // Errors are handled by the API layer/interceptor
     }
   };
 

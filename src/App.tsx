@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
 import { AdminAuthProvider } from "./admin/context/AdminAuth";
+import { TourProvider } from "./admin/context/TourContext";
 import ScrollToTop from "./components/ScrollToTop";
 import PageLoader from "./components/PageLoader";
 
@@ -80,8 +81,9 @@ const App = () => {
         <BrowserRouter>
           <ScrollToTop />
           <AdminAuthProvider>
-            <Suspense fallback={<PageLoader />}>
-              <Routes>
+            <TourProvider>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
 
               {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
               {isAdminSubdomain && (
@@ -170,8 +172,9 @@ const App = () => {
                 </>
               )}
 
-              </Routes>
-            </Suspense>
+                </Routes>
+              </Suspense>
+            </TourProvider>
           </AdminAuthProvider>
         </BrowserRouter>
       </TooltipProvider>

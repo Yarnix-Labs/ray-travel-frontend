@@ -12,7 +12,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { tourService } from '@/admin/services/tourService';
+import { tourStore } from '@/admin/pages/tours/TourList';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -160,7 +160,7 @@ export default function TourForm() {
   useEffect(() => {
     if (isEditMode && id) {
       setLoading(true);
-      const tour = tourService.getById(id);
+      const tour = tourStore.getById(id);
       if (tour) {
         form.reset({
           title: tour.name || '',
@@ -251,10 +251,10 @@ export default function TourForm() {
       };
 
       if (isEditMode && id) {
-        tourService.update(id, payload);
+        tourStore.update(id, payload);
         toast.success('Tour package updated successfully');
       } else {
-        tourService.create(payload);
+        tourStore.create(payload);
         toast.success('Tour package created successfully');
       }
       navigate('/admin/tours');

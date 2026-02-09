@@ -26,8 +26,44 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
-import { tourService, AdminTourPackage } from "@/admin/services/tourService";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
+
+// In-memory store (replaces removed tourService)
+export interface AdminTourPackage {
+    id: string;
+    name: string;
+    slug: string;
+    heroImage?: string;
+    type?: string;
+    duration?: string;
+    itinerary: { location?: string; [key: string]: unknown }[];
+    price?: { amount?: number; discountedAmount?: number; currency?: string };
+    description?: string;
+    includes?: string;
+    excludes?: string;
+    highlights?: string[];
+    published?: boolean;
+}
+
+const tourStoreList: AdminTourPackage[] = [];
+export const tourStore = {
+    getAll: () => [...tourStoreList],
+    getById: (id: string) => tourStoreList.find((t) => t.id === id),
+    create: (payload: Omit<AdminTourPackage, "id">) => {
+        const id = `tour-${Date.now()}`;
+        const item: AdminTourPackage = { ...payload, id };
+        tourStoreList.push(item);
+        return item;
+    },
+    update: (id: string, payload: Partial<AdminTourPackage>) => {
+        const i = tourStoreList.findIndex((t) => t.id === id);
+        if (i >= 0) tourStoreList[i] = { ...tourStoreList[i], ...payload };
+    },
+    delete: (id: string) => {
+        const i = tourStoreList.findIndex((t) => t.id === id);
+        if (i >= 0) tourStoreList.splice(i, 1);
+    },
+};
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -52,13 +88,13 @@ export default function TourList() {
 
     const loadData = () => {
         setLoading(true);
-        setData(tourService.getAll());
+        setData(tourStore.getAll());
         setLoading(false);
     };
 
     const handleDelete = () => {
         if (deleteId) {
-            tourService.delete(deleteId);
+            tourStore.delete(deleteId);
             toast.success("Tour package deleted successfully");
             setDeleteId(null);
             loadData();
@@ -73,7 +109,7 @@ export default function TourList() {
 
         // Call API
         try {
-            tourService.update(id, { published: !currentStatus });
+            tourStore.update(id, { published: !currentStatus });
             toast.success(currentStatus 
                 ? "Package unpublished successfully" 
                 : "Package published successfully"

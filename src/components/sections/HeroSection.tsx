@@ -12,9 +12,9 @@ const packageTypes = ["All Types", "Adventure", "Cultural", "Romantic", "Family"
 
 // Stats data
 const stats = [
-  { value: "500+", label: "Destinations" },
-  { value: "10K+", label: "Happy Travelers" },
-  { value: "100%", label: "Satisfaction" },
+  { value: "Expert", label: "Local Knowledge" },
+  { value: "Secure", label: "Online Booking" },
+  { value: "24/7", label: "Travel Support" },
 ];
 
 export const HeroSection = () => {
@@ -183,8 +183,8 @@ export const HeroSection = () => {
           <div className="flex items-center justify-center gap-8 md:gap-16 mt-12">
             {stats.map((stat, index) => (
               <div key={index} className="text-center">
-                <div className="text-3xl md:text-4xl font-bold text-white">{stat.value}</div>
-                <div className="text-sm md:text-base text-white/70 mt-1">{stat.label}</div>
+                <div className="text-2xl md:text-3xl font-bold text-white tracking-tight">{stat.value}</div>
+                <div className="text-xs md:text-sm text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
               </div>
             ))}
           </div>

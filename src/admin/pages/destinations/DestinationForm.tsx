@@ -10,7 +10,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { destinationService } from '@/admin/services/destinationService';
+import { destinationStore } from '@/admin/pages/destinations/DestinationList';
 import { toast } from 'sonner';
 
 // Image Upload Component
@@ -148,7 +148,7 @@ export default function DestinationForm() {
   useEffect(() => {
     if (isEditMode && id) {
       setLoading(true);
-      const destination = destinationService.getById(id);
+      const destination = destinationStore.getById(id);
       if (destination) {
         form.reset({
           title: destination.name || '',
@@ -223,10 +223,10 @@ export default function DestinationForm() {
       };
 
       if (isEditMode && id) {
-        destinationService.update(id, payload);
+        destinationStore.update(id, payload);
         toast.success('Destination updated successfully');
       } else {
-        destinationService.create(payload);
+        destinationStore.create(payload);
         toast.success('Destination created successfully');
       }
       navigate('/admin/destinations');

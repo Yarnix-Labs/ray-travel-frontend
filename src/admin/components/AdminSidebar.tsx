@@ -26,8 +26,9 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
-import { getAdminPath } from "@/admin/utils/adminPaths";
 import rayLogo from "@/assets/images/ray_logo.png";
+
+const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
 
 const menuItems = [
     { title: "Dashboard", path: "/", icon: LayoutDashboard },

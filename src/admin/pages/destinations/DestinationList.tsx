@@ -24,8 +24,42 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
-import { destinationService, AdminDestination } from "@/admin/services/destinationService";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
+
+// In-memory store (replaces removed destinationService)
+export interface AdminDestination {
+    id: string;
+    name: string;
+    subtitle?: string;
+    slug?: string;
+    image?: string;
+    headerTitle?: string;
+    headerImage?: string;
+    contentBlocks?: { type?: string; content?: string; title?: string; image?: string; description?: string }[];
+    tours?: number;
+    published?: boolean;
+}
+
+const store: AdminDestination[] = [];
+export const destinationStore = {
+    getAll: () => [...store],
+    getById: (id: string) => store.find(d => d.id === id),
+    create: (payload: Omit<AdminDestination, 'id'>) => {
+        const id = `dest-${Date.now()}`;
+        const slug = (payload.name || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || id;
+        const item: AdminDestination = { ...payload, id, slug, published: false };
+        store.push(item);
+        return item;
+    },
+    update: (id: string, payload: Partial<AdminDestination>) => {
+        const i = store.findIndex(d => d.id === id);
+        if (i >= 0) store[i] = { ...store[i], ...payload };
+    },
+    delete: (id: string) => {
+        const i = store.findIndex(d => d.id === id);
+        if (i >= 0) store.splice(i, 1);
+    },
+};
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -48,13 +82,13 @@ export default function DestinationList() {
 
     const loadData = () => {
         setLoading(true);
-        setData(destinationService.getAll());
+        setData(destinationStore.getAll());
         setLoading(false);
     };
 
     const handleDelete = () => {
         if (deleteId) {
-            destinationService.delete(deleteId);
+            destinationStore.delete(deleteId);
             toast.success("Destination deleted successfully");
             setDeleteId(null);
             loadData();
@@ -72,7 +106,7 @@ export default function DestinationList() {
         ));
 
         try {
-            destinationService.update(id, { published: !currentStatus });
+            destinationStore.update(id, { published: !currentStatus });
             toast.success(currentStatus 
                 ? "Destination unpublished" 
                 : "Destination published"

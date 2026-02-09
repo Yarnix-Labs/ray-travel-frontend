@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -14,6 +13,8 @@ import {
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { uploadAsset } from "@/api/services/storage";
+import { useGalleryContext } from "@/admin/context/GalleryContext";
 
 interface MediaItem {
     id: string;
@@ -47,6 +48,12 @@ export default function MediaLibrary() {
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState("images");
     const [isDragging, setIsDragging] = useState(false);
+    const [uploadTitle, setUploadTitle] = useState("");
+    const [uploadDescription, setUploadDescription] = useState("");
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const [uploadPreview, setUploadPreview] = useState<string>("");
+    const [isUploading, setIsUploading] = useState(false);
+    const { createGalleryItem, isSaving } = useGalleryContext();
 
     // Filter Logic
     const filteredItems = useMemo(() => {
@@ -83,9 +90,74 @@ export default function MediaLibrary() {
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
-        // Implement actual file processing here
-        toast.success("Files ready for upload");
+        const file = e.dataTransfer.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+            if (uploadPreview) {
+                URL.revokeObjectURL(uploadPreview);
+            }
+            setUploadFile(file);
+            setUploadPreview(URL.createObjectURL(file));
+            toast.success("Image selected. Ready to upload.");
+        }
         setIsUploadOpen(true);
+    };
+
+    const resetUploadState = () => {
+        setUploadTitle("");
+        setUploadDescription("");
+        setUploadFile(null);
+        if (uploadPreview) {
+            URL.revokeObjectURL(uploadPreview);
+        }
+        setUploadPreview("");
+        setIsUploading(false);
+    };
+
+    const handleUpload = async () => {
+        if (!uploadFile) {
+            toast.error("Please select an image to upload.");
+            return;
+        }
+        const maxSizeBytes = 10 * 1024 * 1024;
+        if (uploadFile.size > maxSizeBytes) {
+            toast.error("File size must be less than 10MB.");
+            return;
+        }
+        if (!uploadTitle.trim()) {
+            toast.error("Title is required.");
+            return;
+        }
+        if (!uploadDescription.trim()) {
+            toast.error("Description is required.");
+            return;
+        }
+
+        setIsUploading(true);
+        try {
+            const imageUrl = await uploadAsset(uploadFile);
+            await createGalleryItem({
+                title: uploadTitle.trim(),
+                description: uploadDescription.trim(),
+                imageUrl,
+            });
+
+            const newItem: MediaItem = {
+                id: `${Date.now()}`,
+                src: imageUrl,
+                name: uploadTitle.trim(),
+                size: `${(uploadFile.size / 1024).toFixed(1)} KB`,
+                uploadedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                type: 'image',
+                published: true,
+            };
+            setImages((prev) => [newItem, ...prev]);
+            setIsUploadOpen(false);
+            resetUploadState();
+        } catch {
+            // Error already logged in context
+        } finally {
+            setIsUploading(false);
+        }
     };
 
     return (
@@ -351,7 +423,10 @@ export default function MediaLibrary() {
                 </Dialog>
 
                 {/* Upload Dialog */}
-                <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+                <Dialog open={isUploadOpen} onOpenChange={(open) => {
+                    setIsUploadOpen(open);
+                    if (!open) resetUploadState();
+                }}>
                     <DialogContent className="sm:max-w-xl">
                         <DialogHeader>
                             <DialogTitle>Upload Media</DialogTitle>
@@ -360,65 +435,108 @@ export default function MediaLibrary() {
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
-                            <div 
-                                onClick={() => document.getElementById('file-upload')?.click()}
-                                className="border-2 border-dashed border-muted-foreground/25 rounded-xl p-10 flex flex-col items-center justify-center text-center hover:bg-muted/20 transition-colors cursor-pointer group"
-                            >
-                                <input 
-                                    id="file-upload"
-                                    type="file" 
-                                    className="hidden" 
-                                    accept="image/*,video/*"
-                                    multiple
-                                    onChange={(e) => {
-                                        const files = e.target.files;
-                                        if (files && files.length > 0) {
-                                            Array.from(files).forEach(file => {
-                                                const reader = new FileReader();
-                                                reader.onload = (event) => {
-                                                    if (event.target?.result) {
-                                                        const newItem: MediaItem = {
-                                                            id: Math.random().toString(36).substr(2, 9),
-                                                            src: event.target.result as string,
-                                                            name: file.name,
-                                                            size: `${(file.size / 1024).toFixed(1)} KB`,
-                                                            uploadedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-                                                            type: file.type.startsWith('video') ? 'video' : 'image',
-                                                            published: true
-                                                        };
-                                                        setImages(prev => [newItem, ...prev]);
-                                                    }
-                                                };
-                                                reader.readAsDataURL(file);
-                                            });
-                                            setIsUploadOpen(false);
-                                            toast.success(`${files.length} file(s) uploaded successfully`);
+                            {!uploadPreview ? (
+                                <div 
+                                    onClick={() => document.getElementById('file-upload')?.click()}
+                                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                    onDragLeave={() => setIsDragging(false)}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        setIsDragging(false);
+                                        const file = e.dataTransfer.files?.[0];
+                                        if (file && file.type.startsWith('image/')) {
+                                            setUploadFile(file);
+                                            setUploadPreview(URL.createObjectURL(file));
+                                            toast.success("Image selected. Ready to upload.");
                                         }
                                     }}
-                                />
-                                <div className="p-4 rounded-full bg-primary/10 mb-4 group-hover:scale-110 transition-transform duration-200">
-                                    <Cloud className="w-8 h-8 text-primary" />
+                                    className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group ${
+                                        isDragging 
+                                            ? 'border-primary bg-primary/5' 
+                                            : 'border-muted-foreground/25 hover:bg-muted/20'
+                                    }`}
+                                >
+                                    <input 
+                                        id="file-upload"
+                                        type="file" 
+                                        className="hidden" 
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                if (uploadPreview) {
+                                                    URL.revokeObjectURL(uploadPreview);
+                                                }
+                                                setUploadFile(file);
+                                                setUploadPreview(URL.createObjectURL(file));
+                                                toast.success("Image selected. Ready to upload.");
+                                            }
+                                        }}
+                                    />
+                                    <div className="p-4 rounded-full bg-primary/10 mb-4 group-hover:scale-110 transition-transform duration-200">
+                                        <Cloud className="w-8 h-8 text-primary" />
+                                    </div>
+                                    <h3 className="font-semibold text-lg mb-1">Click to upload</h3>
+                                    <p className="text-sm text-muted-foreground mb-4">or drag and drop video and image files</p>
+                                    <Button size="sm" variant="secondary" onClick={(e) => {
+                                        e.stopPropagation();
+                                        document.getElementById('file-upload')?.click();
+                                    }}>Browse Files</Button>
                                 </div>
-                                <h3 className="font-semibold text-lg mb-1">Click to upload</h3>
-                                <p className="text-sm text-muted-foreground mb-4">or drag and drop video and image files</p>
-                                <Button size="sm" variant="secondary" onClick={(e) => {
-                                    e.stopPropagation();
-                                    document.getElementById('file-upload')?.click();
-                                }}>Browse Files</Button>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="relative rounded-lg border border-border overflow-hidden bg-muted/20">
+                                        <img
+                                            src={uploadPreview}
+                                            alt="Selected preview"
+                                            className="w-full h-64 object-cover"
+                                        />
+                                        <Button
+                                            variant="destructive"
+                                            size="icon"
+                                            className="absolute top-2 right-2 h-8 w-8 rounded-full"
+                                            onClick={() => {
+                                                if (uploadPreview) {
+                                                    URL.revokeObjectURL(uploadPreview);
+                                                }
+                                                setUploadFile(null);
+                                                setUploadPreview("");
+                                            }}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                    {uploadFile && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Selected file: {uploadFile.name} ({(uploadFile.size / 1024).toFixed(1)} KB)
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                            <div className="grid gap-4">
                                 <div className="space-y-1">
-                                    <Label>Title (Optional)</Label>
-                                    <Input placeholder="Enter media title" />
+                                    <Label>Title</Label>
+                                    <Input
+                                        placeholder="Enter media title"
+                                        value={uploadTitle}
+                                        onChange={(e) => setUploadTitle(e.target.value)}
+                                    />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Alt Text</Label>
-                                    <Input placeholder="Accessibility text" />
+                                    <Label>Description</Label>
+                                    <Input
+                                        placeholder="Enter description"
+                                        value={uploadDescription}
+                                        onChange={(e) => setUploadDescription(e.target.value)}
+                                    />
                                 </div>
                             </div>
                         </div>
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setIsUploadOpen(false)}>Cancel</Button>
+                            <Button onClick={handleUpload} disabled={isUploading || isSaving}>
+                                {isUploading || isSaving ? "Uploading..." : "Upload"}
+                            </Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>

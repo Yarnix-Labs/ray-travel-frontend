@@ -29,3 +29,20 @@ export const uploadImage = async (file: File): Promise<string> => {
 
     return data.data.url;
 };
+
+export const uploadAsset = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const { data } = await axiosInstance.post<UploadImageResponse>(
+        `${ENDPOINTS.storageUploadAsset}?file`,
+        formData,
+        {
+            headers: {
+                "Content-Type": "multipart/form-data",
+            },
+        }
+    );
+
+    return data.data.url;
+};

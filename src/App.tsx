@@ -5,8 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
-import { AdminAuthProvider } from "./admin/context/AdminAuth";
-import { TourProvider } from "./admin/context/TourContext";
+import { AdminProviders } from "./admin/context/AdminProviders";
 import ScrollToTop from "./components/ScrollToTop";
 import PageLoader from "./components/PageLoader";
 
@@ -80,10 +79,9 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
-          <AdminAuthProvider>
-            <TourProvider>
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
+          <AdminProviders>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
 
               {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
               {isAdminSubdomain && (
@@ -172,10 +170,9 @@ const App = () => {
                 </>
               )}
 
-                </Routes>
-              </Suspense>
-            </TourProvider>
-          </AdminAuthProvider>
+              </Routes>
+            </Suspense>
+          </AdminProviders>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

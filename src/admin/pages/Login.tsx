@@ -8,11 +8,17 @@ import { Lock, User, KeyRound } from "lucide-react";
 const AdminLogin = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
     const { login } = useAdminAuth();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await login(email, password);
+        setLoading(true);
+        try {
+            await login(email, password);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -79,12 +85,16 @@ const AdminLogin = () => {
                     <CardFooter className="px-8 pb-8 pt-2">
                         <Button 
                             type="submit" 
-                            className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02]"
+                            disabled={loading}
+                            className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] gap-2"
                             style={{ 
                                 backgroundColor: '#209aa0',
                                 color: 'white'
                             }}
                         >
+                            {loading ? (
+                                <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                            ) : null}
                             Sign In
                         </Button>
                     </CardFooter>

@@ -145,17 +145,6 @@ const AdminLogin = () => {
                                 </Button>
                             </CardFooter>
                         </form>
-                        <div className="px-8 pb-6 pt-2">
-                            <div className="p-4 rounded-lg" style={{ backgroundColor: '#f3f4f6' }}>
-                                <p className="text-sm text-center font-medium mb-2" style={{ color: '#2f3541' }}>
-                                    Demo Credentials
-                                </p>
-                                <div className="space-y-1 text-xs text-center text-gray-600">
-                                    <p><span className="font-semibold">Email:</span> admin@example.com</p>
-                                    <p><span className="font-semibold">Password:</span> admin123</p>
-                                </div>
-                            </div>
-                        </div>
                     </>
                 ) : (
                     // Forgot Password Form

@@ -14,7 +14,7 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { uploadAsset } from "@/api/services/storage";
-import { useGalleryContext } from "@/admin/context/GalleryContext";
+import { galleryService } from "@/admin/services/galleryService";
 
 interface MediaItem {
     id: string;
@@ -53,7 +53,6 @@ export default function MediaLibrary() {
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [uploadPreview, setUploadPreview] = useState<string>("");
     const [isUploading, setIsUploading] = useState(false);
-    const { createGalleryItem, isSaving } = useGalleryContext();
 
     // Filter Logic
     const filteredItems = useMemo(() => {
@@ -135,11 +134,12 @@ export default function MediaLibrary() {
         setIsUploading(true);
         try {
             const imageUrl = await uploadAsset(uploadFile);
-            await createGalleryItem({
+            await galleryService.create({
                 title: uploadTitle.trim(),
                 description: uploadDescription.trim(),
                 imageUrl,
             });
+            toast.success("Gallery item created successfully");
 
             const newItem: MediaItem = {
                 id: `${Date.now()}`,
@@ -153,8 +153,9 @@ export default function MediaLibrary() {
             setImages((prev) => [newItem, ...prev]);
             setIsUploadOpen(false);
             resetUploadState();
-        } catch {
-            // Error already logged in context
+        } catch (error) {
+            console.error("Gallery upload failed:", error);
+            toast.error("Gallery upload failed. Please try again.");
         } finally {
             setIsUploading(false);
         }
@@ -534,8 +535,8 @@ export default function MediaLibrary() {
                         </div>
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setIsUploadOpen(false)}>Cancel</Button>
-                            <Button onClick={handleUpload} disabled={isUploading || isSaving}>
-                                {isUploading || isSaving ? "Uploading..." : "Upload"}
+                            <Button onClick={handleUpload} disabled={isUploading}>
+                                {isUploading ? "Uploading..." : "Upload"}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

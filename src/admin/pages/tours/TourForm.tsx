@@ -12,7 +12,7 @@ import {
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useTourContext } from '@/admin/context/TourContext';
+import { tourService } from '@/admin/services/tourService';
 import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
 
@@ -131,10 +131,9 @@ export default function TourForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
 
-  const { getTourById, createTour, updateTour, isLoading, isSaving } = useTourContext();
   const [tour, setTour] = useState(null);
-  const loading = isLoading;
-  const saving = isSaving;
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const form = useForm({
     defaultValues: {
@@ -182,13 +181,18 @@ export default function TourForm() {
       }
 
       try {
-        const data = await getTourById(id);
+        setLoading(true);
+        const data = await tourService.getById(id);
         if (isActive) {
           setTour(data || null);
         }
       } catch {
         if (isActive) {
           setTour(null);
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false);
         }
       }
     };
@@ -198,7 +202,7 @@ export default function TourForm() {
     return () => {
       isActive = false;
     };
-  }, [getTourById, id, isEditMode]);
+  }, [id, isEditMode]);
 
   useEffect(() => {
     if (tour) {
@@ -398,17 +402,23 @@ export default function TourForm() {
     console.log("TourForm payload:", payload);
 
     try {
+      setSaving(true);
       if (isEditMode && id) {
-        await updateTour(id, payload as any);
+        await tourService.update(id, payload as any);
+        toast.success("Tour package updated successfully");
         navigate('/admin/tours');
       } else {
-        await createTour(payload as any);
+        await tourService.create(payload as any);
+        toast.success("Tour package created successfully");
         navigate('/admin/tours');
       }
     } catch (error) {
+      toast.error("Failed to save tour package.");
       console.log("TourForm publish error detail:", error);
       console.log("TourForm publish failed");
       // Errors are handled by the API layer/interceptor
+    } finally {
+      setSaving(false);
     }
   };
 

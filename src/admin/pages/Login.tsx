@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ const AdminLogin = () => {
     const [showForgotPassword, setShowForgotPassword] = useState(false);
     const [resetEmail, setResetEmail] = useState("");
     const [resetSent, setResetSent] = useState(false);
-    const { login } = useAdminAuth();
+    const { login, forgotPassword } = useAdminAuth();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,11 +28,28 @@ const AdminLogin = () => {
 
     const handleResetPassword = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!resetEmail.trim()) {
+            toast.error("Please enter your email address.");
+            return;
+        }
         setLoading(true);
         try {
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await forgotPassword(resetEmail.trim());
             setResetSent(true);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleResendResetLink = async () => {
+        if (!resetEmail.trim()) {
+            toast.error("Missing email address to resend link.");
+            return;
+        }
+        setLoading(true);
+        try {
+            await forgotPassword(resetEmail.trim());
+            toast.success("Reset link resent to your email.");
         } finally {
             setLoading(false);
         }
@@ -227,11 +245,12 @@ const AdminLogin = () => {
                                         <p>Didn't receive the email?</p>
                                         <button 
                                             type="button"
-                                            className="font-medium mt-1 hover:underline"
+                                            className="font-medium mt-1 hover:underline disabled:opacity-60"
                                             style={{ color: '#209aa0' }}
-                                            onClick={() => setResetSent(false)}
+                                            onClick={handleResendResetLink}
+                                            disabled={loading}
                                         >
-                                            Resend reset link
+                                            {loading ? "Resending..." : "Resend reset link"}
                                         </button>
                                     </div>
                                     <Button 

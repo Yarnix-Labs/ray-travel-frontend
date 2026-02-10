@@ -21,9 +21,54 @@ export interface GalleryCreateResponse {
     path: string;
 }
 
+export interface GalleryItem {
+    id: string;
+    title: string;
+    description: string;
+    imageUrl: string;
+    isActive?: boolean;
+}
+
+
+
+export interface GalleryGetAllResponse {
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: {
+        items: GalleryItem[];
+        meta?: {
+            page: number;
+            limit: number;
+            total: number;
+            totalPages: number;
+            hasNextPage: boolean;
+            hasPreviousPage: boolean;
+        };
+    };
+    timestamp: string;
+    path: string;
+}
+
 export const galleryService = {
     async create(payload: GalleryCreatePayload): Promise<GalleryCreateResponse> {
         const { data } = await axiosInstance.post<GalleryCreateResponse>(ENDPOINTS.galleryCreate, payload);
         return data;
     },
+
+
+
+    async getAll(
+        page: number = 1
+    ): Promise<GalleryGetAllResponse> {
+
+        const { data } =
+            await axiosInstance.get(
+                `${ENDPOINTS.galleryGetAll}?page=${page}`
+            );
+
+        return data;
+    },
 };
+
+

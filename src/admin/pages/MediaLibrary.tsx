@@ -10,7 +10,7 @@ import {
     Search, Plus, Filter, HardDrive, FileImage, 
     CheckCircle2, Cloud
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { uploadAsset } from "@/api/services/storage";
@@ -26,24 +26,11 @@ interface MediaItem {
     published: boolean;
 }
 
-const mockImages: MediaItem[] = [
-    { id: "1", src: "/src/assets/images/destination-spain.jpg", name: "destination-spain.jpg", size: "146 KB", uploadedAt: "Jan 20, 2024", type: 'image', published: true },
-    { id: "2", src: "/src/assets/images/destination-thailand.jpg", name: "destination-thailand.jpg", size: "423 KB", uploadedAt: "Jan 18, 2024", type: 'image', published: true },
-    { id: "3", src: "/src/assets/images/destination-africa.jpg", name: "destination-africa.jpg", size: "119 KB", uploadedAt: "Jan 15, 2024", type: 'image', published: true },
-    { id: "4", src: "/src/assets/images/destination-italy.jpg", name: "destination-italy.jpg", size: "343 KB", uploadedAt: "Jan 12, 2024", type: 'image', published: false },
-    { id: "5", src: "/src/assets/images/destination-adventure.jpg", name: "destination-adventure.jpg", size: "279 KB", uploadedAt: "Jan 10, 2024", type: 'image', published: true },
-    { id: "6", src: "/src/assets/images/sigirya.jpg", name: "sigirya.jpg", size: "315 KB", uploadedAt: "Jan 8, 2024", type: 'image', published: true },
-    { id: "7", src: "/src/assets/images/elephant.jpg", name: "elephant.jpg", size: "447 KB", uploadedAt: "Jan 5, 2024", type: 'image', published: true },
-    { id: "8", src: "/src/assets/images/tea.jpg", name: "tea.jpg", size: "252 KB", uploadedAt: "Jan 3, 2024", type: 'image', published: false },
-];
-
-const mockVideos: MediaItem[] = [
-    // Placeholder videos if we had actual sources
-];
+const mockVideos: MediaItem[] = [];
 
 export default function MediaLibrary() {
     const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null);
-    const [images, setImages] = useState<MediaItem[]>(mockImages);
+    const [images, setImages] = useState<MediaItem[]>([]);
     const [isUploadOpen, setIsUploadOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState("images");
@@ -53,6 +40,34 @@ export default function MediaLibrary() {
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [uploadPreview, setUploadPreview] = useState<string>("");
     const [isUploading, setIsUploading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => {
+        const loadGallery = async () => {
+            setIsLoading(true);
+            try {
+                const response = await galleryService.getAll();
+                const items = response.data.items.map((item) => ({
+                    id: String(item.id),
+                    src: item.imageUrl,
+                    name: item.title,
+                    size: "-",
+                    uploadedAt: "-",
+                    type: "image" as const,
+                    published: item.isActive ?? true,
+                }));
+                setImages(items);
+            } catch (error) {
+                console.error("Failed to load gallery:", error);
+                toast.error("Failed to load gallery.");
+                setImages([]);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        loadGallery();
+    }, []);
 
     // Filter Logic
     const filteredItems = useMemo(() => {

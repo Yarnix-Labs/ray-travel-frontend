@@ -19,6 +19,7 @@ export const ENDPOINTS = {
     destinationBySlug: (slug: string) => `/destinations/by-slug/${slug}`,
     destinationById: (id: string) => `/destinations/${id}`,
     galleryCreate: "/gallery/create",
+    galleryGetAll: "/gallery",
 
     blogs: "/blogs",
     blogBySlug: (slug: string) => `/blogs/by-slug/${slug}`,

@@ -20,6 +20,12 @@ export const ENDPOINTS = {
     destinationById: (id: string) => `/destinations/${id}`,
     galleryCreate: "/gallery/create",
     galleryGetAll: "/gallery",
+    galleryUpdate: (id: string | number) => `/gallery/update/${id}`,
+    galleryStatus: (id: string | number) => `/gallery/status/${id}`,
+    galleryDelete: (id: string | number) => `/gallery/delete/${id}`,
+    galleryGetById: (id: string | number) => `/gallery/${id}`,
+    galleryGetInactive: "/gallery/inactive",
+    galleryGetInactiveById: (id: string | number) => `/gallery/inactive/${id}`,
 
     blogs: "/blogs",
     blogBySlug: (slug: string) => `/blogs/by-slug/${slug}`,

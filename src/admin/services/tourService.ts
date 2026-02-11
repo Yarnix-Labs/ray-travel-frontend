@@ -5,6 +5,39 @@ import { BaseEntity } from "./api";
 
 export interface AdminTourPackage extends TourPackage, BaseEntity {}
 
+export interface CreateTourPackageDayPayload {
+    dayNumber: number;
+    location?: string;
+    topic: string;
+    subTopic?: string;
+    image?: string;
+    description: string;
+    mealPlan?: string;
+    accommodation?: boolean;
+    hotelName?: string;
+    hotelLocation?: string;
+    roomType?: string;
+    status?: string;
+    destinationIds?: number[];
+    thingToDoIds?: number[];
+}
+
+export interface CreateTourPackagePayload {
+    name: string;
+    heroImage: string;
+    shortDescription?: string;
+    description: string;
+    price: number;
+    packageType: string;
+    minPeople: number;
+    duration: number;
+    extraDetails?: string;
+    includes?: string[];
+    excludes?: string[];
+    tags?: string[];
+    days: CreateTourPackageDayPayload[];
+}
+
 interface ApiTourDay {
     dayNumber?: number;
     location?: string;
@@ -101,15 +134,15 @@ const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
     };
 };
 
-const buildPayload = (data: Partial<AdminTourPackage>) => ({
-    name: data.name,
-    heroImage: data.heroImage,
+const buildPayload = (data: Partial<AdminTourPackage>): CreateTourPackagePayload => ({
+    name: data.name || "",
+    heroImage: data.heroImage || "",
     shortDescription: data.packageDescription || data.name,
-    description: data.packageDescription,
-    price: typeof data.price === "number" ? data.price : data.price?.amount,
-    packageType: data.type || data.category,
-    minPeople: data.minPeople,
-    duration: parseDuration(data.duration),
+    description: data.packageDescription || "",
+    price: typeof data.price === "number" ? data.price : data.price?.amount || 0,
+    packageType: data.type || data.category || "",
+    minPeople: data.minPeople || 1,
+    duration: parseDuration(data.duration) || 1,
     extraDetails: "",
     includes: toStringArray(data.includes),
     excludes: toStringArray(data.excludes),
@@ -140,8 +173,12 @@ export const tourService = {
         const { data } = await axiosInstance.get<ApiTourPackage>(`${ENDPOINTS.tours}/${id}`);
         return normalizeTour(data);
     },
-    async create(payload: Omit<AdminTourPackage, "id">): Promise<AdminTourPackage> {
-        const { data } = await axiosInstance.post<ApiTourPackage>(ENDPOINTS.tours, buildPayload(payload));
+    async create(payload: CreateTourPackagePayload | Omit<AdminTourPackage, "id">): Promise<AdminTourPackage> {
+        // If payload is already CreateTourPackagePayload, use it directly; otherwise build it
+        const apiPayload = 'days' in payload && Array.isArray(payload.days) && payload.days.length > 0 && 'topic' in payload.days[0]
+            ? payload as CreateTourPackagePayload
+            : buildPayload(payload as Partial<AdminTourPackage>);
+        const { data } = await axiosInstance.post<ApiTourPackage>(ENDPOINTS.tours, apiPayload);
         return normalizeTour(data);
     },
     async update(id: string, updates: Partial<AdminTourPackage>): Promise<AdminTourPackage> {

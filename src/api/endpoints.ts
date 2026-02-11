@@ -43,6 +43,13 @@ export const ENDPOINTS = {
 
     thingsToDo: "/things-to-do",
     thingsToDoCreate: "/things-to-do/create",
+    thingsToDoUpdate: (id: string | number) => `/things-to-do/update/${id}`,
+    thingsToDoStatus: (id: string | number) => `/things-to-do/status/${id}`,
+    thingsToDoDelete: (id: string | number) => `/things-to-do/delete/${id}`,
+    thingsToDoPublishedList: "/things-to-do/published/list",
+    thingsToDoDraftsList: "/things-to-do/drafts/list",
+    thingsToDoPublishedById: (id: string | number) => `/things-to-do/published/${id}`,
+    thingsToDoDraftById: (id: string | number) => `/things-to-do/drafts/${id}`,
     thingToDoBySlug: (slug: string) => `/things-to-do/by-slug/${slug}`,
     thingToDoById: (id: string) => `/things-to-do/${id}`,
 

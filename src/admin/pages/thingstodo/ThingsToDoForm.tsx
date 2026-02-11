@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useThingToDo, useThingsToDoMutations } from '@/hooks/useAdminData';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useThingToDoById, useThingsToDoMutations } from '@/hooks/useAdminData';
 import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
 import type { ThingsToDoCreatePayload } from '@/admin/services/thingsToDoService';
@@ -199,13 +199,20 @@ const TagsInput = ({ value = [], onChange }) => {
 export default function ThingsToDoForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
-  const { data: thing, isLoading: loading } = useThingToDo(id);
-  const { createMutation, updateMutation } = useThingsToDoMutations();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  // Determine if thing is published or draft from URL params or default to published
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
+  
+  // Use the correct endpoint based on status
+  const { data: thing, isLoading: loading, error: thingError } = useThingToDoById(id, isPublished);
+  const { createMutation, updateMutation, updateStatusMutation } = useThingsToDoMutations();
+  const saving = createMutation.isPending || updateMutation.isPending || updateStatusMutation.isPending;
 
   const form = useForm<any>({
     defaultValues: {
@@ -240,23 +247,47 @@ export default function ThingsToDoForm() {
 
   // Reset form when data is loaded
   useEffect(() => {
-    if (thing) {
-      form.reset({
-        title: thing.title || '',
-        excerpt: thing.excerpt || '',
-        content: thing.content || '',
-        coverImage: thing.coverImage || '',
-        purpose: thing.purpose || '',
-        duration: thing.duration || '',
-        overview: thing.overview || '',
-        location: thing.location || '',
-        images: thing.images?.length > 0 ? thing.images : [''],
-        tags: thing.tags || [],
-        experienceHighlight: thing.experienceHighlight || [],
-        vision: thing.vision || { image: '', title: '', description: '' }
-      });
+    if (thing && isEditMode) {
+      console.log('Loading thing data:', thing);
+      const t = thing as {
+        title?: string;
+        name?: string;
+        excerpt?: string;
+        description?: string;
+        content?: string;
+        coverImage?: string;
+        heroImage?: string;
+        image?: string;
+        purpose?: string;
+        duration?: string;
+        overview?: string;
+        location?: string;
+        images?: string[];
+        gallery?: string[];
+        tags?: string[];
+        experienceHighlight?: Array<{ image: string; title: string; description: string }>;
+        vision?: { image: string; title: string; description: string };
+      };
+
+      const formData = {
+        title: t.title || t.name || '',
+        excerpt: t.excerpt || t.description || '',
+        content: t.content || '',
+        coverImage: t.coverImage || t.heroImage || t.image || '',
+        purpose: t.purpose || '',
+        duration: t.duration || '',
+        overview: t.overview || '',
+        location: t.location || '',
+        images: t.images || t.gallery || [''],
+        tags: t.tags || [],
+        experienceHighlight: t.experienceHighlight || [],
+        vision: t.vision || { image: '', title: '', description: '' }
+      };
+      
+      console.log('Form data being set:', formData);
+      form.reset(formData);
     }
-  }, [thing, form]);
+  }, [thing, isEditMode, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -297,7 +328,7 @@ export default function ThingsToDoForm() {
     appendHighlight({ image: '', title: '', description: '' });
   };
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: any, status: "PUBLISHED" | "DRAFT" = "PUBLISHED") => {
     // Validation matching backend DTO
     if (!data.title?.trim()) {
       toast.error('Title is required.');
@@ -325,30 +356,85 @@ export default function ThingsToDoForm() {
     if (data.tags?.length > 0) payload.tags = data.tags.filter((tag: string) => tag.trim());
 
     if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload as any }, {
+      updateMutation.mutate({ id, data: payload }, {
         onSuccess: () => {
-          toast.success('Activity updated successfully!');
-          navigate('/admin/things-to-do');
+          // Update status after updating activity
+          updateStatusMutation.mutate(
+            { id, status },
+            {
+              onSuccess: () => {
+                toast.success(`Activity ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
+                navigate('/admin/things-to-do');
+              },
+              onError: () => {
+                toast.success('Activity updated, but failed to update status.');
+                navigate('/admin/things-to-do');
+              },
+            }
+          );
         },
         onError: () => toast.error('Failed to update activity.'),
       });
     } else {
       createMutation.mutate(payload, {
-        onSuccess: () => {
-          toast.success('Activity created successfully!');
-          navigate('/admin/things-to-do');
+        onSuccess: (response) => {
+          // Extract ID from response - handle different response structures
+          const activityId = 
+            (response as { id?: string | number })?.id || 
+            (response as unknown as { data?: { id?: string | number } })?.data?.id ||
+            (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
+          
+          if (activityId && status === "DRAFT") {
+            // Update status to DRAFT after creation
+            updateStatusMutation.mutate(
+              { id: String(activityId), status: "DRAFT" },
+              {
+                onSuccess: () => {
+                  toast.success('Activity saved as draft.');
+                  navigate('/admin/things-to-do');
+                },
+                onError: () => {
+                  toast.success('Activity created, but failed to set as draft.');
+                  navigate('/admin/things-to-do');
+                },
+              }
+            );
+          } else if (status === "PUBLISHED") {
+            toast.success('Activity created and published.');
+            navigate('/admin/things-to-do');
+          } else {
+            toast.success('Activity created.');
+            navigate('/admin/things-to-do');
+          }
         },
         onError: () => toast.error('Failed to create activity.'),
       });
     }
   };
 
-  if (loading) {
+  if (loading && isEditMode) {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
           <Loader2 className="w-6 h-6 animate-spin" />
           <span>Loading activity...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if failed to load
+  if (isEditMode && !loading && !thing && thingError) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive font-medium">Failed to load activity</p>
+          <p className="text-sm text-muted-foreground">
+            {isPublished ? 'Published' : 'Draft'} activity not found. Make sure you're accessing it from the correct tab.
+          </p>
+          <Button onClick={() => navigate('/admin/things-to-do')} variant="outline">
+            Back to Activities
+          </Button>
         </div>
       </div>
     );
@@ -383,23 +469,20 @@ export default function ThingsToDoForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button
+              <Button 
+                onClick={form.handleSubmit((data) => onSubmit(data, "DRAFT"))} 
                 variant="outline"
-                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
+                className="gap-2 h-10 px-5" 
                 disabled={saving}
               >
-                <Save className="w-4 h-4" /> Save Draft
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Save className="w-4 h-4" /> Save as Draft</>}
               </Button>
-              <Button
-                onClick={form.handleSubmit(onSubmit)}
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+              <Button 
+                onClick={form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Activity</>
-                )}
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Activity</>}
               </Button>
             </div>
           </div>

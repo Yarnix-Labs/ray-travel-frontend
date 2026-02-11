@@ -20,6 +20,24 @@ export interface ThingsToDoCreatePayload {
     location?: string;
 }
 
+export interface ThingsToDoUpdatePayload extends ThingsToDoCreatePayload {}
+
+export interface ThingsToDoStatusPayload {
+    status: "PUBLISHED" | "DRAFT";
+}
+
+export interface ThingsToDoListResponse {
+    items: AdminThingToDo[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
 class ThingsToDoService extends ApiService<AdminThingToDo> {
     constructor() {
         super(ENDPOINTS.thingsToDo);
@@ -27,6 +45,47 @@ class ThingsToDoService extends ApiService<AdminThingToDo> {
 
     async createThingToDo(payload: ThingsToDoCreatePayload): Promise<AdminThingToDo> {
         const { data } = await axiosInstance.post<{ data?: AdminThingToDo }>(ENDPOINTS.thingsToDoCreate, payload);
+        return (data as { data?: AdminThingToDo })?.data ?? (data as AdminThingToDo);
+    }
+
+    async updateThingToDo(id: string | number, payload: ThingsToDoUpdatePayload): Promise<AdminThingToDo> {
+        const { data } = await axiosInstance.put<{ data?: AdminThingToDo }>(ENDPOINTS.thingsToDoUpdate(id), payload);
+        return (data as { data?: AdminThingToDo })?.data ?? (data as AdminThingToDo);
+    }
+
+    async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminThingToDo> {
+        const { data } = await axiosInstance.put<{ data?: AdminThingToDo }>(
+            ENDPOINTS.thingsToDoStatus(id),
+            { status }
+        );
+        return (data as { data?: AdminThingToDo })?.data ?? (data as AdminThingToDo);
+    }
+
+    async deleteThingToDo(id: string | number): Promise<void> {
+        await axiosInstance.delete(ENDPOINTS.thingsToDoDelete(id));
+    }
+
+    async getPublishedList(page: number = 1): Promise<ThingsToDoListResponse> {
+        const { data } = await axiosInstance.get<{ data?: ThingsToDoListResponse }>(
+            `${ENDPOINTS.thingsToDoPublishedList}?page=${page}`
+        );
+        return (data as { data?: ThingsToDoListResponse })?.data ?? (data as ThingsToDoListResponse);
+    }
+
+    async getDraftsList(page: number = 1): Promise<ThingsToDoListResponse> {
+        const { data } = await axiosInstance.get<{ data?: ThingsToDoListResponse }>(
+            `${ENDPOINTS.thingsToDoDraftsList}?page=${page}`
+        );
+        return (data as { data?: ThingsToDoListResponse })?.data ?? (data as ThingsToDoListResponse);
+    }
+
+    async getPublishedById(id: string | number): Promise<AdminThingToDo> {
+        const { data } = await axiosInstance.get<{ data?: AdminThingToDo }>(ENDPOINTS.thingsToDoPublishedById(id));
+        return (data as { data?: AdminThingToDo })?.data ?? (data as AdminThingToDo);
+    }
+
+    async getDraftById(id: string | number): Promise<AdminThingToDo> {
+        const { data } = await axiosInstance.get<{ data?: AdminThingToDo }>(ENDPOINTS.thingsToDoDraftById(id));
         return (data as { data?: AdminThingToDo })?.data ?? (data as AdminThingToDo);
     }
 }

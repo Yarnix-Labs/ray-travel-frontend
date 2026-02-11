@@ -188,10 +188,37 @@ export const useThingsToDo = () => {
     });
 };
 
+export const usePublishedThingsToDo = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["thingsToDo", "published", page],
+        queryFn: () => thingsToDoService.getPublishedList(page),
+        enabled,
+    });
+};
+
+export const useDraftThingsToDo = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["thingsToDo", "drafts", page],
+        queryFn: () => thingsToDoService.getDraftsList(page),
+        enabled,
+    });
+};
+
 export const useThingToDo = (id: string | undefined) => {
     return useQuery({
         queryKey: ["thingsToDo", id],
         queryFn: () => (id ? thingsToDoService.getById(id) : null),
+        enabled: !!id && id !== "new",
+    });
+};
+
+export const useThingToDoById = (id: string | undefined, isPublished: boolean = true) => {
+    return useQuery({
+        queryKey: ["thingsToDo", id, isPublished ? "published" : "draft"],
+        queryFn: () => {
+            if (!id || id === "new") return null;
+            return isPublished ? thingsToDoService.getPublishedById(id) : thingsToDoService.getDraftById(id);
+        },
         enabled: !!id && id !== "new",
     });
 };
@@ -214,20 +241,29 @@ export const useThingsToDoMutations = () => {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: any }) => thingsToDoService.update(id, data),
+        mutationFn: ({ id, data }: { id: string; data: any }) => thingsToDoService.updateThingToDo(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["thingsToDo"] });
             toast.success("Activity updated successfully");
         },
     });
 
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string; status: "PUBLISHED" | "DRAFT" }) =>
+            thingsToDoService.updateStatus(id, status),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["thingsToDo"] });
+            toast.success("Activity status updated successfully");
+        },
+    });
+
     const deleteMutation = useMutation({
-        mutationFn: (id: string) => thingsToDoService.delete(id),
+        mutationFn: (id: string) => thingsToDoService.deleteThingToDo(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["thingsToDo"] });
             toast.success("Activity deleted successfully");
         },
     });
 
-    return { createMutation, updateMutation, deleteMutation };
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
 };

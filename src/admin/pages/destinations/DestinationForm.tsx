@@ -310,17 +310,26 @@ export default function DestinationForm() {
       title: data.title.trim(),
       content: data.content || '<p></p>',
     };
-    
-    if (data.excerpt.trim()) payload.excerpt = data.excerpt.trim();
-    if (data.coverImage) payload.coverImage = data.coverImage;
-    if (data.location.trim()) payload.location = data.location.trim();
-    
-    const images = data.images.filter(Boolean);
+
+    if (data.excerpt?.trim()) payload.excerpt = data.excerpt.trim();
+    if (data.coverImage?.trim()) payload.coverImage = data.coverImage.trim();
+    if (data.specificName?.trim()) payload.specificName = data.specificName.trim();
+    if (data.bestTime?.trim()) payload.bestTime = data.bestTime.trim();
+    if (typeof data.tourCount === 'number' && data.tourCount >= 0) payload.tourCount = data.tourCount;
+    if (data.explorerNote?.trim()) payload.explorerNote = data.explorerNote.trim();
+    if (data.location?.trim()) payload.location = data.location.trim();
+
+    const images = (data.images || []).filter(Boolean);
     if (images.length > 0) payload.images = images;
-    
-    const tags = data.tags.filter(Boolean);
+
+    const tags = (data.tags || []).filter(Boolean);
     if (tags.length > 0) payload.tags = tags;
-    
+
+    const keyHighlights = (data.keyHighlights || [])
+      .filter((h) => h?.title?.trim())
+      .map((h) => ({ title: h.title.trim(), description: (h.description || '').trim() }));
+    if (keyHighlights.length > 0) payload.keyHighlights = keyHighlights;
+
     return payload;
   };
 

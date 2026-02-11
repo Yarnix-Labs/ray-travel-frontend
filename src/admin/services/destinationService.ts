@@ -5,14 +5,24 @@ import type { Destination } from "@/lib/data/destinations";
 
 export interface AdminDestination extends Destination, BaseEntity {}
 
+export interface KeyHighlightInput {
+    title: string;
+    description: string;
+}
+
 export interface DestinationCreatePayload {
     title: string;
     content: string;
     excerpt?: string;
     coverImage?: string;
+    specificName?: string;
+    bestTime?: string;
+    tourCount?: number;
+    explorerNote?: string;
+    location?: string;
     images?: string[];
     tags?: string[];
-    location?: string;
+    keyHighlights?: KeyHighlightInput[];
 }
 
 export interface DestinationUpdatePayload extends DestinationCreatePayload {}

@@ -25,23 +25,29 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
-import { useBlogs, useBlogMutations } from "@/hooks/useAdminData";
+import { usePublishedBlogs, useDraftBlogs, useBlogMutations } from "@/hooks/useAdminData";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BlogPosts() {
     const navigate = useNavigate();
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
+    const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: posts = [], isLoading: loading } = useBlogs();
-    const { deleteMutation, updateMutation } = useBlogMutations();
+    const { data: publishedData, isLoading: loadingPublished } = usePublishedBlogs(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts } = useDraftBlogs(currentPage, viewMode === "drafts");
+
+    const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
+    const currentData = viewMode === "published" ? publishedData : draftsData;
+    const posts = currentData?.items ?? [];
+    const paginationMeta = currentData?.meta;
+
+    const { deleteMutation, updateStatusMutation } = useBlogMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
-
-    // Pagination States
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
 
 
     const handleDelete = async () => {
@@ -52,8 +58,21 @@ export default function BlogPosts() {
         }
     };
 
-    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
-        updateMutation.mutate({ id, data: { published: !currentStatus } });
+    const handleTogglePublish = async (id: string) => {
+        setStatusUpdatingId(id);
+        const newStatus = viewMode === "published" ? "DRAFT" : "PUBLISHED";
+        updateStatusMutation.mutate(
+            { id, status: newStatus },
+            {
+                onSuccess: () => {
+                    setStatusUpdatingId(null);
+                },
+                onError: () => {
+                    setStatusUpdatingId(null);
+                    toast.error("Failed to update status");
+                },
+            }
+        );
     };
 
     const clearFilters = () => {
@@ -62,10 +81,12 @@ export default function BlogPosts() {
 
     // Stats calculation
     const stats = useMemo(() => {
-        const published = posts.filter(item => item.published).length;
-        const categories = new Set(posts.map(item => item.category)).size;
-        return { total: posts.length, published, categories };
-    }, [posts]);
+        return {
+            total: paginationMeta?.total ?? posts.length,
+            published: publishedData?.meta?.total ?? 0,
+            drafts: draftsData?.meta?.total ?? 0,
+        };
+    }, [posts, paginationMeta, publishedData, draftsData]);
 
     // Derived Data
     const filteredData = useMemo(() => {
@@ -79,19 +100,12 @@ export default function BlogPosts() {
         });
     }, [posts, searchQuery]);
 
-    // Reset to page 1 when filters change
+    // Reset to page 1 when filters or view mode change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchQuery]);
+    }, [searchQuery, viewMode]);
 
-    // Paginated data
-    const paginatedData = useMemo(() => {
-        const start = (currentPage - 1) * pageSize;
-        const end = start + pageSize;
-        return filteredData.slice(start, end);
-    }, [filteredData, currentPage, pageSize]);
-
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="space-y-6 p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
@@ -101,8 +115,8 @@ export default function BlogPosts() {
                     </div>
                     <Skeleton className="h-10 w-32" />
                 </div>
-                <div className="grid grid-cols-3 gap-4">
-                    {[1, 2, 3].map(i => (
+                <div className="grid grid-cols-2 gap-4">
+                    {[1, 2].map(i => (
                         <Skeleton key={i} className="h-24 rounded-xl" />
                     ))}
                 </div>
@@ -129,6 +143,30 @@ export default function BlogPosts() {
                         <Plus className="w-4 h-4" />
                         Create New Post
                     </Button>
+                </div>
+
+                {/* Tabs for Published/Drafts */}
+                <div className="flex gap-2 border-b border-border">
+                    <button
+                        onClick={() => setViewMode("published")}
+                        className={`px-4 py-2 font-medium transition-colors ${
+                            viewMode === "published"
+                                ? "border-b-2 border-primary text-primary"
+                                : "text-muted-foreground hover:text-foreground"
+                        }`}
+                    >
+                        Published ({stats.published})
+                    </button>
+                    <button
+                        onClick={() => setViewMode("drafts")}
+                        className={`px-4 py-2 font-medium transition-colors ${
+                            viewMode === "drafts"
+                                ? "border-b-2 border-primary text-primary"
+                                : "text-muted-foreground hover:text-foreground"
+                        }`}
+                    >
+                        Drafts ({stats.drafts})
+                    </button>
                 </div>
 
                 {/* Stats Cards */}
@@ -166,8 +204,8 @@ export default function BlogPosts() {
                                     <Layers className="w-5 h-5 text-orange-600" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold text-foreground">{stats.categories}</p>
-                                    <p className="text-xs text-muted-foreground">Categories</p>
+                                    <p className="text-2xl font-bold text-foreground">{stats.drafts}</p>
+                                    <p className="text-xs text-muted-foreground">Drafts</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -221,15 +259,15 @@ export default function BlogPosts() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {paginatedData.map((item) => (
+                                {filteredData.map((item) => (
                                     <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                                         {/* Post Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-4">
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                                                    {item.image ? (
+                                                    {(item as { coverImage?: string; image?: string }).coverImage || (item as { image?: string }).image ? (
                                                         <img
-                                                            src={item.image}
+                                                            src={(item as { coverImage?: string; image?: string }).coverImage || (item as { image?: string }).image}
                                                             alt={item.title}
                                                             className="h-full w-full object-cover"
                                                         />
@@ -263,19 +301,22 @@ export default function BlogPosts() {
                                         {/* Status Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-3">
-                                                <Switch
-                                                    checked={item.published}
-                                                    onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
-                                                    className="data-[state=checked]:bg-green-500"
-                                                />
+                                                <div className="relative">
+                                                    <Switch
+                                                        checked={viewMode === "published"}
+                                                        onCheckedChange={() => handleTogglePublish(item.id)}
+                                                        className="data-[state=checked]:bg-green-500"
+                                                        disabled={statusUpdatingId === item.id}
+                                                    />
+                                                </div>
                                                 <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${item.published
+                                                    className={`text-xs font-medium ${viewMode === "published"
                                                         ? "bg-green-500/10 text-green-600 border border-green-500/20"
                                                         : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                                                         }`}
                                                 >
-                                                    {item.published ? "Published" : "Draft"}
+                                                    {viewMode === "published" ? "Published" : "Draft"}
                                                 </Badge>
                                             </div>
                                         </td>
@@ -304,7 +345,7 @@ export default function BlogPosts() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
-                                                                onClick={() => navigate(`/admin/blog/${item.id}`)}
+                                                                onClick={() => navigate(`/admin/blog/${item.id}?status=${viewMode === "published" ? "published" : "draft"}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
                                                             </Button>
@@ -336,73 +377,59 @@ export default function BlogPosts() {
                     </div>
 
                     {/* Pagination */}
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
-                        <div className="text-sm text-muted-foreground">
-                            Showing {Math.min((currentPage - 1) * pageSize + 1, filteredData.length)} to {Math.min(currentPage * pageSize, filteredData.length)} of {filteredData.length} records
-                        </div>
-                        <div className="flex items-center gap-4">
-                            {/* Page Size Selector */}
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">Rows</span>
-                                <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-[70px] h-8 bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="5">5</SelectItem>
-                                        <SelectItem value="10">10</SelectItem>
-                                        <SelectItem value="20">20</SelectItem>
-                                        <SelectItem value="50">50</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                    {paginationMeta && (
+                        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                            <div className="text-sm text-muted-foreground">
+                                Showing {Math.min((currentPage - 1) * paginationMeta.limit + 1, paginationMeta.total)} to {Math.min(currentPage * paginationMeta.limit, paginationMeta.total)} of {paginationMeta.total} records
                             </div>
+                            <div className="flex items-center gap-4">
+                                {/* Page Info */}
+                                <div className="text-sm font-medium">
+                                    Page {currentPage} of {paginationMeta.totalPages || 1}
+                                </div>
 
-                            {/* Page Info */}
-                            <div className="text-sm font-medium">
-                                Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
-                            </div>
-
-                            {/* Navigation Buttons */}
-                            <div className="flex items-center gap-1">
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(1)}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronsLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredData.length / pageSize), p + 1))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronRight className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(Math.ceil(filteredData.length / pageSize))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronsRight className="h-4 w-4" />
-                                </Button>
+                                {/* Navigation Buttons */}
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(1)}
+                                        disabled={!paginationMeta.hasPreviousPage}
+                                    >
+                                        <ChevronsLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                        disabled={!paginationMeta.hasPreviousPage}
+                                    >
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(p => p + 1)}
+                                        disabled={!paginationMeta.hasNextPage}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(paginationMeta.totalPages)}
+                                        disabled={!paginationMeta.hasNextPage}
+                                    >
+                                        <ChevronsRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Empty State */}
                     {filteredData.length === 0 && (

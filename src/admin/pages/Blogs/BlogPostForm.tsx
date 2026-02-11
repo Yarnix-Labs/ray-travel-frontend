@@ -12,91 +12,72 @@ import {
 } from "@/components/ui/select";
 import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, ArrowLeft, FileText, Loader2, Calendar, User
+  Save, Eye, Upload, ArrowLeft, FileText, Loader2, Calendar, User, Tag, X, Clock
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useBlog, useBlogMutations } from '@/hooks/useAdminData';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBlogById, useBlogMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { uploadImage } from '@/api/services/storage';
 
-// Image Upload Component
-const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
+// Image Upload Component (stores URL via uploadImage API)
+const ImageUpload = ({ value, onChange, label = '', className = '' }: { value: string; onChange: (url: string) => void; label?: string; className?: string }) => {
   const [preview, setPreview] = useState(value || '');
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = React.useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPreview(value || '');
   }, [value]);
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
-      processFile(file);
-    }
-  };
-
-  const processFile = (file) => {
-    // Validate file size (max 10MB)
+  const processFile = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
-      alert('File size must be less than 10MB');
+      toast.error('File size must be less than 10MB');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target.result);
-      onChange?.(e.target.result);
-    };
-    reader.readAsDataURL(file);
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setPreview(url);
+      onChange(url);
+    } catch {
+      toast.error('Image upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleFileSelect = (e) => {
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file?.type.startsWith('image/')) processFile(file);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
+    if (file) processFile(file);
   };
 
   return (
     <div className={`space-y-2 ${className}`}>
       {label && <Label className="text-sm font-semibold text-foreground">{label}</Label>}
       <div
-        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-        onDragLeave={() => setIsDragging(false)}
+        onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
-          ? 'border-0'
-          : `border-2 border-dashed p-6 ${isDragging
-            ? 'border-primary bg-primary/5 scale-[1.01]'
-            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-          }`
-          }`}
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview ? 'border-0' : 'border-2 border-dashed p-6 border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'}`}
       >
         {preview ? (
           <div className="relative">
-            <img
-              src={preview}
-              alt="Preview"
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
-            />
+            <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                  className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
-                >
+                <button type="button" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }} className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg">
                   <Upload className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
-                  className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
-                >
+                <button type="button" onClick={(e) => { e.stopPropagation(); setPreview(''); onChange(''); }} className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -104,13 +85,21 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <Image className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
-            </p>
-            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
+            {isUploading ? (
+              <>
+                <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
+                <p className="text-xs text-muted-foreground">Please wait</p>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                  <Image className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">Click to upload or drag & drop</p>
+                <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
+              </>
+            )}
           </div>
         )}
         <input
@@ -125,56 +114,270 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
   );
 };
 
+// Tags Input Component
+const TagsInput = ({ value = [], onChange }) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const handleAddTag = (e) => {
+    if (e.key === 'Enter' && inputValue.trim()) {
+      e.preventDefault();
+      if (!value.includes(inputValue.trim())) {
+        onChange([...value, inputValue.trim()]);
+      }
+      setInputValue('');
+    }
+  };
+
+  const removeTag = (tagToRemove) => {
+    onChange(value.filter(tag => tag !== tagToRemove));
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 mb-2">
+        {value.map((tag, index) => (
+          <Badge key={index} variant="secondary" className="px-3 py-1.5 text-sm">
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(tag)}
+              className="ml-2 hover:text-destructive"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+      </div>
+      <Input
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onKeyDown={handleAddTag}
+        placeholder="Type a tag and press Enter"
+        className="h-11 bg-background border-border focus:border-primary"
+      />
+      <p className="text-xs text-muted-foreground">Press Enter to add tags</p>
+    </div>
+  );
+};
+
+// Related Blogs Input Component
+const RelatedBlogsInput = ({ value = [], onChange }) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const handleAddBlog = () => {
+    const blogId = parseInt(inputValue);
+    if (!isNaN(blogId) && blogId > 0 && !value.includes(blogId)) {
+      onChange([...value, blogId]);
+      setInputValue('');
+    }
+  };
+
+  const removeBlog = (blogId) => {
+    onChange(value.filter(id => id !== blogId));
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 mb-2">
+        {value.map((blogId, index) => (
+          <Badge key={index} variant="outline" className="px-3 py-1.5 text-sm">
+            Blog #{blogId}
+            <button
+              type="button"
+              onClick={() => removeBlog(blogId)}
+              className="ml-2 hover:text-destructive"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <Input
+          type="number"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          placeholder="Enter blog ID"
+          className="h-11 bg-background border-border focus:border-primary"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleAddBlog}
+          className="h-11"
+        >
+          <Plus className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Images Array Input Component (stores URLs via uploadImage API)
+const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange: (urls: string[]) => void }) => {
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const processFile = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File size must be less than 10MB');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      onChange([...value, url]);
+    } catch {
+      toast.error('Image upload failed.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.type.startsWith('image/')) await processFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    for (const file of files) {
+      if (file.type.startsWith('image/')) await processFile(file);
+    }
+  };
+
+  const removeImage = (index: number) => {
+    onChange(value.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Uploaded Images Grid */}
+      {value.length > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {value.map((imageUrl, index) => (
+            <div key={index} className="relative group rounded-lg overflow-hidden border border-border">
+              <img 
+                src={imageUrl} 
+                alt={`Image ${index + 1}`} 
+                className="w-full h-32 object-cover"
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-all duration-300 flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => removeImage(index)}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-2 bg-destructive text-white rounded-lg hover:bg-destructive/90"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                #{index + 1}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Upload Area */}
+      <div
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        onClick={() => fileInputRef.current?.click()}
+        className={`border-2 border-dashed rounded-lg p-6 cursor-pointer transition-all duration-300 ${
+          isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+        }`}
+      >
+        <div className="flex flex-col items-center justify-center text-center">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+            <Upload className="w-6 h-6 text-primary" />
+          </div>
+          <p className="text-sm font-medium text-foreground mb-1">
+            {isDragging ? 'Drop images here' : 'Click to upload or drag & drop'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Upload multiple images (PNG, JPG, GIF - max 10MB each)
+          </p>
+        </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleFileSelect}
+          className="hidden"
+        />
+      </div>
+    </div>
+  );
+};
+
 export default function BlogPostForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
 
-  const [activeSection, setActiveSection] = useState('basic');
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
 
-  const { data: post, isLoading: loading } = useBlog(id);
+  const [activeSection, setActiveSection] = useState('basic');
+
+  const { data: post, isLoading: loading } = useBlogById(id, isPublished);
   const { createMutation, updateMutation } = useBlogMutations();
   const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
       title: '',
-      heroImage: '',
+      content: '',
+      excerpt: '',
+      coverImage: '',
+      readingTime: '',
       category: '',
-      date: '',
-      author: '',
-      headerTitle: '',
-      headerImage: '',
-      contentBlocks: []
+      authorName: '',
+      relatedBlogs: [],
+      images: [],
+      tags: []
     }
-  });
-
-  const { fields: contentFields, append: appendContent, remove: removeContent, move: moveContent } = useFieldArray({
-    control: form.control,
-    name: 'contentBlocks'
   });
 
   // Reset form when data is loaded
   useEffect(() => {
     if (post) {
+      const content = Array.isArray(post.content) ? (post.content as string[]).join('') : (post.content ?? '');
       form.reset({
         title: post.title || '',
-        heroImage: post.image || '',
+        content,
+        excerpt: post.excerpt || '',
+        coverImage: post.coverImage || post.image || '',
+        readingTime: post.readingTime || post.readTime || '',
         category: post.category || '',
-        date: post.publishedAt || '',
-        author: post.author || '',
-        headerTitle: post.headerTitle || '',
-        headerImage: post.headerImage || '',
-        contentBlocks: (post.contentBlocks as any) || []
+        authorName: post.authorName || post.author || '',
+        relatedBlogs: post.relatedBlogs || [],
+        images: post.images || [],
+        tags: post.tags || []
       });
     }
   }, [post, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
-    { id: 'header', label: 'Header Section' },
-    { id: 'content', label: 'Content Blocks' }
+    { id: 'content', label: 'Content' },
+    { id: 'metadata', label: 'Metadata & SEO' }
   ];
 
   // Scroll-based navigation detection
@@ -204,43 +407,42 @@ export default function BlogPostForm() {
     };
   }, []);
 
-  const toggleBlock = (index: number) => {
-    setExpandedBlocks(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }));
-  };
-
-  const addContentBlock = () => {
-    const newIndex = contentFields.length;
-    appendContent({ title: '', image: '', description: '' });
-    setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
-  };
-
   const onSubmit = async (data: any) => {
+    const relatedBlogs = Array.isArray(data.relatedBlogs)
+      ? data.relatedBlogs.map((x: unknown) => (typeof x === 'number' ? x : Number(x))).filter((n: number) => !Number.isNaN(n))
+      : [];
     const payload = {
       title: data.title,
-      image: data.heroImage,
-      category: data.category,
-      publishedAt: data.date,
-      author: data.author,
-      headerTitle: data.headerTitle,
-      headerImage: data.headerImage,
-      contentBlocks: data.contentBlocks,
-      slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''),
-      // Also map to public facing fields for compatibility
-      date: data.date,
-      excerpt: data.title, // Simple excerpt fallback
-      content: data.contentBlocks?.filter((b: any) => b.type === 'description').map((b: any) => b.content) || []
+      content: data.content,
+      ...(data.excerpt != null && data.excerpt !== '' && { excerpt: data.excerpt }),
+      ...(data.coverImage != null && data.coverImage !== '' && { coverImage: data.coverImage }),
+      ...(data.readingTime != null && data.readingTime !== '' && { readingTime: data.readingTime }),
+      ...(data.category != null && data.category !== '' && { category: data.category }),
+      ...(data.authorName != null && data.authorName !== '' && { authorName: data.authorName }),
+      ...(relatedBlogs.length > 0 && { relatedBlogs }),
+      ...(Array.isArray(data.images) && data.images.length > 0 && { images: data.images }),
+      ...(Array.isArray(data.tags) && data.tags.length > 0 && { tags: data.tags }),
     };
 
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {
-        onSuccess: () => navigate('/admin/blog')
+        onSuccess: () => {
+          toast.success('Blog post updated successfully!');
+          navigate('/admin/blog');
+        },
+        onError: () => {
+          toast.error('Failed to update blog post');
+        }
       });
     } else {
       createMutation.mutate(payload as any, {
-        onSuccess: () => navigate('/admin/blog')
+        onSuccess: () => {
+          toast.success('Blog post created successfully!');
+          navigate('/admin/blog');
+        },
+        onError: () => {
+          toast.error('Failed to create blog post');
+        }
       });
     }
   };
@@ -323,13 +525,24 @@ export default function BlogPostForm() {
                   className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                <Input
+                  {...form.register('excerpt')}
+                  placeholder="Short summary of the post"
+                  className="h-12 text-base bg-background border-border focus:border-primary"
+                />
+                <p className="text-xs text-muted-foreground">A brief description that appears in previews and search results</p>
+              </div>
+
               <ImageUpload
-                label="Hero Image *"
-                value={form.watch('heroImage')}
-                onChange={(val) => form.setValue('heroImage', val)}
+                label="Cover Image *"
+                value={form.watch('coverImage')}
+                onChange={(val) => form.setValue('coverImage', val)}
               />
 
-              {/* Category, Date, Author Row */}
+              {/* Category, Reading Time, Author Row */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Category <span className="text-destructive">*</span></Label>
@@ -353,22 +566,22 @@ export default function BlogPostForm() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Publish Date</Label>
+                  <Label className="text-sm font-semibold text-foreground">Reading Time</Label>
                   <div className="relative">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      {...form.register('date')}
-                      placeholder="e.g., March 30, 2023"
+                      {...form.register('readingTime')}
+                      placeholder="e.g., 5 min read"
                       className="h-11 pl-10 bg-background border-border focus:border-primary"
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Author</Label>
+                  <Label className="text-sm font-semibold text-foreground">Author Name</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      {...form.register('author')}
+                      {...form.register('authorName')}
                       placeholder="e.g., Travel Connection"
                       className="h-11 pl-10 bg-background border-border focus:border-primary"
                     />
@@ -378,147 +591,76 @@ export default function BlogPostForm() {
             </CardContent>
           </Card>
 
-          {/* Section 2: Header Section */}
-          <Card id="header" className="border border-border bg-card shadow-sm">
+          {/* Section 2: Content */}
+          <Card id="content" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
                 <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
-                Blog Header Section
+                Blog Content
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Full Content (HTML) <span className="text-destructive">*</span></Label>
+                <Controller
+                  control={form.control}
+                  name="content"
+                  render={({ field }) => (
+                    <TiptapEditor
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Write your blog content here..."
+                    />
+                  )}
+                />
+                <p className="text-xs text-muted-foreground">The main content of your blog post with full HTML formatting</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Section 3: Metadata & SEO */}
+          <Card id="metadata" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
+                Metadata & SEO
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Section Title</Label>
-                <Input
-                  {...form.register('headerTitle')}
-                  placeholder="e.g., A Journey Through Paradise"
-                  className="h-11 bg-background border-border focus:border-primary"
+                <Label className="text-sm font-semibold text-foreground">Tags</Label>
+                <Controller
+                  control={form.control}
+                  name="tags"
+                  render={({ field }) => (
+                    <TagsInput value={field.value} onChange={field.onChange} />
+                  )}
                 />
-                <p className="text-xs text-muted-foreground">This title appears at the top of your blog post</p>
               </div>
-              <ImageUpload
-                label="Header Image"
-                value={form.watch('headerImage')}
-                onChange={(val) => form.setValue('headerImage', val)}
-              />
-            </CardContent>
-          </Card>
 
-          {/* Section 3: Content Blocks */}
-          <Card id="content" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
-                Blog Content
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'description', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Plus className="w-4 h-4" /> Add Text Block
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'image', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Image className="w-4 h-4" /> Add Image
-                </Button>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Additional Images</Label>
+                <Controller
+                  control={form.control}
+                  name="images"
+                  render={({ field }) => (
+                    <ImagesArrayInput value={field.value} onChange={field.onChange} />
+                  )}
+                />
+                <p className="text-xs text-muted-foreground">Upload additional images used in the blog post (supports multiple files)</p>
               </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              {contentFields.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
-                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
-                    <FileText className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <p className="text-muted-foreground mb-4">No content blocks yet. Add text and images to create your blog post.</p>
-                  <div className="flex gap-3 justify-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'description', content: '' })}
-                      className="gap-2"
-                    >
-                      <Plus className="w-4 h-4" /> Add Text
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'image', content: '' })}
-                      className="gap-2"
-                    >
-                      <Image className="w-4 h-4" /> Add Image
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {contentFields.map((field, index) => (
-                    <div
-                      key={field.id}
-                      className="border border-border rounded-lg bg-card shadow-sm overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-2"
-                    >
-                      {/* Block Header */}
-                      <div className="flex items-center justify-between p-3 bg-muted/30 border-b border-border">
-                        <div className="flex items-center gap-3">
-                          <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
-                          <span className="text-sm font-medium text-muted-foreground">
-                            {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                              <span className="flex items-center gap-2">
-                                <Image className="w-4 h-4" /> Image Block
-                              </span>
-                            ) : (
-                              <span className="flex items-center gap-2">
-                                <FileText className="w-4 h-4" /> Text Block
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeContent(index)}
-                          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
 
-                      {/* Block Content */}
-                      <div className="p-4">
-                        {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                          <ImageUpload
-                            value={form.watch(`contentBlocks.${index}.content`)}
-                            onChange={(val) => form.setValue(`contentBlocks.${index}.content`, val)}
-                          />
-                        ) : (
-                          <Controller
-                            control={form.control}
-                            name={`contentBlocks.${index}.content`}
-                            render={({ field }) => (
-                              <TiptapEditor
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Write your blog content here..."
-                              />
-                            )}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Related Blogs</Label>
+                <Controller
+                  control={form.control}
+                  name="relatedBlogs"
+                  render={({ field }) => (
+                    <RelatedBlogsInput value={field.value} onChange={field.onChange} />
+                  )}
+                />
+                <p className="text-xs text-muted-foreground">Add blog IDs of related posts to show at the end of this article</p>
+              </div>
             </CardContent>
           </Card>
 

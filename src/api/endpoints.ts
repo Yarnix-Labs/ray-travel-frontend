@@ -45,6 +45,14 @@ export const ENDPOINTS = {
     galleryGetInactiveById: (id: string | number) => `/gallery/inactive/${id}`,
 
     blogs: "/blogs",
+    blogsCreate: "/blogs/create",
+    blogsUpdate: (id: string | number) => `/blogs/update/${id}`,
+    blogsStatus: (id: string | number) => `/blogs/status/${id}`,
+    blogsDelete: (id: string | number) => `/blogs/delete/${id}`,
+    blogsPublishedList: "/blogs/published/list",
+    blogsDraftsList: "/blogs/drafts/list",
+    blogsPublishedById: (id: string | number) => `/blogs/published/${id}`,
+    blogsDraftById: (id: string | number) => `/blogs/drafts/${id}`,
     blogBySlug: (slug: string) => `/blogs/by-slug/${slug}`,
     blogById: (id: string) => `/blogs/${id}`,
 

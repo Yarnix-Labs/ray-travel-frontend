@@ -179,6 +179,22 @@ export const useBlogs = () => {
     });
 };
 
+export const usePublishedBlogs = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["blogs", "published", page],
+        queryFn: () => blogService.getPublishedList(page),
+        enabled,
+    });
+};
+
+export const useDraftBlogs = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["blogs", "drafts", page],
+        queryFn: () => blogService.getDraftsList(page),
+        enabled,
+    });
+};
+
 export const useBlog = (id: string | undefined) => {
     return useQuery({
         queryKey: ["blogs", id],
@@ -187,11 +203,27 @@ export const useBlog = (id: string | undefined) => {
     });
 };
 
+export const useBlogById = (id: string | undefined, isPublished: boolean = true) => {
+    return useQuery({
+        queryKey: ["blogs", id, isPublished ? "published" : "draft"],
+        queryFn: () => {
+            if (!id || id === "new") return null;
+            return isPublished ? blogService.getPublishedById(id) : blogService.getDraftById(id);
+        },
+        enabled: !!id && id !== "new",
+    });
+};
+
 export const useBlogMutations = () => {
     const queryClient = useQueryClient();
 
     const createMutation = useMutation({
-        mutationFn: (data: any) => blogService.create(data),
+        mutationFn: (data: any) => {
+            if (data?.title && data?.content && typeof data.title === "string" && typeof data.content === "string") {
+                return blogService.createBlog(data);
+            }
+            return blogService.create(data);
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["blogs"] });
             toast.success("Blog post created successfully");
@@ -199,22 +231,31 @@ export const useBlogMutations = () => {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: any }) => blogService.update(id, data),
+        mutationFn: ({ id, data }: { id: string | number; data: any }) => blogService.updateBlog(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["blogs"] });
             toast.success("Blog post updated successfully");
         },
     });
 
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string | number; status: "PUBLISHED" | "DRAFT" }) =>
+            blogService.updateStatus(id, status),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["blogs"] });
+            toast.success("Blog post status updated successfully");
+        },
+    });
+
     const deleteMutation = useMutation({
-        mutationFn: (id: string) => blogService.delete(id),
+        mutationFn: (id: string | number) => blogService.deleteBlog(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["blogs"] });
             toast.success("Blog post deleted successfully");
         },
     });
 
-    return { createMutation, updateMutation, deleteMutation };
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
 };
 
 // --- Things To Do ---

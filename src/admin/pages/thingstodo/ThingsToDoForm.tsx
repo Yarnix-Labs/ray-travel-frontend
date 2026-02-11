@@ -3,16 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, ArrowLeft, Compass, FileText, Loader2
+  Save, Eye, Upload, ArrowLeft, Compass, FileText, Loader2, X, Tag
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
@@ -125,13 +120,71 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
   );
 };
 
+// Tags Input Component
+const TagsInput = ({ value = [], onChange }) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const addTag = (tag) => {
+    const trimmedTag = tag.trim();
+    if (trimmedTag && !value.includes(trimmedTag)) {
+      onChange([...value, trimmedTag]);
+      setInputValue('');
+    }
+  };
+
+  const removeTag = (tagToRemove) => {
+    onChange(value.filter(tag => tag !== tagToRemove));
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(inputValue);
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      removeTag(value[value.length - 1]);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 p-3 border border-border rounded-lg bg-background min-h-[46px]">
+        {value.map((tag, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/20"
+          >
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(tag)}
+              className="ml-1 hover:bg-primary/30 rounded-sm p-0.5"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => inputValue && addTag(inputValue)}
+          placeholder={value.length === 0 ? "Type and press Enter to add tags..." : ""}
+          className="flex-1 min-w-[120px] outline-none bg-transparent text-sm"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">Press Enter or comma to add tags</p>
+    </div>
+  );
+};
+
 export default function ThingsToDoForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
 
   const { data: thing, isLoading: loading } = useThingToDo(id);
   const { createMutation, updateMutation } = useThingsToDoMutations();
@@ -140,41 +193,60 @@ export default function ThingsToDoForm() {
   const form = useForm({
     defaultValues: {
       title: '',
-      heroImage: '',
-      category: '',
+      excerpt: '',
+      content: '',
+      coverImage: '',
+      purpose: '',
       duration: '',
-      difficulty: '',
-      headerTitle: '',
-      headerImage: '',
-      contentBlocks: [] as any[]
+      overview: '',
+      location: '',
+      images: [''],
+      tags: [],
+      experienceHighlight: [],
+      vision: {
+        image: '',
+        title: '',
+        description: ''
+      }
     }
   });
 
-  const { fields: contentFields, append: appendContent, remove: removeContent, move: moveContent } = useFieldArray({
+  const { fields: imagesFields, append: appendImage, remove: removeImage } = useFieldArray({
     control: form.control,
-    name: 'contentBlocks'
+    name: 'images'
+  });
+
+  const { fields: highlightFields, append: appendHighlight, remove: removeHighlight } = useFieldArray({
+    control: form.control,
+    name: 'experienceHighlight'
   });
 
   // Reset form when data is loaded
   useEffect(() => {
     if (thing) {
       form.reset({
-        title: thing.name || '',
-        heroImage: thing.heroImage || '',
-        category: thing.category || '',
+        title: thing.title || '',
+        excerpt: thing.excerpt || '',
+        content: thing.content || '',
+        coverImage: thing.coverImage || '',
+        purpose: thing.purpose || '',
         duration: thing.duration || '',
-        difficulty: thing.difficulty || '',
-        headerTitle: thing.tagline || '',
-        headerImage: thing.heroImage || '',
-        contentBlocks: thing.highlights || []
+        overview: thing.overview || '',
+        location: thing.location || '',
+        images: thing.images?.length > 0 ? thing.images : [''],
+        tags: thing.tags || [],
+        experienceHighlight: thing.experienceHighlight || [],
+        vision: thing.vision || { image: '', title: '', description: '' }
       });
     }
   }, [thing, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
-    { id: 'header', label: 'Header Section' },
-    { id: 'content', label: 'Content Blocks' }
+    { id: 'details', label: 'Details' },
+    { id: 'gallery', label: 'Image Gallery' },
+    { id: 'experience', label: 'Experience Highlights' },
+    { id: 'vision', label: 'Vision Section' }
   ];
 
   // Scroll-based navigation detection
@@ -204,38 +276,42 @@ export default function ThingsToDoForm() {
     };
   }, []);
 
-  const toggleBlock = (index: number) => {
-    setExpandedBlocks(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }));
-  };
-
-  const addContentBlock = () => {
-    const newIndex = contentFields.length;
-    appendContent({ title: '', image: '', description: '' });
-    setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
+  const addExperienceHighlight = () => {
+    appendHighlight({ image: '', title: '', description: '' });
   };
 
   const onSubmit = async (data: any) => {
+    // Filter out empty image URLs
+    const filteredImages = data.images.filter(img => img && img.trim() !== '');
+    
     const payload = {
-      name: data.title,
-      heroImage: data.heroImage,
-      category: data.category,
+      title: data.title,
+      excerpt: data.excerpt,
+      content: data.content,
+      coverImage: data.coverImage,
+      purpose: data.purpose,
       duration: data.duration,
-      difficulty: data.difficulty,
-      tagline: data.headerTitle,
-      highlights: data.contentBlocks,
-      slug: data.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '')
+      overview: data.overview,
+      location: data.location,
+      images: filteredImages,
+      tags: data.tags,
+      experienceHighlight: data.experienceHighlight,
+      vision: data.vision
     };
 
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {
-        onSuccess: () => navigate('/admin/things-to-do')
+        onSuccess: () => {
+          toast.success('Activity updated successfully!');
+          navigate('/admin/things-to-do');
+        }
       });
     } else {
       createMutation.mutate(payload as any, {
-        onSuccess: () => navigate('/admin/things-to-do')
+        onSuccess: () => {
+          toast.success('Activity created successfully!');
+          navigate('/admin/things-to-do');
+        }
       });
     }
   };
@@ -311,44 +387,78 @@ export default function ThingsToDoForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Activity Title <span className="text-destructive">*</span></Label>
+                <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
                 <Input
                   {...form.register('title')}
                   placeholder="e.g., Sigiriya Rock Climbing Adventure"
                   className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                <Textarea
+                  {...form.register('excerpt')}
+                  placeholder="A brief summary of the activity (1-2 sentences)"
+                  className="min-h-[80px] bg-background border-border focus:border-primary resize-none"
+                />
+                <p className="text-xs text-muted-foreground">Short description shown in preview cards</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
+                <Controller
+                  control={form.control}
+                  name="content"
+                  render={({ field }) => (
+                    <TiptapEditor
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Write detailed content about this activity..."
+                    />
+                  )}
+                />
+                <p className="text-xs text-muted-foreground">Full description and details about the activity</p>
+              </div>
+
               <ImageUpload
-                label="Hero Image *"
-                value={form.watch('heroImage')}
-                onChange={(val) => form.setValue('heroImage', val)}
+                label="Cover Image *"
+                value={form.watch('coverImage')}
+                onChange={(val) => form.setValue('coverImage', val)}
               />
 
-              {/* Category, Duration, Difficulty Row */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Category <span className="text-destructive">*</span></Label>
-                  <Controller
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="h-11 bg-background border-border">
-                          <SelectValue placeholder="Select category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Adventure">Adventure</SelectItem>
-                          <SelectItem value="Wildlife">Wildlife</SelectItem>
-                          <SelectItem value="Cultural">Cultural</SelectItem>
-                          <SelectItem value="Beach">Beach</SelectItem>
-                          <SelectItem value="Nature">Nature</SelectItem>
-                          <SelectItem value="Water Sports">Water Sports</SelectItem>
-                          <SelectItem value="Historical">Historical</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Tags</Label>
+                <Controller
+                  control={form.control}
+                  name="tags"
+                  render={({ field }) => (
+                    <TagsInput value={field.value} onChange={field.onChange} />
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Section 2: Details */}
+          <Card id="details" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
+                Activity Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Purpose</Label>
+                <Textarea
+                  {...form.register('purpose')}
+                  placeholder="What is the purpose of this activity?"
+                  className="min-h-[100px] bg-background border-border focus:border-primary resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Duration</Label>
                   <Input
@@ -358,169 +468,208 @@ export default function ThingsToDoForm() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Difficulty</Label>
-                  <Controller
-                    control={form.control}
-                    name="difficulty"
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="h-11 bg-background border-border">
-                          <SelectValue placeholder="Select difficulty" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Easy">Easy</SelectItem>
-                          <SelectItem value="Moderate">Moderate</SelectItem>
-                          <SelectItem value="Challenging">Challenging</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
+                  <Label className="text-sm font-semibold text-foreground">Location</Label>
+                  <Input
+                    {...form.register('location')}
+                    placeholder="e.g., Dambulla, Sri Lanka"
+                    className="h-11 bg-background border-border focus:border-primary"
                   />
                 </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Section 2: Header Section */}
-          <Card id="header" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
-                Activity Header Section
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Section Title</Label>
-                <Input
-                  {...form.register('headerTitle')}
-                  placeholder="e.g., Discover the Adventure"
-                  className="h-11 bg-background border-border focus:border-primary"
+                <Label className="text-sm font-semibold text-foreground">Overview</Label>
+                <Textarea
+                  {...form.register('overview')}
+                  placeholder="Provide an overview of the activity experience"
+                  className="min-h-[120px] bg-background border-border focus:border-primary resize-none"
                 />
-                <p className="text-xs text-muted-foreground">This title appears at the top of your activity page</p>
               </div>
-              <ImageUpload
-                label="Header Image"
-                value={form.watch('headerImage')}
-                onChange={(val) => form.setValue('headerImage', val)}
-              />
             </CardContent>
           </Card>
 
-          {/* Section 3: Content Blocks */}
-          <Card id="content" className="border border-border bg-card shadow-sm">
+          {/* Section 3: Image Gallery */}
+          <Card id="gallery" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
                 <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
-                Activity Content
+                Image Gallery
               </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'description', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Plus className="w-4 h-4" /> Add Description Block
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'image', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Image className="w-4 h-4" /> Add Image
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => appendImage('')}
+                className="gap-2 border-border hover:bg-muted"
+              >
+                <Plus className="w-4 h-4" /> Add Image
+              </Button>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              {contentFields.length === 0 ? (
+              {imagesFields.length === 0 ? (
+                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
+                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
+                    <Image className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <p className="text-muted-foreground mb-4">No gallery images yet. Add images to showcase this activity.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => appendImage('')}
+                    className="gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Add First Image
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {imagesFields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="border border-border rounded-lg bg-card shadow-sm p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-muted-foreground">Image {index + 1}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeImage(index)}
+                          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      <ImageUpload
+                        value={form.watch(`images.${index}`)}
+                        onChange={(val) => form.setValue(`images.${index}`, val)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Section 4: Experience Highlights */}
+          <Card id="experience" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">4</span>
+                Experience Highlights
+              </CardTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addExperienceHighlight}
+                className="gap-2 border-border hover:bg-muted"
+              >
+                <Plus className="w-4 h-4" /> Add Highlight
+              </Button>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              {highlightFields.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
                   <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
                     <Compass className="w-6 h-6 text-muted-foreground" />
                   </div>
-                  <p className="text-muted-foreground mb-4">No content blocks yet. Add descriptions and images to showcase this activity.</p>
-                  <div className="flex gap-3 justify-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'description', content: '' })}
-                      className="gap-2"
-                    >
-                      <Plus className="w-4 h-4" /> Add Description
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'image', content: '' })}
-                      className="gap-2"
-                    >
-                      <Image className="w-4 h-4" /> Add Image
-                    </Button>
-                  </div>
+                  <p className="text-muted-foreground mb-4">No experience highlights yet. Add highlights to showcase key features.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addExperienceHighlight}
+                    className="gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Add First Highlight
+                  </Button>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {contentFields.map((field, index) => (
+                  {highlightFields.map((field, index) => (
                     <div
                       key={field.id}
-                      className="border border-border rounded-lg bg-card shadow-sm overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-2"
+                      className="border border-border rounded-lg bg-card shadow-sm overflow-hidden"
                     >
-                      {/* Block Header */}
                       <div className="flex items-center justify-between p-3 bg-muted/30 border-b border-border">
                         <div className="flex items-center gap-3">
                           <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
                           <span className="text-sm font-medium text-muted-foreground">
-                            {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                              <span className="flex items-center gap-2">
-                                <Image className="w-4 h-4" /> Image Block
-                              </span>
-                            ) : (
-                              <span className="flex items-center gap-2">
-                                <Compass className="w-4 h-4" /> Description Block
-                              </span>
-                            )}
+                            Highlight {index + 1}
                           </span>
                         </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => removeContent(index)}
+                          onClick={() => removeHighlight(index)}
                           className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
-
-                      {/* Block Content */}
-                      <div className="p-4">
-                        {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                          <ImageUpload
-                            value={form.watch(`contentBlocks.${index}.content`)}
-                            onChange={(val) => form.setValue(`contentBlocks.${index}.content`, val)}
+                      <div className="p-4 space-y-4">
+                        <ImageUpload
+                          label="Highlight Image"
+                          value={form.watch(`experienceHighlight.${index}.image`)}
+                          onChange={(val) => form.setValue(`experienceHighlight.${index}.image`, val)}
+                        />
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-foreground">Title</Label>
+                          <Input
+                            {...form.register(`experienceHighlight.${index}.title`)}
+                            placeholder="e.g., Witness the Shadow"
+                            className="h-11 bg-background border-border"
                           />
-                        ) : (
-                          <Controller
-                            control={form.control}
-                            name={`contentBlocks.${index}.content`}
-                            render={({ field }) => (
-                              <TiptapEditor
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Write content about this activity..."
-                              />
-                            )}
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-foreground">Description</Label>
+                          <Textarea
+                            {...form.register(`experienceHighlight.${index}.description`)}
+                            placeholder="Describe this highlight..."
+                            className="min-h-[80px] bg-background border-border resize-none"
                           />
-                        )}
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Section 5: Vision Section */}
+          <Card id="vision" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold flex items-center gap-3">
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">5</span>
+                Vision Section
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <ImageUpload
+                label="Vision Image"
+                value={form.watch('vision.image')}
+                onChange={(val) => form.setValue('vision.image', val)}
+              />
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Vision Title</Label>
+                <Input
+                  {...form.register('vision.title')}
+                  placeholder="e.g., Our Vision for Adventure"
+                  className="h-11 bg-background border-border focus:border-primary"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Vision Description</Label>
+                <Textarea
+                  {...form.register('vision.description')}
+                  placeholder="Describe your vision..."
+                  className="min-h-[120px] bg-background border-border focus:border-primary resize-none"
+                />
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -567,7 +716,7 @@ export default function ThingsToDoForm() {
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">Pro Tip</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Add rich content blocks to make your activity pages engaging and informative for travelers.
+                    Add multiple experience highlights and gallery images to make your activity pages engaging and informative for travelers.
                   </p>
                 </div>
               </div>

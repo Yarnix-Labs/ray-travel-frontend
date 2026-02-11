@@ -60,17 +60,19 @@ export const useDestinations = () => {
     });
 };
 
-export const usePublishedDestinations = (page: number = 1) => {
+export const usePublishedDestinations = (page: number = 1, enabled: boolean = true) => {
     return useQuery({
         queryKey: ["destinations", "published", page],
         queryFn: () => destinationService.getPublishedList(page),
+        enabled,
     });
 };
 
-export const useDraftDestinations = (page: number = 1) => {
+export const useDraftDestinations = (page: number = 1, enabled: boolean = true) => {
     return useQuery({
         queryKey: ["destinations", "drafts", page],
         queryFn: () => destinationService.getDraftsList(page),
+        enabled,
     });
 };
 

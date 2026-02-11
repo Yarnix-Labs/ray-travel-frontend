@@ -37,8 +37,8 @@ export default function DestinationList() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished } = usePublishedDestinations(currentPage);
-    const { data: draftsData, isLoading: loadingDrafts } = useDraftDestinations(currentPage);
+    const { data: publishedData, isLoading: loadingPublished } = usePublishedDestinations(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts } = useDraftDestinations(currentPage, viewMode === "drafts");
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const currentData = viewMode === "published" ? publishedData : draftsData;

@@ -10,14 +10,31 @@ export interface AdminThingToDo extends ThingToDo, BaseEntity {
     published?: boolean;
 }
 
+export interface ExperienceHighlightInput {
+    image: string;
+    title: string;
+    description: string;
+}
+
+export interface VisionInput {
+    image: string;
+    title: string;
+    description: string;
+}
+
 export interface ThingsToDoCreatePayload {
     title: string;
     content: string;
     excerpt?: string;
     coverImage?: string;
+    purpose?: string;
+    duration?: string;
+    overview?: string;
+    location?: string;
     images?: string[];
     tags?: string[];
-    location?: string;
+    experienceHighlight?: ExperienceHighlightInput[];
+    vision?: VisionInput;
 }
 
 export interface ThingsToDoUpdatePayload extends ThingsToDoCreatePayload {}

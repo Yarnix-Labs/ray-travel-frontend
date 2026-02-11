@@ -341,7 +341,7 @@ export default function ThingsToDoForm() {
 
     // Filter out empty image URLs
     const filteredImages = data.images?.filter((img: string) => img && img.trim() !== '') || [];
-    
+
     // Build payload matching API DTO structure
     const payload: ThingsToDoCreatePayload = {
       title: data.title.trim(),
@@ -351,9 +351,32 @@ export default function ThingsToDoForm() {
     // Add optional fields only if they have values
     if (data.excerpt?.trim()) payload.excerpt = data.excerpt.trim();
     if (data.coverImage?.trim()) payload.coverImage = data.coverImage.trim();
+    if (data.purpose?.trim()) payload.purpose = data.purpose.trim();
+    if (data.duration?.trim()) payload.duration = data.duration.trim();
+    if (data.overview?.trim()) payload.overview = data.overview.trim();
     if (data.location?.trim()) payload.location = data.location.trim();
     if (filteredImages.length > 0) payload.images = filteredImages;
-    if (data.tags?.length > 0) payload.tags = data.tags.filter((tag: string) => tag.trim());
+    if (data.tags?.length > 0) payload.tags = data.tags.filter((tag: string) => tag?.trim());
+
+    // Experience highlights: only include items with at least title or image
+    const experienceHighlight = (data.experienceHighlight || [])
+      .filter((h: { image?: string; title?: string; description?: string }) => (h?.image?.trim() || h?.title?.trim()))
+      .map((h: { image?: string; title?: string; description?: string }) => ({
+        image: (h.image || '').trim(),
+        title: (h.title || '').trim(),
+        description: (h.description || '').trim(),
+      }));
+    if (experienceHighlight.length > 0) payload.experienceHighlight = experienceHighlight;
+
+    // Vision: include if at least one field has a value
+    const vision = data.vision;
+    if (vision && (vision.image?.trim() || vision.title?.trim() || vision.description?.trim())) {
+      payload.vision = {
+        image: (vision.image || '').trim(),
+        title: (vision.title || '').trim(),
+        description: (vision.description || '').trim(),
+      };
+    }
 
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {

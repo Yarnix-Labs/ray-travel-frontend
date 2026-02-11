@@ -68,8 +68,13 @@ export const ENDPOINTS = {
     thingToDoBySlug: (slug: string) => `/things-to-do/by-slug/${slug}`,
     thingToDoById: (id: string) => `/things-to-do/${id}`,
 
+    reviews: "/reviews",
+    reviewsAdminList: "/reviews/admin/list",
+    reviewsAdminFilter: "/reviews/admin/filter",
+    reviewsById: (id: string | number) => `/reviews/${id}`,
+    reviewsStatus: (id: string | number) => `/reviews/status/${id}`,
+
     // Optional future endpoints
     // bookingInquiries: "/booking-inquiries",
     // contactMessages: "/contact-messages",
-    // reviews: "/reviews",
 } as const;

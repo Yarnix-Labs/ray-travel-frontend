@@ -5,6 +5,7 @@ import { destinationService } from "@/admin/services/destinationService";
 import { blogService } from "@/admin/services/blogService";
 import { thingsToDoService } from "@/admin/services/thingsToDoService";
 import { galleryService } from "@/admin/services/galleryService";
+import { reviewService, type ReviewStatus } from "@/admin/services/reviewService";
 import { toast } from "sonner";
 
 // --- Tours ---
@@ -396,6 +397,71 @@ export const useGalleryMutations = () => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["gallery"] });
             toast.success("Gallery item deleted successfully");
+        },
+    });
+
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
+};
+
+// --- Reviews ---
+export const useReviewsAdminList = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["reviews", "admin", "list", page],
+        queryFn: () => reviewService.getAdminList(page),
+        enabled,
+    });
+};
+
+export const useReviewsFilter = (status: ReviewStatus | null, page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["reviews", "admin", "filter", status, page],
+        queryFn: () => (status ? reviewService.getFiltered(status, page) : reviewService.getAdminList(page)),
+        enabled: enabled && !!status,
+    });
+};
+
+export const useReview = (id: string | undefined) => {
+    return useQuery({
+        queryKey: ["reviews", id],
+        queryFn: () => (id ? reviewService.getById(id) : null),
+        enabled: !!id && id !== "new",
+    });
+};
+
+export const useReviewMutations = () => {
+    const queryClient = useQueryClient();
+
+    const createMutation = useMutation({
+        mutationFn: (data: Parameters<typeof reviewService.create>[0]) => reviewService.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["reviews"] });
+            toast.success("Review created successfully");
+        },
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: ({ id, data }: { id: string | number; data: Parameters<typeof reviewService.update>[1] }) =>
+            reviewService.update(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["reviews"] });
+            toast.success("Review updated successfully");
+        },
+    });
+
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string | number; status: ReviewStatus }) =>
+            reviewService.updateStatus(id, status),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["reviews"] });
+            toast.success("Review status updated successfully");
+        },
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: (id: string | number) => reviewService.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["reviews"] });
+            toast.success("Review deleted successfully");
         },
     });
 

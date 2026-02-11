@@ -4,6 +4,7 @@ import { tourService } from "@/admin/services/tourService";
 import { destinationService } from "@/admin/services/destinationService";
 import { blogService } from "@/admin/services/blogService";
 import { thingsToDoService } from "@/admin/services/thingsToDoService";
+import { galleryService } from "@/admin/services/galleryService";
 import { toast } from "sonner";
 
 // --- Tours ---
@@ -262,6 +263,62 @@ export const useThingsToDoMutations = () => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["thingsToDo"] });
             toast.success("Activity deleted successfully");
+        },
+    });
+
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
+};
+
+// --- Gallery ---
+export const usePublishedGallery = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["gallery", "published", page],
+        queryFn: () => galleryService.getAll(page),
+        enabled,
+    });
+};
+
+export const useUnpublishedGallery = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["gallery", "unpublished", page],
+        queryFn: () => galleryService.getInactive(page),
+        enabled,
+    });
+};
+
+export const useGalleryMutations = () => {
+    const queryClient = useQueryClient();
+
+    const createMutation = useMutation({
+        mutationFn: (data: any) => galleryService.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["gallery"] });
+            toast.success("Gallery item created successfully");
+        },
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: ({ id, data }: { id: string | number; data: any }) => galleryService.update(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["gallery"] });
+            toast.success("Gallery item updated successfully");
+        },
+    });
+
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, isActive }: { id: string | number; isActive: boolean }) =>
+            galleryService.updateStatus(id, { isActive }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["gallery"] });
+            toast.success("Gallery item status updated successfully");
+        },
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: (id: string | number) => galleryService.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["gallery"] });
+            toast.success("Gallery item deleted successfully");
         },
     });
 

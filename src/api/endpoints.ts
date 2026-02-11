@@ -42,6 +42,7 @@ export const ENDPOINTS = {
     blogById: (id: string) => `/blogs/${id}`,
 
     thingsToDo: "/things-to-do",
+    thingsToDoCreate: "/things-to-do/create",
     thingToDoBySlug: (slug: string) => `/things-to-do/by-slug/${slug}`,
     thingToDoById: (id: string) => `/things-to-do/${id}`,
 

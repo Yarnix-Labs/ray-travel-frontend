@@ -200,7 +200,13 @@ export const useThingsToDoMutations = () => {
     const queryClient = useQueryClient();
 
     const createMutation = useMutation({
-        mutationFn: (data: any) => thingsToDoService.create(data),
+        mutationFn: (data: any) => {
+            // Check if payload matches ThingsToDoCreatePayload structure (title + content required)
+            if (data.title && data.content && typeof data.title === "string" && typeof data.content === "string") {
+                return thingsToDoService.createThingToDo(data);
+            }
+            return thingsToDoService.create(data);
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["thingsToDo"] });
             toast.success("Activity created successfully");

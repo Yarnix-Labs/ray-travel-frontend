@@ -13,45 +13,52 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useThingToDo, useThingsToDoMutations } from '@/hooks/useAdminData';
+import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
+import type { ThingsToDoCreatePayload } from '@/admin/services/thingsToDoService';
 
-// Image Upload Component
+// Image Upload Component (uses uploadImage API)
 const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
   const [preview, setPreview] = useState(value || '');
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
 
   useEffect(() => {
     setPreview(value || '');
   }, [value]);
 
-  const handleDrop = (e) => {
+  const processFile = async (file: File) => {
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File size must be less than 10MB');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setPreview(url);
+      onChange?.(url);
+    } catch {
+      toast.error('Image upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
-  const processFile = (file) => {
-    // Validate file size (max 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      alert('File size must be less than 10MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target.result);
-      onChange?.(e.target.result);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileSelect = (e) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
@@ -62,7 +69,7 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
         className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
           ? 'border-0'
           : `border-2 border-dashed p-6 ${isDragging
@@ -99,13 +106,23 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <Image className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
-            </p>
-            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
+            {isUploading ? (
+              <>
+                <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
+                <p className="text-xs text-muted-foreground">Please wait</p>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
+                  <Image className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">
+                  {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
+                </p>
+                <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
+              </>
+            )}
           </div>
         )}
         <input
@@ -190,7 +207,7 @@ export default function ThingsToDoForm() {
   const { createMutation, updateMutation } = useThingsToDoMutations();
   const saving = createMutation.isPending || updateMutation.isPending;
 
-  const form = useForm({
+  const form = useForm<any>({
     defaultValues: {
       title: '',
       excerpt: '',
@@ -281,37 +298,47 @@ export default function ThingsToDoForm() {
   };
 
   const onSubmit = async (data: any) => {
+    // Validation matching backend DTO
+    if (!data.title?.trim()) {
+      toast.error('Title is required.');
+      return;
+    }
+    if (!data.content?.trim()) {
+      toast.error('Content is required.');
+      return;
+    }
+
     // Filter out empty image URLs
-    const filteredImages = data.images.filter(img => img && img.trim() !== '');
+    const filteredImages = data.images?.filter((img: string) => img && img.trim() !== '') || [];
     
-    const payload = {
-      title: data.title,
-      excerpt: data.excerpt,
-      content: data.content,
-      coverImage: data.coverImage,
-      purpose: data.purpose,
-      duration: data.duration,
-      overview: data.overview,
-      location: data.location,
-      images: filteredImages,
-      tags: data.tags,
-      experienceHighlight: data.experienceHighlight,
-      vision: data.vision
+    // Build payload matching API DTO structure
+    const payload: ThingsToDoCreatePayload = {
+      title: data.title.trim(),
+      content: data.content || '<p></p>',
     };
 
+    // Add optional fields only if they have values
+    if (data.excerpt?.trim()) payload.excerpt = data.excerpt.trim();
+    if (data.coverImage?.trim()) payload.coverImage = data.coverImage.trim();
+    if (data.location?.trim()) payload.location = data.location.trim();
+    if (filteredImages.length > 0) payload.images = filteredImages;
+    if (data.tags?.length > 0) payload.tags = data.tags.filter((tag: string) => tag.trim());
+
     if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload }, {
+      updateMutation.mutate({ id, data: payload as any }, {
         onSuccess: () => {
           toast.success('Activity updated successfully!');
           navigate('/admin/things-to-do');
-        }
+        },
+        onError: () => toast.error('Failed to update activity.'),
       });
     } else {
-      createMutation.mutate(payload as any, {
+      createMutation.mutate(payload, {
         onSuccess: () => {
           toast.success('Activity created successfully!');
           navigate('/admin/things-to-do');
-        }
+        },
+        onError: () => toast.error('Failed to create activity.'),
       });
     }
   };
@@ -407,17 +434,21 @@ export default function ThingsToDoForm() {
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
-                <Controller
-                  control={form.control}
-                  name="content"
-                  render={({ field }) => (
-                    <TiptapEditor
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Write detailed content about this activity..."
-                    />
-                  )}
-                />
+                <div className="border border-border rounded-lg overflow-hidden bg-background">
+                  <Controller
+                    control={form.control}
+                    name="content"
+                    render={({ field }) => (
+                      <div className="max-h-[400px] overflow-y-auto">
+                        <TiptapEditor
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Write detailed content about this activity..."
+                        />
+                      </div>
+                    )}
+                  />
+                </div>
                 <p className="text-xs text-muted-foreground">Full description and details about the activity</p>
               </div>
 

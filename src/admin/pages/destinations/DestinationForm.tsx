@@ -1,18 +1,86 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Trash2, Plus, Image, Save, Eye, Upload, ArrowLeft, MapPin, Loader2, X
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useDestination, useDestinationMutations } from '@/hooks/useAdminData';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDestinationById, useDestinationMutations } from '@/hooks/useAdminData';
 import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
-import type { DestinationCreatePayload, KeyHighlightInput } from '@/admin/services/destinationService';
+import type { DestinationCreatePayload } from '@/admin/services/destinationService';
+
+// Tag Input Component
+const TagInput = ({
+  value = [],
+  onChange,
+}: {
+  value: string[];
+  onChange: (tags: string[]) => void;
+}) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag();
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      removeTag(value.length - 1);
+    }
+  };
+
+  const addTag = () => {
+    const trimmed = inputValue.trim();
+    if (trimmed && !value.includes(trimmed)) {
+      onChange([...value, trimmed]);
+      setInputValue('');
+    }
+  };
+
+  const removeTag = (index: number) => {
+    onChange(value.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 p-3 rounded-lg border border-border bg-background min-h-[100px]">
+        {value.map((tag, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="px-3 py-1.5 text-sm flex items-center gap-2 hover:bg-secondary/80"
+          >
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(index)}
+              className="hover:text-destructive transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+        <Input
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={addTag}
+          placeholder={value.length === 0 ? "Type a tag and press Enter or comma..." : "Add more..."}
+          className="flex-1 min-w-[200px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 h-8 px-2"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Press <kbd className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">Enter</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">,</kbd> to add tags
+      </p>
+    </div>
+  );
+};
 
 // Image upload that stores URL (uses uploadImage API)
 const ImageUpload = ({
@@ -95,19 +163,34 @@ const ImageUpload = ({
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <Image className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1">
-              {isUploading ? 'Uploading...' : 'Click to upload or drag & drop'}
-            </p>
-            <p className="text-xs text-muted-foreground">PNG, JPG or GIF (max 10MB)</p>
+            {isUploading ? (
+              <>
+                <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
+                <p className="text-xs text-muted-foreground">Please wait</p>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                  <Image className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">
+                  Click to upload or drag & drop
+                </p>
+                <p className="text-xs text-muted-foreground">PNG, JPG or GIF (max 10MB)</p>
+              </>
+            )}
           </div>
         )}
         <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
       </div>
     </div>
   );
+};
+
+type KeyHighlightInput = {
+  title: string;
+  description: string;
 };
 
 type FormValues = {
@@ -143,13 +226,21 @@ const defaultValues: FormValues = {
 export default function DestinationForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
-  const { data: destination, isLoading: loading } = useDestination(id);
-  const { createMutation, updateMutation } = useDestinationMutations();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  // Determine if destination is published or draft from URL params or default to published
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
+  
+  // Use the correct endpoint based on status
+  const { data: destination, isLoading: loading, error: destinationError } = useDestinationById(id, isPublished);
+  
+  const { createMutation, updateMutation, updateStatusMutation } = useDestinationMutations();
+  const saving = createMutation.isPending || updateMutation.isPending || updateStatusMutation.isPending;
 
   const form = useForm<FormValues>({ defaultValues });
 
@@ -160,22 +251,49 @@ export default function DestinationForm() {
 
   useEffect(() => {
     if (destination && isEditMode) {
-      const rawLocation = (destination as unknown as { location?: string | { lat?: number; lng?: number } }).location;
+      console.log('Loading destination data:', destination);
+      const dest = destination as {
+        title?: string;
+        name?: string;
+        content?: string;
+        excerpt?: string;
+        description?: string;
+        coverImage?: string;
+        image?: string;
+        specificName?: string;
+        bestTimeToVisit?: string;
+        bestTime?: string;
+        tours?: number;
+        tourCount?: number;
+        explorerNote?: string;
+        location?: string | { lat?: number; lng?: number };
+        gallery?: string[];
+        images?: string[];
+        highlights?: string[];
+        tags?: string[];
+        keyHighlights?: Array<{ title: string; description: string }>;
+      };
+      
+      const rawLocation = dest.location;
+      const locationValue = typeof rawLocation === 'string' ? rawLocation : '';
 
-      form.reset({
-        title: (destination as { name?: string }).name ?? '',
-        content: (destination as { content?: string }).content ?? '',
-        excerpt: (destination as { excerpt?: string }).excerpt ?? (destination as { description?: string }).description ?? '',
-        coverImage: (destination as { image?: string }).image ?? '',
-        specificName: (destination as { specificName?: string }).specificName ?? '',
-        bestTime: (destination as { bestTimeToVisit?: string }).bestTimeToVisit ?? (destination as { bestTime?: string }).bestTime ?? '',
-        tourCount: (destination as { tours?: number }).tours ?? 0,
-        explorerNote: (destination as { explorerNote?: string }).explorerNote ?? '',
-        location: typeof rawLocation === 'string' ? rawLocation : '',
-        images: (destination as { gallery?: string[] }).gallery ?? [],
-        tags: (destination as { highlights?: string[] }).highlights ?? [],
-        keyHighlights: (destination as { keyHighlights?: KeyHighlightInput[] }).keyHighlights ?? [],
-      });
+      const formData = {
+        title: dest.title || dest.name || '',
+        content: dest.content || '',
+        excerpt: dest.excerpt || dest.description || '',
+        coverImage: dest.coverImage || dest.image || '',
+        specificName: dest.specificName || '',
+        bestTime: dest.bestTime || dest.bestTimeToVisit || '',
+        tourCount: dest.tourCount || dest.tours || 0,
+        explorerNote: dest.explorerNote || '',
+        location: locationValue,
+        images: dest.images || dest.gallery || [],
+        tags: dest.tags || dest.highlights || [],
+        keyHighlights: dest.keyHighlights || [],
+      };
+      
+      console.log('Form data being set:', formData);
+      form.reset(formData);
     }
   }, [destination, isEditMode, form]);
 
@@ -187,28 +305,36 @@ export default function DestinationForm() {
     { id: 'highlights', label: 'Key highlights' },
   ];
 
-  const buildPayload = (data: FormValues): DestinationCreatePayload => ({
-    title: data.title.trim(),
-    content: data.content || '<p></p>',
-    excerpt: data.excerpt.trim(),
-    coverImage: data.coverImage || '',
-    specificName: data.specificName.trim() || undefined,
-    bestTime: data.bestTime.trim() || undefined,
-    tourCount: data.tourCount || undefined,
-    explorerNote: data.explorerNote.trim() || undefined,
-    location: data.location.trim() || undefined,
-    images: data.images.filter(Boolean),
-    tags: data.tags.filter(Boolean),
-    keyHighlights: data.keyHighlights.filter((h) => h.title.trim() || h.description.trim()),
-  });
+  const buildPayload = (data: FormValues): DestinationCreatePayload => {
+    const payload: DestinationCreatePayload = {
+      title: data.title.trim(),
+      content: data.content || '<p></p>',
+    };
+    
+    if (data.excerpt.trim()) payload.excerpt = data.excerpt.trim();
+    if (data.coverImage) payload.coverImage = data.coverImage;
+    if (data.location.trim()) payload.location = data.location.trim();
+    
+    const images = data.images.filter(Boolean);
+    if (images.length > 0) payload.images = images;
+    
+    const tags = data.tags.filter(Boolean);
+    if (tags.length > 0) payload.tags = tags;
+    
+    return payload;
+  };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues, status: "PUBLISHED" | "DRAFT" = "PUBLISHED") => {
     if (!data.title.trim()) {
       toast.error('Title is required.');
       return;
     }
-    if (!data.coverImage) {
-      toast.error('Cover image is required.');
+    if (data.title.trim().length < 3) {
+      toast.error('Title must be at least 3 characters.');
+      return;
+    }
+    if (!data.content || data.content.trim().length < 10) {
+      toast.error('Content is required and must be at least 10 characters.');
       return;
     }
     const payload = buildPayload(data);
@@ -217,17 +343,55 @@ export default function DestinationForm() {
         { id, data: payload as unknown as Record<string, unknown> },
         {
           onSuccess: () => {
-            toast.success('Destination updated.');
-            navigate('/admin/destinations');
+            // Update status after updating destination
+            updateStatusMutation.mutate(
+              { id, status },
+              {
+                onSuccess: () => {
+                  toast.success(`Destination ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
+                  navigate('/admin/destinations');
+                },
+                onError: () => {
+                  toast.success('Destination updated, but failed to update status.');
+                  navigate('/admin/destinations');
+                },
+              }
+            );
           },
           onError: () => toast.error('Failed to update destination.'),
         }
       );
     } else {
       createMutation.mutate(payload as unknown as Parameters<typeof createMutation.mutate>[0], {
-        onSuccess: () => {
-          toast.success('Destination created.');
-          navigate('/admin/destinations');
+        onSuccess: (response) => {
+          // Extract ID from response - handle different response structures
+          const destinationId = 
+            (response as { id?: string | number })?.id || 
+            (response as unknown as { data?: { id?: string | number } })?.data?.id ||
+            (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
+          
+          if (destinationId && status === "DRAFT") {
+            // Update status to DRAFT after creation
+            updateStatusMutation.mutate(
+              { id: String(destinationId), status: "DRAFT" },
+              {
+                onSuccess: () => {
+                  toast.success('Destination saved as draft.');
+                  navigate('/admin/destinations');
+                },
+                onError: () => {
+                  toast.success('Destination created, but failed to set as draft.');
+                  navigate('/admin/destinations');
+                },
+              }
+            );
+          } else if (status === "PUBLISHED") {
+            toast.success('Destination created and published.');
+            navigate('/admin/destinations');
+          } else {
+            toast.success('Destination created.');
+            navigate('/admin/destinations');
+          }
         },
         onError: () => toast.error('Failed to create destination.'),
       });
@@ -245,11 +409,15 @@ export default function DestinationForm() {
         toast.error('File size must be less than 10MB');
         return;
       }
+      setUploadingGalleryImage(true);
       try {
         const url = await uploadImage(file);
         form.setValue('images', [...form.getValues('images'), url]);
+        toast.success('Image uploaded successfully');
       } catch {
         toast.error('Image upload failed.');
+      } finally {
+        setUploadingGalleryImage(false);
       }
     };
     input.click();
@@ -268,6 +436,23 @@ export default function DestinationForm() {
         <div className="flex items-center gap-3 text-muted-foreground">
           <Loader2 className="w-6 h-6 animate-spin" />
           <span>Loading destination...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if failed to load
+  if (isEditMode && !loading && !destination && destinationError) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive font-medium">Failed to load destination</p>
+          <p className="text-sm text-muted-foreground">
+            {isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.
+          </p>
+          <Button onClick={() => navigate('/admin/destinations')} variant="outline">
+            Back to Destinations
+          </Button>
         </div>
       </div>
     );
@@ -293,9 +478,23 @@ export default function DestinationForm() {
                 </p>
               </div>
             </div>
-            <Button onClick={form.handleSubmit(onSubmit)} className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" disabled={saving}>
-              {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Destination</>}
-            </Button>
+            <div className="flex gap-3">
+              <Button 
+                onClick={form.handleSubmit((data) => onSubmit(data, "DRAFT"))} 
+                variant="outline"
+                className="gap-2 h-10 px-5" 
+                disabled={saving}
+              >
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Save className="w-4 h-4" /> Save as Draft</>}
+              </Button>
+              <Button 
+                onClick={form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
+                disabled={saving}
+              >
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Destination</>}
+              </Button>
+            </div>
           </div>
 
           {/* Basic & location */}
@@ -310,7 +509,11 @@ export default function DestinationForm() {
               </div>
               <div className="space-y-2">
                 <Label>Short description (excerpt)</Label>
-                <Input {...form.register('excerpt')} placeholder="Short description" className="h-11" />
+                <Textarea 
+                  {...form.register('excerpt')} 
+                  placeholder="Short description" 
+                  className="min-h-[80px] resize-y"
+                />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -339,7 +542,11 @@ export default function DestinationForm() {
               </div>
               <div className="space-y-2">
                 <Label>Explorer note</Label>
-                <Input {...form.register('explorerNote')} placeholder="Explorer note" className="h-11" />
+                <Textarea 
+                  {...form.register('explorerNote')} 
+                  placeholder="Explorer note" 
+                  className="min-h-[80px] resize-y"
+                />
               </div>
             </CardContent>
           </Card>
@@ -350,13 +557,37 @@ export default function DestinationForm() {
               <CardTitle className="text-lg font-bold">Content</CardTitle>
             </CardHeader>
             <CardContent className="p-6">
-              <Controller
-                control={form.control}
-                name="content"
-                render={({ field }) => (
-                  <TiptapEditor value={field.value} onChange={field.onChange} placeholder="Detailed HTML content..." />
-                )}
-              />
+              <div className="space-y-2">
+                <Label>Detailed content <span className="text-destructive">*</span></Label>
+                <div className="w-full max-w-full overflow-hidden">
+                  <style>{`
+                    .content-editor-wrapper .ProseMirror {
+                      word-wrap: break-word !important;
+                      overflow-wrap: break-word !important;
+                      word-break: break-word !important;
+                      white-space: pre-wrap !important;
+                      max-width: 100% !important;
+                    }
+                    .content-editor-wrapper .ProseMirror p,
+                    .content-editor-wrapper .ProseMirror div,
+                    .content-editor-wrapper .ProseMirror span {
+                      word-wrap: break-word !important;
+                      overflow-wrap: break-word !important;
+                      word-break: break-word !important;
+                      max-width: 100% !important;
+                    }
+                  `}</style>
+                  <Controller
+                    control={form.control}
+                    name="content"
+                    render={({ field }) => (
+                      <div className="content-editor-wrapper">
+                        <TiptapEditor value={field.value} onChange={field.onChange} placeholder="Enter detailed content here..." />
+                      </div>
+                    )}
+                  />
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -389,9 +620,14 @@ export default function DestinationForm() {
                   <button
                     type="button"
                     onClick={addGalleryImage}
-                    className="w-24 h-24 rounded-lg border-2 border-dashed border-border bg-muted/20 flex items-center justify-center hover:border-primary/50"
+                    disabled={uploadingGalleryImage}
+                    className="w-24 h-24 rounded-lg border-2 border-dashed border-border bg-muted/20 flex items-center justify-center hover:border-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Plus className="w-6 h-6 text-muted-foreground" />
+                    {uploadingGalleryImage ? (
+                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                    ) : (
+                      <Plus className="w-6 h-6 text-muted-foreground" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -408,11 +644,9 @@ export default function DestinationForm() {
                 control={form.control}
                 name="tags"
                 render={({ field }) => (
-                  <Input
-                    placeholder="e.g. culture, temple (comma or space separated)"
-                    value={field.value?.join(', ') ?? ''}
-                    onChange={(e) => form.setValue('tags', e.target.value.split(/[\s,]+/).filter(Boolean))}
-                    className="h-11"
+                  <TagInput
+                    value={field.value || []}
+                    onChange={field.onChange}
                   />
                 )}
               />
@@ -433,9 +667,13 @@ export default function DestinationForm() {
               ) : (
                 highlightFields.map((field, index) => (
                   <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="flex-1 space-y-3">
                       <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10" />
-                      <Input {...form.register(`keyHighlights.${index}.description`)} placeholder="Description" className="h-10" />
+                      <Textarea 
+                        {...form.register(`keyHighlights.${index}.description`)} 
+                        placeholder="Description" 
+                        className="min-h-[60px] resize-y"
+                      />
                     </div>
                     <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
                       <Trash2 className="w-4 h-4" />

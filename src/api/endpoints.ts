@@ -19,6 +19,13 @@ export const ENDPOINTS = {
 
     destinations: "/destinations",
     destinationsCreate: "/destinations/create",
+    destinationsUpdate: (id: string | number) => `/destinations/update/${id}`,
+    destinationsStatus: (id: string | number) => `/destinations/status/${id}`,
+    destinationsDelete: (id: string | number) => `/destinations/delete/${id}`,
+    destinationsPublishedList: "/destinations/published/list",
+    destinationsDraftsList: "/destinations/drafts/list",
+    destinationsPublishedById: (id: string | number) => `/destinations/published/${id}`,
+    destinationsDraftById: (id: string | number) => `/destinations/drafts/${id}`,
     destinationBySlug: (slug: string) => `/destinations/by-slug/${slug}`,
     destinationById: (id: string) => `/destinations/${id}`,
     galleryCreate: "/gallery/create",

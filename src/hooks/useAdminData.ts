@@ -60,10 +60,35 @@ export const useDestinations = () => {
     });
 };
 
+export const usePublishedDestinations = (page: number = 1) => {
+    return useQuery({
+        queryKey: ["destinations", "published", page],
+        queryFn: () => destinationService.getPublishedList(page),
+    });
+};
+
+export const useDraftDestinations = (page: number = 1) => {
+    return useQuery({
+        queryKey: ["destinations", "drafts", page],
+        queryFn: () => destinationService.getDraftsList(page),
+    });
+};
+
 export const useDestination = (id: string | undefined) => {
     return useQuery({
         queryKey: ["destinations", id],
         queryFn: () => (id ? destinationService.getById(id) : null),
+        enabled: !!id && id !== "new",
+    });
+};
+
+export const useDestinationById = (id: string | undefined, isPublished: boolean = true) => {
+    return useQuery({
+        queryKey: ["destinations", id, isPublished ? "published" : "draft"],
+        queryFn: () => {
+            if (!id || id === "new") return null;
+            return isPublished ? destinationService.getPublishedById(id) : destinationService.getDraftById(id);
+        },
         enabled: !!id && id !== "new",
     });
 };
@@ -80,22 +105,31 @@ export const useDestinationMutations = () => {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: any }) => destinationService.update(id, data),
+        mutationFn: ({ id, data }: { id: string; data: any }) => destinationService.updateDestination(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["destinations"] });
             toast.success("Destination updated successfully");
         },
     });
 
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string; status: "PUBLISHED" | "DRAFT" }) =>
+            destinationService.updateStatus(id, status),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["destinations"] });
+            toast.success("Destination status updated successfully");
+        },
+    });
+
     const deleteMutation = useMutation({
-        mutationFn: (id: string) => destinationService.delete(id),
+        mutationFn: (id: string) => destinationService.deleteDestination(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["destinations"] });
             toast.success("Destination deleted successfully");
         },
     });
 
-    return { createMutation, updateMutation, deleteMutation };
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
 };
 
 // --- Blogs ---

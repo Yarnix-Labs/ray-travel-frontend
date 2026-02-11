@@ -20,29 +20,35 @@ import {
 import {
     Edit, Trash2, Eye, RefreshCcw, Plus, Search,
     MapPin, Map, ChevronLeft, ChevronRight,
-    ChevronsLeft, ChevronsRight, Globe
+    ChevronsLeft, ChevronsRight, Globe, Loader2
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 
-import { useDestinations, useDestinationMutations } from "@/hooks/useAdminData";
+import { usePublishedDestinations, useDraftDestinations, useDestinationMutations } from "@/hooks/useAdminData";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DestinationList() {
     const navigate = useNavigate();
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
+    const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: destinations = [], isLoading: loading } = useDestinations();
-    const { deleteMutation, updateMutation } = useDestinationMutations();
+    const { data: publishedData, isLoading: loadingPublished } = usePublishedDestinations(currentPage);
+    const { data: draftsData, isLoading: loadingDrafts } = useDraftDestinations(currentPage);
+    
+    const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
+    const currentData = viewMode === "published" ? publishedData : draftsData;
+    const destinations = currentData?.items ?? [];
+    const paginationMeta = currentData?.meta;
+
+    const { deleteMutation, updateStatusMutation } = useDestinationMutations();
 
     // Filter States
     const [searchQuery, setSearchQuery] = useState("");
-
-    // Pagination States
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
 
 
     const handleDelete = async () => {
@@ -58,24 +64,39 @@ export default function DestinationList() {
     };
 
     const handleTogglePublish = async (id: string, currentStatus: boolean) => {
-        updateMutation.mutate({ id, data: { published: !currentStatus } });
+        setStatusUpdatingId(id);
+        const newStatus = currentStatus ? "DRAFT" : "PUBLISHED";
+        updateStatusMutation.mutate(
+            { id, status: newStatus },
+            {
+                onSuccess: () => {
+                    setStatusUpdatingId(null);
+                },
+                onError: () => {
+                    setStatusUpdatingId(null);
+                    toast.error("Failed to update status");
+                },
+            }
+        );
     };
 
     // Stats calculation
     const stats = useMemo(() => {
-        const totalTours = destinations.reduce((sum, item) => sum + (item.tours || 0), 0);
-        const published = destinations.filter(item => item.published).length;
-        return { total: destinations.length, totalTours, published };
-    }, [destinations]);
+        return {
+            total: paginationMeta?.total ?? destinations.length,
+            published: publishedData?.meta?.total ?? 0,
+            drafts: draftsData?.meta?.total ?? 0,
+        };
+    }, [destinations, paginationMeta, publishedData, draftsData]);
 
-    // Derived Data
+    // Filtered data (client-side search only)
     const filteredData = useMemo(() => {
         return destinations.filter(item => {
-            // Search Filter
+            const title = (item as { title?: string; name?: string }).title || (item as { name?: string }).name || "";
+            const subtitle = (item as { subtitle?: string }).subtitle || "";
             const matchesSearch =
-                item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (item.subtitle?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
-
+                title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                subtitle.toLowerCase().includes(searchQuery.toLowerCase());
             return matchesSearch;
         });
     }, [destinations, searchQuery]);
@@ -83,16 +104,9 @@ export default function DestinationList() {
     // Reset to page 1 when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchQuery]);
+    }, [searchQuery, viewMode]);
 
-    // Paginated data
-    const paginatedData = useMemo(() => {
-        const start = (currentPage - 1) * pageSize;
-        const end = start + pageSize;
-        return filteredData.slice(start, end);
-    }, [filteredData, currentPage, pageSize]);
-
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="space-y-6 p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
@@ -113,7 +127,17 @@ export default function DestinationList() {
     }
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 relative">
+            {/* Delete Loader Overlay */}
+            {deleteMutation.isPending && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                    <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
+                        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                        <p className="text-lg font-semibold text-foreground">Deleting destination...</p>
+                        <p className="text-sm text-muted-foreground">Please wait</p>
+                    </div>
+                </div>
+            )}
             <div className="p-6 space-y-6 animate-in fade-in duration-500">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -130,6 +154,30 @@ export default function DestinationList() {
                         <Plus className="w-4 h-4" />
                         Add New Destination
                     </Button>
+                </div>
+
+                {/* Tabs for Published/Drafts */}
+                <div className="flex gap-2 border-b border-border">
+                    <button
+                        onClick={() => setViewMode("published")}
+                        className={`px-4 py-2 font-medium transition-colors ${
+                            viewMode === "published"
+                                ? "border-b-2 border-primary text-primary"
+                                : "text-muted-foreground hover:text-foreground"
+                        }`}
+                    >
+                        Published ({stats.published})
+                    </button>
+                    <button
+                        onClick={() => setViewMode("drafts")}
+                        className={`px-4 py-2 font-medium transition-colors ${
+                            viewMode === "drafts"
+                                ? "border-b-2 border-primary text-primary"
+                                : "text-muted-foreground hover:text-foreground"
+                        }`}
+                    >
+                        Drafts ({stats.drafts})
+                    </button>
                 </div>
 
                 {/* Stats Cards */}
@@ -163,12 +211,12 @@ export default function DestinationList() {
                     <Card className="border border-border bg-white dark:bg-card shadow-sm hover:shadow-md transition-shadow">
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-lg bg-purple-500/10">
-                                    <Map className="w-5 h-5 text-purple-600" />
+                                <div className="p-2.5 rounded-lg bg-amber-500/10">
+                                    <MapPin className="w-5 h-5 text-amber-600" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold text-foreground">{stats.totalTours}</p>
-                                    <p className="text-xs text-muted-foreground">Tours Linked</p>
+                                    <p className="text-2xl font-bold text-foreground">{stats.drafts}</p>
+                                    <p className="text-xs text-muted-foreground">Draft Count</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -204,7 +252,7 @@ export default function DestinationList() {
 
                             {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {destinations.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {paginationMeta?.total ?? destinations.length}
                             </div>
                         </div>
                     </div>
@@ -214,23 +262,22 @@ export default function DestinationList() {
                         <table className="w-full">
                             <thead>
                                 <tr className="bg-muted/30 border-b border-border">
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[350px]">Destination</th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Tours</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[400px]">Destination</th>
                                     <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[180px]">Status</th>
                                     <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {paginatedData.map((item) => (
+                                {filteredData.map((item) => (
                                     <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                                         {/* Destination Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-4">
                                                 <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                                                    {item.image ? (
+                                                    {(item as { coverImage?: string; image?: string }).coverImage || (item as { image?: string }).image ? (
                                                         <img
-                                                            src={item.image}
-                                                            alt={item.name}
+                                                            src={(item as { coverImage?: string; image?: string }).coverImage || (item as { image?: string }).image}
+                                                            alt={(item as { title?: string; name?: string }).title || (item as { name?: string }).name || "Destination"}
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
@@ -239,38 +286,51 @@ export default function DestinationList() {
                                                         </div>
                                                     )}
                                                 </div>
-                                                <div className="flex flex-col gap-0.5 min-w-0">
-                                                    <span className="font-semibold text-foreground truncate">{item.name}</span>
-                                                    {item.subtitle && (
-                                                        <span className="text-xs text-muted-foreground">{item.subtitle}</span>
-                                                    )}
+                                                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                                                    <span className="font-semibold text-foreground truncate">
+                                                        {(item as { title?: string; name?: string }).title || (item as { name?: string }).name || "Untitled"}
+                                                    </span>
+                                                    {(item as { subtitle?: string; excerpt?: string }).subtitle || (item as { excerpt?: string }).excerpt ? (
+                                                        <span className="text-xs text-muted-foreground line-clamp-2">
+                                                            {(item as { subtitle?: string; excerpt?: string }).subtitle || (item as { excerpt?: string }).excerpt}
+                                                        </span>
+                                                    ) : null}
+                                                    {(() => {
+                                                        const location = (item as unknown as { location?: string | { lat?: number; lng?: number } }).location;
+                                                        return typeof location === 'string' && location ? (
+                                                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                                                <MapPin className="w-3 h-3" />
+                                                                <span className="truncate">{location}</span>
+                                                            </div>
+                                                        ) : null;
+                                                    })()}
                                                 </div>
-                                            </div>
-                                        </td>
-                                        {/* Tours Count Column */}
-                                        <td className="px-4 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <Map className="w-4 h-4 text-muted-foreground" />
-                                                <span className="font-medium text-foreground">{item.tours || 0}</span>
-                                                <span className="text-xs text-muted-foreground">tours</span>
                                             </div>
                                         </td>
                                         {/* Status Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-3">
-                                                <Switch
-                                                    checked={item.published}
-                                                    onCheckedChange={() => handleTogglePublish(item.id, !!item.published)}
-                                                    className="data-[state=checked]:bg-green-500"
-                                                />
+                                                <div className="relative">
+                                                    <Switch
+                                                        checked={viewMode === "published"}
+                                                        onCheckedChange={() => handleTogglePublish(item.id, viewMode === "published")}
+                                                        className="data-[state=checked]:bg-green-500"
+                                                        disabled={statusUpdatingId === item.id}
+                                                    />
+                                                    {statusUpdatingId === item.id && (
+                                                        <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-md">
+                                                            <Loader2 className="w-3 h-3 animate-spin text-primary" />
+                                                        </div>
+                                                    )}
+                                                </div>
                                                 <Badge
                                                     variant="secondary"
-                                                    className={`text-xs font-medium ${item.published
+                                                    className={`text-xs font-medium ${viewMode === "published"
                                                         ? "bg-green-500/10 text-green-600 border border-green-500/20"
                                                         : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
                                                         }`}
                                                 >
-                                                    {item.published ? "Published" : "Draft"}
+                                                    {viewMode === "published" ? "Published" : "Draft"}
                                                 </Badge>
                                             </div>
                                         </td>
@@ -299,7 +359,7 @@ export default function DestinationList() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
-                                                                onClick={() => navigate(`/admin/destinations/${item.id}`)}
+                                                                onClick={() => navigate(`/admin/destinations/${item.id}?status=${viewMode === "published" ? "published" : "draft"}`)}
                                                             >
                                                                 <Edit className="h-4 w-4" />
                                                             </Button>
@@ -315,8 +375,13 @@ export default function DestinationList() {
                                                                 size="icon"
                                                                 className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
+                                                                disabled={deleteMutation.isPending && deleteId === item.id}
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
+                                                                {deleteMutation.isPending && deleteId === item.id ? (
+                                                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                                                ) : (
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                )}
                                                             </Button>
                                                         </TooltipTrigger>
                                                         <TooltipContent>Delete</TooltipContent>
@@ -331,73 +396,59 @@ export default function DestinationList() {
                     </div>
 
                     {/* Pagination */}
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
-                        <div className="text-sm text-muted-foreground">
-                            Showing {Math.min((currentPage - 1) * pageSize + 1, filteredData.length)} to {Math.min(currentPage * pageSize, filteredData.length)} of {filteredData.length} records
-                        </div>
-                        <div className="flex items-center gap-4">
-                            {/* Page Size Selector */}
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">Rows</span>
-                                <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-[70px] h-8 bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="5">5</SelectItem>
-                                        <SelectItem value="10">10</SelectItem>
-                                        <SelectItem value="20">20</SelectItem>
-                                        <SelectItem value="50">50</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                    {paginationMeta && (
+                        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                            <div className="text-sm text-muted-foreground">
+                                Showing {Math.min((currentPage - 1) * paginationMeta.limit + 1, paginationMeta.total)} to {Math.min(currentPage * paginationMeta.limit, paginationMeta.total)} of {paginationMeta.total} records
                             </div>
+                            <div className="flex items-center gap-4">
+                                {/* Page Info */}
+                                <div className="text-sm font-medium">
+                                    Page {currentPage} of {paginationMeta.totalPages || 1}
+                                </div>
 
-                            {/* Page Info */}
-                            <div className="text-sm font-medium">
-                                Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
-                            </div>
-
-                            {/* Navigation Buttons */}
-                            <div className="flex items-center gap-1">
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(1)}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronsLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredData.length / pageSize), p + 1))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronRight className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(Math.ceil(filteredData.length / pageSize))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronsRight className="h-4 w-4" />
-                                </Button>
+                                {/* Navigation Buttons */}
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(1)}
+                                        disabled={!paginationMeta.hasPreviousPage}
+                                    >
+                                        <ChevronsLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                        disabled={!paginationMeta.hasPreviousPage}
+                                    >
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(p => p + 1)}
+                                        disabled={!paginationMeta.hasNextPage}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(paginationMeta.totalPages)}
+                                        disabled={!paginationMeta.hasNextPage}
+                                    >
+                                        <ChevronsRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Empty State */}
                     {filteredData.length === 0 && (

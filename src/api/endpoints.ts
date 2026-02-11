@@ -14,6 +14,13 @@ export const ENDPOINTS = {
     tourPackages: "/tour-packages",
 
     tours: "/tour-packages",
+    tourPackagesUpdate: (id: string | number) => `/tour-packages/${id}`,
+    tourPackagesStatus: (id: string | number) => `/tour-packages/status/${id}`,
+    tourPackagesDelete: (id: string | number) => `/tour-packages/${id}`,
+    tourPackagesPublishedList: "/tour-packages",
+    tourPackagesDraftsList: "/tour-packages/drafts",
+    tourPackagesPublishedById: (id: string | number) => `/tour-packages/${id}`,
+    tourPackagesDraftById: (id: string | number) => `/tour-packages/drafts/${id}`,
     tourBySlug: (slug: string) => `/tour-packages/by-slug/${slug}`,
     tourById: (id: string) => `/tour-packages/${id}`,
 

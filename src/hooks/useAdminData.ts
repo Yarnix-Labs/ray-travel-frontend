@@ -15,10 +15,37 @@ export const useTours = () => {
     });
 };
 
+export const usePublishedTours = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["tours", "published", page],
+        queryFn: () => tourService.getPublishedList(page),
+        enabled,
+    });
+};
+
+export const useDraftTours = (page: number = 1, enabled: boolean = true) => {
+    return useQuery({
+        queryKey: ["tours", "drafts", page],
+        queryFn: () => tourService.getDraftsList(page),
+        enabled,
+    });
+};
+
 export const useTour = (id: string | undefined) => {
     return useQuery({
         queryKey: ["tours", id],
         queryFn: () => (id ? tourService.getById(id) : null),
+        enabled: !!id && id !== "new",
+    });
+};
+
+export const useTourById = (id: string | undefined, isPublished: boolean = true) => {
+    return useQuery({
+        queryKey: ["tours", id, isPublished ? "published" : "draft"],
+        queryFn: () => {
+            if (!id || id === "new") return null;
+            return isPublished ? tourService.getPublishedById(id) : tourService.getDraftById(id);
+        },
         enabled: !!id && id !== "new",
     });
 };
@@ -35,22 +62,31 @@ export const useTourMutations = () => {
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: any }) => tourService.update(id, data),
+        mutationFn: ({ id, data }: { id: string | number; data: any }) => tourService.updateTourPackage(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["tours"] });
             toast.success("Tour updated successfully");
         },
     });
 
+    const updateStatusMutation = useMutation({
+        mutationFn: ({ id, status }: { id: string | number; status: "PUBLISHED" | "DRAFT" }) =>
+            tourService.updateStatus(id, status),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["tours"] });
+            toast.success("Tour status updated successfully");
+        },
+    });
+
     const deleteMutation = useMutation({
-        mutationFn: (id: string) => tourService.delete(id),
+        mutationFn: (id: string | number) => tourService.deleteTourPackage(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["tours"] });
             toast.success("Tour deleted successfully");
         },
     });
 
-    return { createMutation, updateMutation, deleteMutation };
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
 };
 
 // --- Destinations ---

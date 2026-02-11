@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { tourService } from '@/admin/services/tourService';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTourById, useTourMutations } from '@/hooks/useAdminData';
 import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
+import type { CreateTourPackagePayload } from '@/admin/services/tourService';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label, className = '' }) => {
@@ -24,6 +25,11 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
+
+  // Sync internal preview when external value changes (e.g. when editing an existing tour)
+  useEffect(() => {
+    setPreview(value || '');
+  }, [value]);
 
   const handleDrop = async (e) => {
     e.preventDefault();
@@ -248,13 +254,19 @@ const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
 export default function TourForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
 
-  const [tour, setTour] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  // Determine if tour is published or draft from URL params or default to published
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
+  
+  // Use the correct endpoint based on status
+  const { data: tour, isLoading: loading, error: tourError } = useTourById(id, isPublished);
+  const { createMutation, updateMutation } = useTourMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
     defaultValues: {
@@ -291,57 +303,45 @@ export default function TourForm() {
 
   // Reset form when data is loaded
   useEffect(() => {
-    let isActive = true;
-
-    const loadTour = async () => {
-      if (!isEditMode || !id) {
-        setTour(null);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const data = await tourService.getById(id);
-        if (isActive) {
-          setTour(data || null);
-        }
-      } catch {
-        if (isActive) {
-          setTour(null);
-        }
-      } finally {
-        if (isActive) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadTour();
-
-    return () => {
-      isActive = false;
-    };
-  }, [id, isEditMode]);
-
-  useEffect(() => {
-    if (tour) {
-      form.reset({
-        name: tour.name || '',
-        heroImage: tour.heroImage || '',
-        shortDescription: tour.shortDescription || '',
-        description: tour.description || '',
-        price: tour.price || 0,
-        packageType: tour.packageType || '',
-        minPeople: tour.minPeople || 2,
-        duration: tour.duration || 1,
-        extraDetails: tour.extraDetails || '',
-        includes: tour.includes || [],
-        excludes: tour.excludes || [],
-        tags: tour.tags || [],
-        days: tour.days || []
-      });
+    if (tour && isEditMode) {
+      console.log('Loading tour data:', tour);
+      const t = tour as any;
+      
+      // Map API response to form structure
+      const formData = {
+        name: t.name || '',
+        heroImage: t.heroImage || '',
+        shortDescription: t.shortDescription || t.packageDescription || '',
+        description: t.description || t.packageDescription || '',
+        price: typeof t.price === 'number' ? t.price : t.price?.amount || 0,
+        packageType: t.packageType || t.type || t.category || '',
+        minPeople: t.minPeople || 2,
+        duration: typeof t.duration === 'number' ? t.duration : parseInt(t.duration) || 1,
+        extraDetails: t.extraDetails || '',
+        includes: t.includes || [],
+        excludes: t.excludes || [],
+        tags: t.tags || [],
+        days: t.days || (t.itinerary || []).map((day: any, index: number) => ({
+          dayNumber: day.day || index + 1,
+          location: day.location || '',
+          topic: day.title || day.topic || '',
+          subTopic: day.subTopic || '',
+          image: day.image || '',
+          description: day.description || '',
+          mealPlan: day.mealPlan || '',
+          accommodation: day.accommodation || false,
+          hotelName: day.hotelName || '',
+          hotelLocation: day.hotelLocation || '',
+          roomType: day.roomType || '',
+          destinationIds: day.destinationIds || [],
+          thingToDoIds: day.thingToDoIds || []
+        }))
+      };
+      
+      console.log('Form data being set:', formData);
+      form.reset(formData);
     }
-  }, [tour, form]);
+  }, [tour, isEditMode, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
@@ -485,31 +485,52 @@ export default function TourForm() {
 
     console.log("TourForm payload:", payload);
 
-    try {
-      setSaving(true);
-      if (isEditMode && id) {
-        await tourService.update(id, payload as any);
-        toast.success("Tour package updated successfully");
-        navigate('/admin/tours');
-      } else {
-        await tourService.create(payload);
-        toast.success("Tour package created successfully");
-        navigate('/admin/tours');
-      }
-    } catch (error) {
-      toast.error("Failed to save tour package.");
-      console.error("TourForm publish error detail:", error);
-    } finally {
-      setSaving(false);
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload as CreateTourPackagePayload }, {
+        onSuccess: () => {
+          toast.success("Tour package updated successfully");
+          navigate('/admin/tours');
+        },
+        onError: () => {
+          toast.error("Failed to update tour package.");
+        },
+      });
+    } else {
+      createMutation.mutate(payload as CreateTourPackagePayload, {
+        onSuccess: () => {
+          toast.success("Tour package created successfully");
+          navigate('/admin/tours');
+        },
+        onError: () => {
+          toast.error("Failed to create tour package.");
+        },
+      });
     }
   };
 
-  if (loading) {
+  if (loading && isEditMode) {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
           <Loader2 className="w-6 h-6 animate-spin" />
           <span>Loading tour package...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if failed to load
+  if (isEditMode && !loading && !tour && tourError) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive font-medium">Failed to load tour package</p>
+          <p className="text-sm text-muted-foreground">
+            {isPublished ? 'Published' : 'Draft'} tour package not found. Make sure you're accessing it from the correct tab.
+          </p>
+          <Button onClick={() => navigate('/admin/tours')} variant="outline">
+            Back to Tours
+          </Button>
         </div>
       </div>
     );

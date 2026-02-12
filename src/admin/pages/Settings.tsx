@@ -5,6 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
 import { 
     Globe, Save, Camera, Upload, 
@@ -29,6 +36,16 @@ const tabs: SettingsTab[] = [
     { id: "general", label: "General", icon: <LayoutGrid className="w-4 h-4" />, description: "Manage basic site information and preferences." },
     { id: "social", label: "Social", icon: <Globe className="w-4 h-4" />, description: "Connect your social media accounts." },
 ];
+
+const SOCIAL_MEDIA_TYPES = [
+    "FACEBOOK",
+    "INSTAGRAM",
+    "TIKTOK",
+    "YOUTUBE",
+    "TWITTER",
+    "WHATSAPP",
+    "LINKEDIN",
+] as const;
 
 export default function Settings() {
     const [activeTab, setActiveTab] = useState("general");
@@ -525,12 +542,21 @@ export default function Settings() {
                                                                 </button>
                                                             </div>
                                                             <div className="grid gap-3 flex-1 w-full">
-                                                                <Input
-                                                                    placeholder="Type (e.g., FACEBOOK)"
+                                                                <Select
                                                                     value={newSocialLink.type}
-                                                                    onChange={(e) => setNewSocialLink(prev => ({ ...prev, type: e.target.value }))}
-                                                                    className="h-11"
-                                                                />
+                                                                    onValueChange={(value) => setNewSocialLink(prev => ({ ...prev, type: value }))}
+                                                                >
+                                                                    <SelectTrigger className="h-11">
+                                                                        <SelectValue placeholder="Select platform" />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        {SOCIAL_MEDIA_TYPES.map((type) => (
+                                                                            <SelectItem key={type} value={type}>
+                                                                                {type.charAt(0) + type.slice(1).toLowerCase()}
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
                                                                 <Input
                                                                     placeholder="Page URL (e.g., https://facebook.com/mytourism)"
                                                                     value={newSocialLink.pageUrl}
@@ -567,15 +593,11 @@ export default function Settings() {
                                                                 </button>
                                                             </div>
                                                             <div className="grid gap-4 flex-1 sm:grid-cols-2 w-full">
-                                                                <div className="relative">
-                                                                    <Globe className="absolute left-3 top-3 h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                                                                    <Input
-                                                                        placeholder="Platform Name (e.g., Facebook)"
-                                                                        value={link.type}
-                                                                        onChange={(e) => link.id && updateSocialLink(link.id, "type", e.target.value)}
-                                                                        className="pl-10 h-11 bg-background/50"
-                                                                    />
-                                                                </div>
+                                                                <Input
+                                                                    value={link.type ? link.type.charAt(0) + link.type.slice(1).toLowerCase() : ""}
+                                                                    disabled
+                                                                    className="h-11 bg-muted/50 cursor-not-allowed"
+                                                                />
                                                                 <Input
                                                                     placeholder="Profile URL"
                                                                     value={link.pageUrl}

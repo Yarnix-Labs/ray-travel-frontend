@@ -12,9 +12,10 @@ import {
     MapPin, Phone, Mail,
     ChevronRight
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { companyService, CompanyDetails } from "@/admin/services/companyService";
 
 interface SettingsTab {
     id: string;
@@ -31,10 +32,21 @@ const tabs: SettingsTab[] = [
 export default function Settings() {
     const [activeTab, setActiveTab] = useState("general");
     const [loading, setLoading] = useState(false);
-    
+    const [isNewCompany, setIsNewCompany] = useState(false);
+
+    // Company Details State
+    const [companyData, setCompanyData] = useState<CompanyDetails>({
+        companyName: "",
+        logoUrl: "",
+        contactEmail: "",
+        contactPhone: "",
+        address: "",
+    });
+
     // Image Upload State
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [logoPreview, setLogoPreview] = useState<string | null>(null);
+    const [logoUrl, setLogoUrl] = useState<string>("");
 
     // Social Media State
     const [socialLinks, setSocialLinks] = useState([
@@ -43,23 +55,83 @@ export default function Settings() {
         { id: 3, platform: "Twitter", url: "https://twitter.com/ravlanka" },
     ]);
 
-    const handleSave = () => {
-        setLoading(true);
-        setTimeout(() => {
-            setLoading(false);
-            toast.success("Settings saved successfully");
-        }, 1000);
+    // Fetch company details on mount
+    useEffect(() => {
+        fetchCompanyDetails();
+    }, []);
+
+    const fetchCompanyDetails = async () => {
+        try {
+            const response = await companyService.getDetails();
+            if (response.success && response.data) {
+                setCompanyData(response.data);
+                setLogoPreview(response.data.logoUrl || null);
+                setIsNewCompany(false);
+            }
+        } catch (error: any) {
+            // If 404, company doesn't exist yet
+            if (error.response?.status === 404) {
+                setIsNewCompany(true);
+            } else {
+                toast.error("Failed to load company details");
+            }
+        }
     };
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setAvatarPreview(reader.result as string);
-                toast.success("Profile image updated");
+    const handleSave = async () => {
+        setLoading(true);
+        try {
+            const payload = {
+                companyName: companyData.companyName,
+                contactEmail: companyData.contactEmail,
+                contactPhone: companyData.contactPhone,
+                address: companyData.address,
+                logoUrl: companyData.logoUrl,
             };
-            reader.readAsDataURL(file);
+
+            if (isNewCompany) {
+                await companyService.createDetails(payload);
+                toast.success("Company details created successfully");
+                setIsNewCompany(false);
+            } else {
+                // Include id for update
+                await companyService.updateDetails({
+                    id: companyData.id,
+                    ...payload,
+                });
+                toast.success("Company details updated successfully");
+            }
+        } catch (error) {
+            toast.error("Failed to save company details");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        // Preview for UI
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setLogoPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+
+        // Upload to storage
+        try {
+            const response = await companyService.uploadLogo(file);
+            if (response.success) {
+                const uploadedUrl = response.data.url;
+                setLogoUrl(uploadedUrl);
+                // Update both preview and companyData with the actual URL
+                setLogoPreview(uploadedUrl);
+                setCompanyData(prev => ({ ...prev, logoUrl: uploadedUrl }));
+                toast.success("Logo uploaded successfully");
+            }
+        } catch (error) {
+            toast.error("Logo upload failed");
         }
     };
 
@@ -148,8 +220,8 @@ export default function Settings() {
                                                 <div className="flex flex-col sm:flex-row items-center sm:items-end gap-6">
                                                     <div className="relative group">
                                                         <div className="w-32 h-32 rounded-2xl border-4 border-background bg-muted flex items-center justify-center overflow-hidden shadow-xl relative">
-                                                            {avatarPreview ? (
-                                                                <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                                                            {logoPreview ? (
+                                                                <img src={logoPreview} alt="Company Logo" className="w-full h-full object-cover" />
                                                             ) : (
                                                                 <Camera className="w-10 h-10 text-muted-foreground/50 group-hover:text-primary transition-colors duration-300" />
                                                             )}
@@ -178,7 +250,12 @@ export default function Settings() {
                                                 <div className="grid gap-6">
                                                     <div className="grid gap-2">
                                                         <Label className="text-base">Company Name</Label>
-                                                        <Input defaultValue="Rav Lanka Travels" className="max-w-md h-11" />
+                                                        <Input
+                                                            value={companyData.companyName}
+                                                            onChange={(e) => setCompanyData({ ...companyData, companyName: e.target.value })}
+                                                            placeholder="Enter company name"
+                                                            className="max-w-md h-11"
+                                                        />
                                                     </div>
 
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
@@ -186,14 +263,24 @@ export default function Settings() {
                                                             <Label>Support Email</Label>
                                                             <div className="relative">
                                                                 <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                                                <Input defaultValue="support@ravlankatravels.com" className="pl-10 h-11" />
+                                                                <Input
+                                                                    value={companyData.contactEmail}
+                                                                    onChange={(e) => setCompanyData({ ...companyData, contactEmail: e.target.value })}
+                                                                    placeholder="Enter support email"
+                                                                    className="pl-10 h-11"
+                                                                />
                                                             </div>
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label>Contact Phone</Label>
                                                             <div className="relative">
                                                                 <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                                                <Input defaultValue="+94 77 123 4567" className="pl-10 h-11" />
+                                                                <Input
+                                                                    value={companyData.contactPhone}
+                                                                    onChange={(e) => setCompanyData({ ...companyData, contactPhone: e.target.value })}
+                                                                    placeholder="Enter contact phone"
+                                                                    className="pl-10 h-11"
+                                                                />
                                                             </div>
                                                         </div>
                                                     </div>
@@ -202,9 +289,11 @@ export default function Settings() {
                                                         <Label>Physical Address</Label>
                                                         <div className="relative max-w-2xl">
                                                             <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                                            <Textarea 
-                                                                defaultValue="123 Tourism Road, Colombo 03, Sri Lanka"
-                                                                className="pl-10 min-h-[100px] resize-none pt-2.5" 
+                                                            <Textarea
+                                                                value={companyData.address}
+                                                                onChange={(e) => setCompanyData({ ...companyData, address: e.target.value })}
+                                                                placeholder="Enter physical address"
+                                                                className="pl-10 min-h-[100px] resize-none pt-2.5"
                                                             />
                                                         </div>
                                                     </div>

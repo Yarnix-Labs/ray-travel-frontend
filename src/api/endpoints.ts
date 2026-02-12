@@ -11,6 +11,8 @@ export const ENDPOINTS = {
   authChangePassword: "/auth/change/password",
   authMe: "/auth/me",
   authUpdateProfile: "/auth/profile/update",
+
+  companyDetails: "/company/details",
  
 
   storageUploadProfile: "/storage/upload/profile",

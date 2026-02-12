@@ -16,6 +16,7 @@ import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { companyService, CompanyDetails } from "@/admin/services/companyService";
+import { companySocialMediaService, CompanySocialMedia } from "@/admin/services/companySocialMediaService";
 
 interface SettingsTab {
     id: string;
@@ -49,16 +50,71 @@ export default function Settings() {
     const [logoUrl, setLogoUrl] = useState<string>("");
 
     // Social Media State
-    const [socialLinks, setSocialLinks] = useState([
-        { id: 1, platform: "Facebook", url: "https://facebook.com/ravlanka" },
-        { id: 2, platform: "Instagram", url: "https://instagram.com/ravlanka" },
-        { id: 3, platform: "Twitter", url: "https://twitter.com/ravlanka" },
-    ]);
+    const [socialLinks, setSocialLinks] = useState<CompanySocialMedia[]>([]);
+    const [socialLoading, setSocialLoading] = useState(false);
+    const iconInputRef = useRef<HTMLInputElement>(null);
+    const newIconInputRef = useRef<HTMLInputElement>(null);
+    const [uploadingIconForId, setUploadingIconForId] = useState<number | null>(null);
+
+    // New Social Link Form State
+    const [showNewSocialForm, setShowNewSocialForm] = useState(false);
+    const [newSocialLink, setNewSocialLink] = useState({
+        type: "",
+        iconUrl: "",
+        pageUrl: "",
+    });
+    const [newIconPreview, setNewIconPreview] = useState<string | null>(null);
 
     // Fetch company details on mount
     useEffect(() => {
         fetchCompanyDetails();
+        fetchSocialMedia();
     }, []);
+
+    const fetchSocialMedia = async () => {
+        try {
+            console.log("[Social Media] Fetching...");
+            const response = await companySocialMediaService.getAll();
+            console.log("[Social Media] Raw response:", response);
+            console.log("[Social Media] Response type:", typeof response);
+            console.log("[Social Media] Is array:", Array.isArray(response));
+            console.log("[Social Media] Response.data:", response?.data);
+            console.log("[Social Media] Response.success:", response?.success);
+
+            // Try different response structures
+            let links: CompanySocialMedia[] = [];
+            if (Array.isArray(response)) {
+                console.log("[Social Media] Using direct response array");
+                links = response;
+            } else if (response.data && Array.isArray(response.data.links)) {
+                console.log("[Social Media] Using response.data.links array");
+                links = response.data.links;
+            } else if (response.success && Array.isArray(response.data)) {
+                console.log("[Social Media] Using response.data array");
+                links = response.data;
+            } else if (response.success && response.data && Array.isArray(response.data.data)) {
+                console.log("[Social Media] Using nested response.data.data array");
+                links = response.data.data;
+            } else if (response.data && Array.isArray(response.data)) {
+                console.log("[Social Media] Using response.data without success check");
+                links = response.data;
+            } else {
+                console.log("[Social Media] No valid data structure found");
+            }
+
+            console.log("[Social Media] Extracted links:", links);
+            console.log("[Social Media] Links count:", links.length);
+            setSocialLinks(links);
+        } catch (error: any) {
+            console.error("[Social Media] Error fetching:", error);
+            console.error("[Social Media] Error response:", error.response);
+            setSocialLinks([]);
+            // Don't show error for 404 (no social media yet)
+            if (error.response?.status !== 404) {
+                toast.error("Failed to load social media links");
+            }
+        }
+    };
 
     const fetchCompanyDetails = async () => {
         try {
@@ -140,17 +196,132 @@ export default function Settings() {
     };
 
     const addSocialLink = () => {
-        setSocialLinks([...socialLinks, { id: Date.now(), platform: "", url: "" }]);
+        setShowNewSocialForm(true);
+        setNewSocialLink({ type: "", iconUrl: "", pageUrl: "" });
+        setNewIconPreview(null);
     };
 
-    const removeSocialLink = (id: number) => {
-        setSocialLinks(socialLinks.filter(link => link.id !== id));
+    const saveNewSocialLink = async () => {
+        console.log("[Social Media] Saving new link:", newSocialLink);
+        if (!newSocialLink.type || !newSocialLink.pageUrl) {
+            toast.error("Please fill in all fields");
+            return;
+        }
+        try {
+            const response = await companySocialMediaService.create(newSocialLink);
+            console.log("[Social Media] Create response:", response);
+            if (response.success && response.data) {
+                setSocialLinks([...socialLinks, response.data]);
+                setShowNewSocialForm(false);
+                setNewSocialLink({ type: "", iconUrl: "", pageUrl: "" });
+                setNewIconPreview(null);
+                toast.success("Social link added successfully");
+            }
+        } catch (error: any) {
+            console.error("[Social Media] Error creating:", error);
+            console.error("[Social Media] Error response:", error.response);
+            toast.error("Failed to add social link");
+        }
     };
 
-    const updateSocialLink = (id: number, field: "platform" | "url", value: string) => {
-        setSocialLinks(socialLinks.map(link => 
+    const cancelNewSocialLink = () => {
+        setShowNewSocialForm(false);
+        setNewSocialLink({ type: "", iconUrl: "", pageUrl: "" });
+        setNewIconPreview(null);
+    };
+
+    const handleNewIconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        // Preview
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setNewIconPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+
+        // Upload
+        try {
+            const response = await companySocialMediaService.uploadIcon(file);
+            if (response.success) {
+                setNewSocialLink(prev => ({ ...prev, iconUrl: response.data.url }));
+                toast.success("Icon uploaded");
+            }
+        } catch (error) {
+            toast.error("Icon upload failed");
+        }
+    };
+
+    const removeSocialLink = async (id: number) => {
+        try {
+            await companySocialMediaService.delete(id);
+            setSocialLinks(socialLinks.filter(link => link.id !== id));
+            toast.success("Social link removed");
+        } catch (error) {
+            toast.error("Failed to remove social link");
+        }
+    };
+
+    const updateSocialLink = (id: number, field: "type" | "pageUrl", value: string) => {
+        const updatedLinks = socialLinks.map(link =>
             link.id === id ? { ...link, [field]: value } : link
-        ));
+        );
+        setSocialLinks(updatedLinks);
+    };
+
+    const saveSocialLinkUpdate = async (id: number) => {
+        const link = socialLinks.find(l => l.id === id);
+        if (!link || !link.id) return;
+
+        try {
+            // Only send iconUrl and pageUrl
+            const payload = {
+                iconUrl: link.iconUrl,
+                pageUrl: link.pageUrl,
+            };
+            console.log("[Social Media] Updating link:", id, payload);
+            const response = await companySocialMediaService.update(link.id, payload);
+            console.log("[Social Media] Update response:", response);
+            toast.success("Social link updated successfully");
+        } catch (error: any) {
+            console.error("[Social Media] Error updating:", error);
+            console.error("[Social Media] Error response:", error.response);
+            toast.error("Failed to update social link");
+        }
+    };
+
+    const handleIconUpload = async (e: React.ChangeEvent<HTMLInputElement>, id: number) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploadingIconForId(id);
+        try {
+            const response = await companySocialMediaService.uploadIcon(file);
+            if (response.success) {
+                const iconUrl = response.data.url;
+                const updatedLinks = socialLinks.map(link =>
+                    link.id === id ? { ...link, iconUrl } : link
+                );
+                setSocialLinks(updatedLinks);
+
+                // Update on server
+                const link = updatedLinks.find(l => l.id === id);
+                if (link && link.id) {
+                    await companySocialMediaService.update(link.id, link);
+                }
+                toast.success("Icon uploaded successfully");
+            }
+        } catch (error) {
+            toast.error("Icon upload failed");
+        } finally {
+            setUploadingIconForId(null);
+        }
+    };
+
+    const triggerIconInput = (id: number) => {
+        setUploadingIconForId(id);
+        iconInputRef.current?.click();
     };
 
     return (
@@ -311,43 +482,129 @@ export default function Settings() {
                                                     <CardTitle>Social Profiles</CardTitle>
                                                     <CardDescription>These links will be displayed in your site footer.</CardDescription>
                                                 </div>
-                                                <Button onClick={addSocialLink} variant="outline" size="sm" className="gap-2">
+                                                <Button onClick={addSocialLink} variant="outline" size="sm" className="gap-2" disabled={socialLoading}>
                                                     <Plus className="h-4 w-4" />
                                                     Add Profile
                                                 </Button>
                                             </CardHeader>
                                             <CardContent className="space-y-6 pt-6">
+                                                <input
+                                                    type="file"
+                                                    ref={iconInputRef}
+                                                    className="hidden"
+                                                    accept="image/*"
+                                                    onChange={(e) => uploadingIconForId && handleIconUpload(e, uploadingIconForId)}
+                                                />
+                                                <input
+                                                    type="file"
+                                                    ref={newIconInputRef}
+                                                    className="hidden"
+                                                    accept="image/*"
+                                                    onChange={handleNewIconUpload}
+                                                />
+
+                                                {/* New Social Link Form */}
+                                                {showNewSocialForm && (
+                                                    <div className="p-4 rounded-xl border-2 border-primary/20 bg-primary/5">
+                                                        <div className="flex flex-col sm:flex-row gap-4 items-start">
+                                                            {/* Icon Upload */}
+                                                            <div className="shrink-0">
+                                                                <button
+                                                                    onClick={() => newIconInputRef.current?.click()}
+                                                                    className="w-14 h-14 rounded-lg border-2 border-dashed border-primary/30 hover:border-primary flex items-center justify-center overflow-hidden bg-background transition-colors"
+                                                                >
+                                                                    {newIconPreview || newSocialLink.iconUrl ? (
+                                                                        <img
+                                                                            src={newIconPreview || newSocialLink.iconUrl}
+                                                                            alt="Icon"
+                                                                            className="w-full h-full object-cover"
+                                                                        />
+                                                                    ) : (
+                                                                        <Camera className="w-6 h-6 text-muted-foreground" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                            <div className="grid gap-3 flex-1 w-full">
+                                                                <Input
+                                                                    placeholder="Type (e.g., FACEBOOK)"
+                                                                    value={newSocialLink.type}
+                                                                    onChange={(e) => setNewSocialLink(prev => ({ ...prev, type: e.target.value }))}
+                                                                    className="h-11"
+                                                                />
+                                                                <Input
+                                                                    placeholder="Page URL (e.g., https://facebook.com/mytourism)"
+                                                                    value={newSocialLink.pageUrl}
+                                                                    onChange={(e) => setNewSocialLink(prev => ({ ...prev, pageUrl: e.target.value }))}
+                                                                    className="h-11"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex gap-2 mt-4 justify-end">
+                                                            <Button variant="outline" size="sm" onClick={cancelNewSocialLink}>
+                                                                Cancel
+                                                            </Button>
+                                                            <Button size="sm" onClick={saveNewSocialLink}>
+                                                                Save
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
                                                 <div className="grid gap-4">
                                                     {socialLinks.map((link) => (
                                                         <div key={link.id} className="group flex flex-col sm:flex-row gap-4 items-start p-4 rounded-xl border border-muted hover:border-primary/20 hover:bg-muted/30 transition-all duration-300">
+                                                            {/* Icon Upload */}
+                                                            <div className="shrink-0">
+                                                                <button
+                                                                    onClick={() => link.id && triggerIconInput(link.id)}
+                                                                    className="w-12 h-12 rounded-lg border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 flex items-center justify-center overflow-hidden bg-background/50 transition-colors"
+                                                                >
+                                                                    {link.iconUrl ? (
+                                                                        <img src={link.iconUrl} alt={link.type} className="w-full h-full object-cover" />
+                                                                    ) : (
+                                                                        <Camera className="w-5 h-5 text-muted-foreground" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
                                                             <div className="grid gap-4 flex-1 sm:grid-cols-2 w-full">
                                                                 <div className="relative">
                                                                     <Globe className="absolute left-3 top-3 h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                                                                    <Input 
-                                                                        placeholder="Platform Name (e.g., Facebook)" 
-                                                                        value={link.platform}
-                                                                        onChange={(e) => updateSocialLink(link.id, "platform", e.target.value)}
+                                                                    <Input
+                                                                        placeholder="Platform Name (e.g., Facebook)"
+                                                                        value={link.type}
+                                                                        onChange={(e) => link.id && updateSocialLink(link.id, "type", e.target.value)}
                                                                         className="pl-10 h-11 bg-background/50"
                                                                     />
                                                                 </div>
-                                                                <Input 
-                                                                    placeholder="Profile URL" 
-                                                                    value={link.url}
-                                                                    onChange={(e) => updateSocialLink(link.id, "url", e.target.value)}
+                                                                <Input
+                                                                    placeholder="Profile URL"
+                                                                    value={link.pageUrl}
+                                                                    onChange={(e) => link.id && updateSocialLink(link.id, "pageUrl", e.target.value)}
                                                                     className="h-11 bg-background/50"
                                                                 />
                                                             </div>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                onClick={() => removeSocialLink(link.id)}
-                                                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all self-end sm:self-center"
-                                                            >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
+                                                            <div className="flex gap-2 self-end sm:self-center">
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => link.id && saveSocialLinkUpdate(link.id)}
+                                                                    className="gap-1"
+                                                                >
+                                                                    <Save className="h-3 w-3" />
+                                                                    Update
+                                                                </Button>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    onClick={() => link.id && removeSocialLink(link.id)}
+                                                                    className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+                                                                >
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </div>
                                                         </div>
                                                     ))}
-                                                    
+
                                                     {socialLinks.length === 0 && (
                                                         <div className="text-center py-12 border-2 border-dashed rounded-xl">
                                                             <Globe className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />

@@ -13,6 +13,10 @@ export const ENDPOINTS = {
   authUpdateProfile: "/auth/profile/update",
 
   companyDetails: "/company/details",
+
+  companySocialMediaCreate: "/company/details/social-media",
+  companySocialMediaList: "/company/details/social-media",
+  companySocialMediaById: (id: number | string) =>`/company/details/social-media/${id}`,
  
 
   storageUploadProfile: "/storage/upload/profile",

@@ -84,7 +84,13 @@ export const ENDPOINTS = {
   bookingsUpdateStatus: (id: string | number) => `/bookings/status/${id}`,
   bookingsDelete: (id: string | number) => `/bookings/${id}`,
 
-  // Optional future endpoints
-  // bookingInquiries: "/booking-inquiries",
-  // contactMessages: "/contact-messages",
+  contactMessagesList: "/contact/message/list",
+
+  contactMessageById: (id: string | number) => `/contact/message/${id}`,
+  contactMessagesFilter: "/contact/message/filter",
+  contactMessageUpdateStatus: (id: string | number) => `/contact/status/${id}`,
+  contactMessageUpdateAdminNote: (id: string | number) =>`/contact/admin/note/${id}`,
+  contactMessageDelete: (id: string | number) =>`/contact/message/delete/${id}`,
+
+  
 } as const;

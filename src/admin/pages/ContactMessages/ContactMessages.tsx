@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +33,6 @@ import {
     RefreshCcw, 
     Eye, 
     Trash2, 
-    Reply, 
     Check,
     Mail,
     Phone,
@@ -42,166 +40,260 @@ import {
     Calendar,
     Send,
     Archive,
-    MessageSquare
+    MessageSquare,
+    Loader2,
+    FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-
-// Mock Data
-interface Message {
-    id: string;
-    status: 'unread' | 'read' | 'replied';
-    name: string;
-    email: string;
-    phone: string;
-    subject: string;
-    message: string;
-    date: string;
-    replies?: {
-        text: string;
-        date: string;
-        sender: string;
-    }[];
-}
-
-const initialMessages: Message[] = [
-    {
-        id: "MSG-001",
-        status: "unread",
-        name: "Alice Johnson",
-        email: "alice@example.com",
-        phone: "+1 234 567 8900",
-        subject: "Inquiry about Sri Lanka Cultural Tour",
-        message: "Hi, I am interested in booking the 7-day cultural tour. Can you tell me if there is availability for next month? Also, do you provide vegetarian meal options?",
-        date: "2024-01-25T10:30:00",
-    },
-    {
-        id: "MSG-002",
-        status: "read",
-        name: "Robert Smith",
-        email: "robert.s@gmail.com",
-        phone: "+44 7700 900077",
-        subject: "Custom Honeymoon Package",
-        message: "My fiancee and I are looking to visit Sri Lanka for our honeymoon in March. We'd like a mix of beach and hill country. Can you customize a package for us?",
-        date: "2024-01-24T15:45:00",
-    },
-    {
-        id: "MSG-003",
-        status: "replied",
-        name: "David Chen",
-        email: "david.c@tech.com",
-        phone: "+65 9123 4567",
-        subject: "Airport Transfer Question",
-        message: "Does the tour package include airport pick-up and drop-off? Our flight lands at 2 AM.",
-        date: "2024-01-23T09:15:00",
-        replies: [
-            {
-                text: "Hi David, Yes, all our packages include 24/7 airport transfers. A driver will be waiting for you.",
-                date: "2024-01-23T11:00:00",
-                sender: "Admin"
-            }
-        ]
-    },
-    {
-        id: "MSG-004",
-        status: "unread",
-        name: "Sarah Williams",
-        email: "sarah.w@outlook.com",
-        phone: "+61 400 123 456",
-        subject: "Group Booking Discount",
-        message: "We are a group of 10 people planning to visit. Do you offer any group discounts?",
-        date: "2024-01-26T08:20:00",
-    }
-];
+import { messageService, MessageItem, MessageStatus } from "@/admin/services/messageService";
 
 export default function ContactMessages() {
-    const [messages, setMessages] = useState<Message[]>(initialMessages);
-    const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
-    const [filter, setFilter] = useState("all");
+    const [messages, setMessages] = useState<MessageItem[]>([]);
+    const [selectedMessage, setSelectedMessage] = useState<MessageItem | null>(null);
+    const [filter, setFilter] = useState<"all" | MessageStatus>("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [replyText, setReplyText] = useState("");
+    const [adminNote, setAdminNote] = useState("");
     const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isSavingNote, setIsSavingNote] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalMessages, setTotalMessages] = useState(0);
+    const [hasNextPage, setHasNextPage] = useState(false);
+    const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
-    // Filter messages
+    // Statistics
+    const [stats, setStats] = useState({
+        total: 0,
+        unread: 0,
+        replied: 0
+    });
+
+    // Fetch messages
+    const fetchMessages = async (page: number = 1) => {
+        setIsLoading(true);
+        try {
+            let response;
+            
+            if (filter === "all") {
+                response = await messageService.getAll(page);
+            } else {
+                response = await messageService.filterByStatus(filter, page);
+            }
+
+            if (response.success) {
+                setMessages(response.data.data);
+                setCurrentPage(response.data.meta.page);
+                setTotalPages(response.data.meta.totalPages);
+                setTotalMessages(response.data.meta.total);
+                setHasNextPage(response.data.meta.hasNextPage);
+                setHasPreviousPage(response.data.meta.hasPreviousPage);
+            }
+        } catch (error) {
+            console.error("Error fetching messages:", error);
+            toast.error("Failed to load messages");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Fetch all messages for statistics
+    const fetchStats = async () => {
+        try {
+            const allResponse = await messageService.getAll(1);
+            if (allResponse.success) {
+                const total = allResponse.data.meta.total;
+                
+                // Fetch unread count
+                const unreadResponse = await messageService.filterByStatus("UNREAD", 1);
+                const unread = unreadResponse.success ? unreadResponse.data.meta.total : 0;
+                
+                // Fetch replied count
+                const repliedResponse = await messageService.filterByStatus("REPLIED", 1);
+                const replied = repliedResponse.success ? repliedResponse.data.meta.total : 0;
+                
+                setStats({ total, unread, replied });
+            }
+        } catch (error) {
+            console.error("Error fetching stats:", error);
+        }
+    };
+
+    // Initial load
+    useEffect(() => {
+        fetchMessages(1);
+        fetchStats();
+    }, []);
+
+    // Reload when filter changes
+    useEffect(() => {
+        setCurrentPage(1);
+        fetchMessages(1);
+    }, [filter]);
+
+    // Filter messages by search query (client-side)
     const filteredMessages = messages.filter(msg => {
-        const matchesFilter = filter === "all" || msg.status === filter;
         const matchesSearch = 
             msg.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             msg.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
             msg.subject.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesFilter && matchesSearch;
+        return matchesSearch;
     });
 
-    const handleViewMessage = (msg: Message) => {
-        // Mark as read if unread
-        if (msg.status === "unread") {
-            const updatedMessages = messages.map(m => 
-                m.id === msg.id ? { ...m, status: "read" as const } : m
-            );
-            setMessages(updatedMessages);
-            setSelectedMessage({ ...msg, status: "read" });
-        } else {
-            setSelectedMessage(msg);
+    const handleViewMessage = async (msg: MessageItem) => {
+        try {
+            // Fetch full message details
+            const response = await messageService.getById(msg.id);
+            
+            if (response.success) {
+                const fullMessage = response.data;
+                
+                // Mark as read if unread
+                if (fullMessage.status === "UNREAD") {
+                    await messageService.updateStatus(fullMessage.id, { status: "READ" });
+                    fullMessage.status = "READ";
+                    
+                    // Update in local state
+                    setMessages(messages.map(m => 
+                        m.id === fullMessage.id ? { ...m, status: "READ" } : m
+                    ));
+                    
+                    // Update stats
+                    fetchStats();
+                }
+                
+                setSelectedMessage(fullMessage);
+                setAdminNote(fullMessage.adminNote || "");
+                setIsSheetOpen(true);
+            }
+        } catch (error) {
+            console.error("Error loading message:", error);
+            toast.error("Failed to load message details");
         }
-        setIsSheetOpen(true);
-        setReplyText("");
     };
 
-    const handleDelete = (id: string) => {
+    const handleDelete = async () => {
+        if (!selectedMessage) return;
+        
         if (confirm("Are you sure you want to delete this message? This action cannot be undone.")) {
-            setMessages(messages.filter(m => m.id !== id));
-            toast.success("Message deleted successfully");
-            if (selectedMessage?.id === id) {
-                setIsSheetOpen(false);
+            setIsDeleting(true);
+            try {
+                const response = await messageService.delete(selectedMessage.id);
+                
+                if (response.success) {
+                    setMessages(messages.filter(m => m.id !== selectedMessage.id));
+                    setIsSheetOpen(false);
+                    toast.success("Message deleted successfully");
+                    fetchStats();
+                    
+                    // Refresh if current page becomes empty
+                    if (filteredMessages.length === 1 && currentPage > 1) {
+                        fetchMessages(currentPage - 1);
+                    } else {
+                        fetchMessages(currentPage);
+                    }
+                }
+            } catch (error) {
+                console.error("Error deleting message:", error);
+                toast.error("Failed to delete message");
+            } finally {
+                setIsDeleting(false);
             }
         }
     };
 
-    const handleSendReply = () => {
-        if (!replyText.trim() || !selectedMessage) return;
-
-        const newReply = {
-            text: replyText,
-            date: new Date().toISOString(),
-            sender: "Admin"
-        };
-
-        const updatedMessages = messages.map(m => 
-            m.id === selectedMessage.id 
-                ? { 
-                    ...m, 
-                    status: "replied" as const, 
-                    replies: [...(m.replies || []), newReply] 
-                  } 
-                : m
-        );
-
-        setMessages(updatedMessages);
-        setSelectedMessage({
-            ...selectedMessage,
-            status: "replied",
-            replies: [...(selectedMessage.replies || []), newReply]
-        });
-
-        setReplyText("");
-        toast.success("Reply sent successfully");
+    const handleSaveAdminNote = async () => {
+        if (!selectedMessage) return;
+        
+        setIsSavingNote(true);
+        try {
+            const response = await messageService.updateAdminNote(
+                selectedMessage.id, 
+                { note: adminNote.trim() }
+            );
+            
+            if (response.success) {
+                setSelectedMessage({
+                    ...selectedMessage,
+                    adminNote: adminNote.trim()
+                });
+                
+                setMessages(messages.map(m => 
+                    m.id === selectedMessage.id 
+                        ? { ...m, adminNote: adminNote.trim() } 
+                        : m
+                ));
+                
+                toast.success("Admin note saved successfully");
+            }
+        } catch (error) {
+            console.error("Error saving admin note:", error);
+            toast.error("Failed to save admin note");
+        } finally {
+            setIsSavingNote(false);
+        }
     };
 
-    const handleMarkAsRead = (e: React.MouseEvent, id: string) => {
+    const handleMarkAsRead = async (e: React.MouseEvent, msg: MessageItem) => {
         e.stopPropagation();
-        const updatedMessages = messages.map(m => 
-            m.id === id ? { ...m, status: "read" as const } : m
-        );
-        setMessages(updatedMessages);
-        toast.success("Marked as read");
+        
+        try {
+            const response = await messageService.updateStatus(msg.id, { status: "READ" });
+            
+            if (response.success) {
+                setMessages(messages.map(m => 
+                    m.id === msg.id ? { ...m, status: "READ" } : m
+                ));
+                toast.success("Marked as read");
+                fetchStats();
+            }
+        } catch (error) {
+            console.error("Error updating status:", error);
+            toast.error("Failed to update status");
+        }
     };
 
-    const getStatusBadge = (status: string) => {
+    const handleSendEmail = () => {
+        if (!selectedMessage) return;
+        
+        const subject = encodeURIComponent(`Re: ${selectedMessage.subject}`);
+        const body = encodeURIComponent(`\n\n---\nOriginal message from ${selectedMessage.name}:\n${selectedMessage.message}`);
+        const mailtoLink = `mailto:${selectedMessage.email}?subject=${subject}&body=${body}`;
+        
+        window.location.href = mailtoLink;
+    };
+
+    const handleRefresh = () => {
+        fetchMessages(currentPage);
+        fetchStats();
+        toast.success("Refreshed");
+    };
+
+    const handlePreviousPage = () => {
+        if (hasPreviousPage) {
+            fetchMessages(currentPage - 1);
+        }
+    };
+
+    const handleNextPage = () => {
+        if (hasNextPage) {
+            fetchMessages(currentPage + 1);
+        }
+    };
+
+    const getStatusBadge = (status: MessageStatus) => {
         switch (status) {
-            case "unread":
+            case "UNREAD":
                 return <Badge className="bg-blue-500 hover:bg-blue-600">Unread</Badge>;
-            case "replied":
+            case "REPLIED":
                 return <Badge variant="outline" className="text-green-600 border-green-600 bg-green-50">Replied</Badge>;
+            case "CLOSED":
+                return <Badge variant="outline" className="text-gray-600 border-gray-600 bg-gray-50">Closed</Badge>;
+            case "READ":
             default:
                 return <Badge variant="secondary">Read</Badge>;
         }
@@ -223,7 +315,10 @@ export default function ContactMessages() {
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
-                    <Select value={filter} onValueChange={setFilter}>
+                    <Select 
+                        value={filter} 
+                        onValueChange={(value) => setFilter(value as "all" | MessageStatus)}
+                    >
                         <SelectTrigger className="w-[140px]">
                             <div className="flex items-center gap-2">
                                 <div className="p-0.5 rounded-full bg-primary/10">
@@ -234,20 +329,19 @@ export default function ContactMessages() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Messages</SelectItem>
-                            <SelectItem value="unread">Unread</SelectItem>
-                            <SelectItem value="read">Read</SelectItem>
-                            <SelectItem value="replied">Replied</SelectItem>
+                            <SelectItem value="UNREAD">Unread</SelectItem>
+                            <SelectItem value="READ">Read</SelectItem>
+                            <SelectItem value="REPLIED">Replied</SelectItem>
+                            <SelectItem value="CLOSED">Closed</SelectItem>
                         </SelectContent>
                     </Select>
                     <Button 
                         variant="outline" 
                         size="icon"
-                        onClick={() => {
-                            setMessages(initialMessages);
-                            toast.success("Refreshed");
-                        }}
+                        onClick={handleRefresh}
+                        disabled={isLoading}
                     >
-                        <RefreshCcw className="h-4 w-4" />
+                        <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
                     </Button>
                 </div>
             </AdminPageHeader>
@@ -258,7 +352,7 @@ export default function ContactMessages() {
                     <CardContent className="p-6 flex items-center justify-between space-y-0">
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Total Messages</p>
-                            <p className="text-2xl font-bold">{messages.length}</p>
+                            <p className="text-2xl font-bold">{stats.total}</p>
                         </div>
                         <div className="p-3 bg-primary/10 rounded-full text-primary">
                             <MessageSquare className="h-5 w-5" />
@@ -270,7 +364,7 @@ export default function ContactMessages() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Unread Messages</p>
                             <p className="text-2xl font-bold text-blue-600">
-                                {messages.filter(m => m.status === 'unread').length}
+                                {stats.unread}
                             </p>
                         </div>
                         <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400">
@@ -283,11 +377,11 @@ export default function ContactMessages() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Replied</p>
                             <p className="text-2xl font-bold text-green-600">
-                                {messages.filter(m => m.status === 'replied').length}
+                                {stats.replied}
                             </p>
                         </div>
                         <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-full text-green-600 dark:text-green-400">
-                            <Reply className="h-5 w-5" />
+                            <FileText className="h-5 w-5" />
                         </div>
                     </CardContent>
                 </Card>
@@ -303,13 +397,21 @@ export default function ContactMessages() {
                                 <TableHead className="hidden md:table-cell">Subject</TableHead>
                                 <TableHead className="hidden lg:table-cell">Preview</TableHead>
                                 <TableHead className="w-[180px]">Date</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredMessages.length === 0 ? (
+                            {isLoading ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="h-24 text-center">
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        <div className="flex items-center justify-center gap-2">
+                                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                                            <span>Loading messages...</span>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ) : filteredMessages.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
                                         No messages found.
                                     </TableCell>
                                 </TableRow>
@@ -318,8 +420,8 @@ export default function ContactMessages() {
                                     <TableRow 
                                         key={msg.id}
                                         className={cn(
-                                            "cursor-pointer transition-colors group",
-                                            msg.status === "unread" ? "bg-blue-50/30 font-medium" : ""
+                                            "cursor-pointer transition-colors hover:bg-muted/50",
+                                            msg.status === "UNREAD" ? "bg-blue-50/30 font-medium" : ""
                                         )}
                                         onClick={() => handleViewMessage(msg)}
                                     >
@@ -337,22 +439,10 @@ export default function ContactMessages() {
                                             {msg.message}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground text-sm">
-                                            {new Date(msg.date).toLocaleDateString()}
+                                            {new Date(msg.createdAt).toLocaleDateString()}
                                             <span className="block text-xs opacity-70">
-                                                {new Date(msg.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </span>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                {msg.status === "unread" && (
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-500" onClick={(e) => handleMarkAsRead(e, msg.id)} title="Mark as Read">
-                                                        <Check className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => handleViewMessage(msg)}>
-                                                    <Eye className="h-4 w-4" />
-                                                </Button>
-                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -360,14 +450,28 @@ export default function ContactMessages() {
                         </TableBody>
                     </Table>
                 </div>
-                {/* Pagination Placeholder */}
-                <div className="flex items-center justify-end space-x-2 py-4 px-4">
+                {/* Pagination */}
+                <div className="flex items-center justify-between space-x-2 py-4 px-4">
                     <div className="flex-1 text-sm text-muted-foreground">
-                        Showing {filteredMessages.length} of {messages.length} messages
+                        Showing page {currentPage} of {totalPages} ({totalMessages} total messages)
                     </div>
                     <div className="space-x-2">
-                        <Button variant="outline" size="sm" disabled>Previous</Button>
-                        <Button variant="outline" size="sm" disabled>Next</Button>
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            disabled={!hasPreviousPage || isLoading}
+                            onClick={handlePreviousPage}
+                        >
+                            Previous
+                        </Button>
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            disabled={!hasNextPage || isLoading}
+                            onClick={handleNextPage}
+                        >
+                            Next
+                        </Button>
                     </div>
                 </div>
             </Card>
@@ -377,124 +481,164 @@ export default function ContactMessages() {
                 <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
                     {selectedMessage && (
                         <div className="space-y-6 pb-8">
-                            <SheetHeader className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex gap-2">
-                                        {getStatusBadge(selectedMessage.status)}
-                                        <span className="text-xs text-muted-foreground flex items-center bg-muted px-2 rounded-md font-mono">
-                                            {selectedMessage.id}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Button 
-                                            variant="ghost" 
-                                            size="icon" 
-                                            className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                                            onClick={() => handleDelete(selectedMessage.id)}
-                                            title="Delete Message"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                                
-                                <Separator />
-                                
-                                <div className="grid gap-4 bg-muted/30 p-4 rounded-lg border border-border/50">
-                                    <div className="flex items-start gap-4">
-                                        <User className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                        <div>
-                                            <p className="font-semibold text-lg">{selectedMessage.name}</p>
-                                            <p className="text-sm text-muted-foreground">Customer</p>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 ml-9">
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <Mail className="h-4 w-4 text-primary" />
-                                            <a href={`mailto:${selectedMessage.email}`} className="hover:underline">{selectedMessage.email}</a>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <Phone className="h-4 w-4 text-primary" />
-                                            <a href={`tel:${selectedMessage.phone}`} className="hover:underline">{selectedMessage.phone}</a>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm sm:col-span-2">
-                                            <Calendar className="h-4 w-4 text-primary" />
-                                            <span>
-                                                {new Date(selectedMessage.date).toLocaleDateString(undefined, {
-                                                    weekday: 'long', 
-                                                    year: 'numeric', 
-                                                    month: 'long', 
-                                                    day: 'numeric',
-                                                    hour: '2-digit',
-                                                    minute: '2-digit'
-                                                })}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
+                            {/* Header with Name and Status */}
+                            <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <SheetTitle className="text-xl font-bold">{selectedMessage.subject}</SheetTitle>
-                                    <div className="mt-4 p-4 bg-background border rounded-lg shadow-sm whitespace-pre-wrap leading-relaxed text-sm">
-                                        {selectedMessage.message}
-                                    </div>
+                                    <h2 className="text-2xl font-bold">{selectedMessage.name}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {selectedMessage.subject}
+                                    </p>
                                 </div>
-                            </SheetHeader>
+                                <Select 
+                                    value={selectedMessage.status} 
+                                    onValueChange={async (value: MessageStatus) => {
+                                        try {
+                                            const response = await messageService.updateStatus(
+                                                selectedMessage.id, 
+                                                { status: value }
+                                            );
+                                            
+                                            if (response.success) {
+                                                setSelectedMessage({
+                                                    ...selectedMessage,
+                                                    status: value
+                                                });
+                                                
+                                                setMessages(messages.map(m => 
+                                                    m.id === selectedMessage.id 
+                                                        ? { ...m, status: value } 
+                                                        : m
+                                                ));
+                                                
+                                                toast.success("Status updated successfully");
+                                                fetchStats();
+                                            }
+                                        } catch (error) {
+                                            console.error("Error updating status:", error);
+                                            toast.error("Failed to update status");
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger className="w-[140px]">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="UNREAD">Unread</SelectItem>
+                                        <SelectItem value="READ">Read</SelectItem>
+                                        <SelectItem value="REPLIED">Replied</SelectItem>
+                                        <SelectItem value="CLOSED">Closed</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {/* Info Grid */}
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`mailto:${selectedMessage.email}`} className="hover:underline">
+                                        {selectedMessage.email}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Phone className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`tel:${selectedMessage.phoneNumber}`} className="hover:underline">
+                                        {selectedMessage.phoneNumber}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2 col-span-2">
+                                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                                    <span>
+                                        Arrival: {new Date(selectedMessage.createdAt).toLocaleDateString(undefined, {
+                                            month: '2-digit',
+                                            day: '2-digit',
+                                            year: 'numeric'
+                                        })}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <span className="text-xs">ID: {selectedMessage.id}</span>
+                                </div>
+                            </div>
 
                             <Separator />
 
-                            {/* Reply History */}
-                            {selectedMessage.replies && selectedMessage.replies.length > 0 && (
-                                <div className="space-y-4">
-                                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                                        <Reply className="h-4 w-4" /> History
-                                    </h3>
-                                    <div className="space-y-4 pl-4 border-l-2 border-muted">
-                                        {selectedMessage.replies.map((reply, i) => (
-                                            <div key={i} className="space-y-1">
-                                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                    <span className="font-semibold text-primary">{reply.sender}</span>
-                                                    <span>•</span>
-                                                    <span>{new Date(reply.date).toLocaleString()}</span>
-                                                </div>
-                                                <p className="text-sm bg-muted/50 p-3 rounded-lg">
-                                                    {reply.text}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <Separator />
-                                </div>
-                            )}
-
-                            {/* Reply Form */}
-                            <div className="space-y-4 bg-blue-50/50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/20">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="font-semibold text-sm">Reply to Customer</h3>
-                                    <Badge variant="outline" className="bg-background">Draft</Badge>
-                                </div>
-                                <div className="space-y-3">
-                                    <div className="grid gap-1.5 s-2">
-                                        <label className="text-xs font-medium text-muted-foreground">Subject</label>
-                                        <Input value={`Re: ${selectedMessage.subject}`} disabled className="bg-background/80" />
-                                    </div>
-                                    <div className="gap-1.5">
-                                        <label className="text-xs font-medium text-muted-foreground">Message</label>
-                                        <Textarea 
-                                            placeholder="Type your reply here..." 
-                                            className="min-h-[150px] bg-background"
-                                            value={replyText}
-                                            onChange={(e) => setReplyText(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="flex items-center justify-end gap-3 pt-2">
-                                        <Button variant="ghost" size="sm" onClick={() => toast.success("Draft saved")}>Save Draft</Button>
-                                        <Button size="sm" onClick={handleSendReply} className="gap-2">
-                                            <Send className="h-3.5 w-3.5" /> Send Reply
-                                        </Button>
-                                    </div>
+                            {/* Client Message */}
+                            <div className="space-y-2">
+                                <h3 className="text-sm font-semibold">Client Message</h3>
+                                <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
+                                    {selectedMessage.message}
                                 </div>
                             </div>
+
+                            {/* Send Email Button */}
+                            <Button
+                                className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                                size="lg"
+                                onClick={handleSendEmail}
+                            >
+                                <Mail className="h-5 w-5" />
+                                Contact via Email
+                            </Button>
+
+                            <Separator />
+
+                            {/* Admin Note Section */}
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-muted-foreground" />
+                                    <h3 className="text-sm font-semibold">Admin Note</h3>
+                                </div>
+                                <Textarea 
+                                    placeholder="Add internal notes..." 
+                                    className="min-h-[150px] resize-none border-yellow-200 focus:border-yellow-300 bg-yellow-50/50"
+                                    value={adminNote}
+                                    onChange={(e) => setAdminNote(e.target.value)}
+                                />
+                                <div className="flex justify-end">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleSaveAdminNote}
+                                        disabled={isSavingNote}
+                                        className="gap-2"
+                                    >
+                                        {isSavingNote ? (
+                                            <>
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                Saving...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FileText className="h-4 w-4" />
+                                                Save Note
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <Separator className="my-8" />
+
+                            {/* Delete Button */}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleDelete}
+                                disabled={isDeleting}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+                            >
+                                {isDeleting ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 className="h-4 w-4" />
+                                        Delete Inquiry
+                                    </>
+                                )}
+                            </Button>
                         </div>
                     )}
                 </SheetContent>

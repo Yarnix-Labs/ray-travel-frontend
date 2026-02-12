@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { profileService, UserProfile } from "@/admin/services/profileService";
+import { useUser } from "@/admin/context/UserContext";
 
 export default function Profile() {
   const [loading, setLoading] = useState(false);
@@ -39,6 +40,7 @@ export default function Profile() {
 
   const [avatarPreview, setAvatarPreview] = useState<string>(""); // preview only
   const [avatarUrl, setAvatarUrl] = useState<string>(""); // backend URL
+  const { updateAvatar, updateUser } = useUser();
 
   // Form states
   const [firstName, setFirstName] = useState("");
@@ -74,6 +76,8 @@ export default function Profile() {
         setEmail(user.email);
         setPhone(user.phone);
         setAvatarPreview(user.avatar);
+        // Update global context
+        updateUser(user);
       }
     } catch (error) {
       console.error("Error fetching user data:", error);
@@ -210,6 +214,9 @@ export default function Profile() {
 
             // save Supabase URL
             setAvatarUrl(uploadedUrl);
+
+            // Update global context for TopBar
+            updateAvatar(uploadedUrl);
 
             toast.success("Image uploaded successfully");
 

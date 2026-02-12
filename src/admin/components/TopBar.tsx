@@ -12,8 +12,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { useNotification } from "@/admin/context/NotificationContext";
+import { useUser } from "@/admin/context/UserContext";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 
 interface TopBarProps {
     pageTitle: string;
@@ -23,7 +25,12 @@ export function TopBar({ pageTitle }: TopBarProps) {
     const { theme, toggleTheme } = useTheme();
     const { logout } = useAdminAuth();
     const { notifications, unreadCount, markAllRead } = useNotification();
+    const { avatarUrl, userName, userEmail, fetchUser } = useUser();
     const navigate = useNavigate();
+
+    useEffect(() => {
+        fetchUser();
+    }, [fetchUser]);
 
     return (
         <div className="flex items-center justify-between w-full px-1">
@@ -145,34 +152,34 @@ export function TopBar({ pageTitle }: TopBarProps) {
                             className="relative h-10 gap-3 pl-2 pr-3 rounded-xl hover:bg-accent transition-all duration-200 hover:shadow-md group"
                         >
                             <Avatar className="h-8 w-8 ring-2 ring-blue-500/20 group-hover:ring-blue-500/40 transition-all duration-200">
-                                <AvatarImage src="" alt="Admin" />
+                                <AvatarImage src={avatarUrl} alt={userName} />
                                 <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-sm font-bold shadow-inner">
-                                    AD
+                                    {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
                                 </AvatarFallback>
                             </Avatar>
                             <div className="flex flex-col items-start">
-                                <span className="text-sm font-semibold text-foreground">Admin</span>
-                                <span className="text-xs text-muted-foreground">Rav Lanka Travels</span>
+                                <span className="text-sm font-semibold text-foreground">{userName.split(' ')[0]}</span>
+                                <span className="text-xs text-muted-foreground">{userEmail}</span>
                             </div>
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent 
-                        className="w-64 rounded-xl shadow-xl border-2 p-2" 
-                        align="end" 
+                    <DropdownMenuContent
+                        className="w-64 rounded-xl shadow-xl border-2 p-2"
+                        align="end"
                         forceMount
                     >
                         <DropdownMenuLabel className="font-normal px-3 py-2">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-12 w-12 ring-2 ring-blue-500/30">
-                                    <AvatarImage src="" alt="Admin" />
+                                    <AvatarImage src={avatarUrl} alt={userName} />
                                     <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white text-base font-bold">
-                                        AD
+                                        {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex flex-col space-y-1">
-                                    <p className="text-sm font-bold leading-none">Admin User</p>
+                                    <p className="text-sm font-bold leading-none">{userName}</p>
                                     <p className="text-xs leading-none text-muted-foreground font-medium">
-                                        admin@ravlankatravels.com
+                                        {userEmail}
                                     </p>
                                 </div>
                             </div>

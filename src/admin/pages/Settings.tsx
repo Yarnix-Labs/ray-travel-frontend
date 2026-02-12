@@ -4,20 +4,17 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
 import { 
     Globe, Save, Camera, Upload, 
-    Bell, Palette, LayoutGrid, Plus, Trash2,
-    Moon, Sun, Laptop, MapPin, Phone, Mail,
-    Check, ChevronRight
+    LayoutGrid, Plus, Trash2,
+    MapPin, Phone, Mail,
+    ChevronRight
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/admin/context/ThemeProvider";
-import { Badge } from "@/components/ui/badge";
 
 interface SettingsTab {
     id: string;
@@ -28,13 +25,10 @@ interface SettingsTab {
 
 const tabs: SettingsTab[] = [
     { id: "general", label: "General", icon: <LayoutGrid className="w-4 h-4" />, description: "Manage basic site information and preferences." },
-    { id: "appearance", label: "Appearance", icon: <Palette className="w-4 h-4" />, description: "Customize the look and feel of the dashboard." },
-    { id: "notifications", label: "Notifications", icon: <Bell className="w-4 h-4" />, description: "Configure how and when you want to be alerted." },
     { id: "social", label: "Social", icon: <Globe className="w-4 h-4" />, description: "Connect your social media accounts." },
 ];
 
 export default function Settings() {
-    const { setTheme, theme } = useTheme();
     const [activeTab, setActiveTab] = useState("general");
     const [loading, setLoading] = useState(false);
     
@@ -183,17 +177,10 @@ export default function Settings() {
                                             <CardContent className="space-y-8 pt-6">
                                                 <div className="grid gap-6">
                                                     <div className="grid gap-2">
-                                                        <Label className="text-base">Site Name</Label>
+                                                        <Label className="text-base">Company Name</Label>
                                                         <Input defaultValue="Rav Lanka Travels" className="max-w-md h-11" />
                                                     </div>
-                                                    <div className="grid gap-2">
-                                                        <Label className="text-base">Description</Label>
-                                                        <Textarea 
-                                                            defaultValue="Discover the beauty of Sri Lanka with expert guided tours."
-                                                            className="max-w-2xl h-24 resize-none" 
-                                                        />
-                                                    </div>
-                                                    
+
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
                                                         <div className="grid gap-2">
                                                             <Label>Support Email</Label>
@@ -222,104 +209,6 @@ export default function Settings() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </CardContent>
-                                        </Card>
-                                    </div>
-                                )}
-
-                                {activeTab === "appearance" && (
-                                    <div className="grid gap-6">
-                                        <Card className="border-border/60 shadow-sm">
-                                            <CardHeader>
-                                                <div className="flex items-center justify-between">
-                                                    <div className="space-y-1">
-                                                        <CardTitle>Theme Preference</CardTitle>
-                                                        <CardDescription>Choose how the admin experiences looks for you.</CardDescription>
-                                                    </div>
-                                                    <Badge variant="outline" className="px-3 py-1 capitalize">
-                                                        {theme === 'system' ? 'System Default' : `${theme} Mode`}
-                                                    </Badge>
-                                                </div>
-                                            </CardHeader>
-                                            <CardContent>
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
-                                                    {[
-                                                        { name: "light", icon: Sun, label: "Light Mode" },
-                                                        { name: "dark", icon: Moon, label: "Dark Mode" },
-                                                        { name: "system", icon: Laptop, label: "System" }
-                                                    ].map((t) => (
-                                                        <button 
-                                                            key={t.name}
-                                                            onClick={() => setTheme(t.name as any)}
-                                                            className={cn(
-                                                                "relative flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all duration-200 outline-none focus:ring-2 focus:ring-primary/20",
-                                                                theme === t.name 
-                                                                    ? "border-primary bg-primary/5 shadow-md scale-[1.02]" 
-                                                                    : "border-muted hover:border-muted-foreground/20 hover:bg-muted/50"
-                                                            )}
-                                                        >
-                                                            <div className={cn(
-                                                                "p-3 rounded-full transition-colors",
-                                                                theme === t.name ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                                                            )}>
-                                                                <t.icon className="w-5 h-5" />
-                                                            </div>
-                                                            <span className={cn("font-medium text-sm", theme === t.name ? "text-primary" : "text-foreground")}>
-                                                                {t.label}
-                                                            </span>
-                                                            {theme === t.name && (
-                                                                <div className="absolute top-3 right-3 text-primary">
-                                                                    <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                                                </div>
-                                                            )}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    </div>
-                                )}
-
-                                {activeTab === "notifications" && (
-                                    <div className="space-y-6">
-                                        <Card className="border-border/60 shadow-sm">
-                                            <CardHeader>
-                                                <CardTitle>Email Notifications</CardTitle>
-                                                <CardDescription>Manage your email alerts and subscriptions.</CardDescription>
-                                            </CardHeader>
-                                            <CardContent className="grid gap-6">
-                                                {[
-                                                    { 
-                                                        title: "New Bookings", 
-                                                        desc: "Get notified instantly when a new booking is confirmed.",
-                                                        default: true
-                                                    },
-                                                    { 
-                                                        title: "Customer Reviews", 
-                                                        desc: "Receive an email when a customer leaves a review on your tours.",
-                                                        default: true
-                                                    },
-                                                    { 
-                                                        title: "Weekly Reports", 
-                                                        desc: "Receive a weekly summary of your platform's performance statistics.",
-                                                        default: false
-                                                    },
-                                                    { 
-                                                        title: "System Updates", 
-                                                        desc: "Get notified about important system updates and maintenance.",
-                                                        default: true
-                                                    }
-                                                ].map((item, i) => (
-                                                    <div key={i} className="flex items-center justify-between p-4 rounded-xl border border-transparent hover:border-border hover:bg-muted/30 transition-all">
-                                                        <div className="space-y-1">
-                                                            <Label className="text-base font-medium">{item.title}</Label>
-                                                            <p className="text-sm text-muted-foreground max-w-[80%]">
-                                                                {item.desc}
-                                                            </p>
-                                                        </div>
-                                                        <Switch defaultChecked={item.default} className="data-[state=checked]:bg-primary" />
-                                                    </div>
-                                                ))}
                                             </CardContent>
                                         </Card>
                                     </div>

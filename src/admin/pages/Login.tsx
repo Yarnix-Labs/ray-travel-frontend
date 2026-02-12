@@ -4,7 +4,7 @@ import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Lock, User, KeyRound, Eye, EyeOff, ArrowLeft, Mail } from "lucide-react";
+import { Lock, User, KeyRound, Eye, EyeOff, ArrowLeft, Mail, CheckCircle, Loader2 } from "lucide-react";
 
 const AdminLogin = () => {
     const [email, setEmail] = useState("");
@@ -14,7 +14,13 @@ const AdminLogin = () => {
     const [showForgotPassword, setShowForgotPassword] = useState(false);
     const [resetEmail, setResetEmail] = useState("");
     const [resetSent, setResetSent] = useState(false);
+    const [emailError, setEmailError] = useState("");
     const { login, forgotPassword } = useAdminAuth();
+
+    const validateEmail = (email: string): boolean => {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,14 +34,25 @@ const AdminLogin = () => {
 
     const handleResetPassword = async (e: React.FormEvent) => {
         e.preventDefault();
+        setEmailError("");
+        
         if (!resetEmail.trim()) {
-            toast.error("Please enter your email address.");
+            setEmailError("Please enter your email address.");
             return;
         }
+        
+        if (!validateEmail(resetEmail.trim())) {
+            setEmailError("Please enter a valid email address.");
+            return;
+        }
+        
         setLoading(true);
         try {
             await forgotPassword(resetEmail.trim());
             setResetSent(true);
+            toast.success("Password reset link sent to your email.");
+        } catch (error) {
+            // Error is handled in AdminAuth context
         } finally {
             setLoading(false);
         }
@@ -46,10 +63,13 @@ const AdminLogin = () => {
             toast.error("Missing email address to resend link.");
             return;
         }
+        
         setLoading(true);
         try {
             await forgotPassword(resetEmail.trim());
             toast.success("Reset link resent to your email.");
+        } catch (error) {
+            // Error is handled in AdminAuth context
         } finally {
             setLoading(false);
         }
@@ -59,6 +79,12 @@ const AdminLogin = () => {
         setShowForgotPassword(false);
         setResetSent(false);
         setResetEmail("");
+        setEmailError("");
+    };
+
+    const handleForgotPasswordClick = () => {
+        setShowForgotPassword(true);
+        setResetEmail(email);
     };
 
     return (
@@ -137,7 +163,7 @@ const AdminLogin = () => {
                                     <div className="flex justify-end">
                                         <button
                                             type="button"
-                                            onClick={() => setShowForgotPassword(true)}
+                                            onClick={handleForgotPasswordClick}
                                             className="text-sm font-medium hover:underline transition-all"
                                             style={{ color: '#209aa0' }}
                                         >
@@ -195,14 +221,20 @@ const AdminLogin = () => {
                                                 type="email"
                                                 placeholder="Enter your email"
                                                 value={resetEmail}
-                                                onChange={(e) => setResetEmail(e.target.value)}
-                                                className="h-12 pl-11 border-2 focus:border-[#209aa0] focus:border-opacity-100 transition-all"
+                                                onChange={(e) => {
+                                                    setResetEmail(e.target.value);
+                                                    setEmailError("");
+                                                }}
+                                                className={`h-12 pl-11 border-2 focus:border-[#209aa0] focus:border-opacity-100 transition-all ${emailError ? 'border-red-500 focus:border-red-500' : ''}`}
                                                 style={{ 
-                                                    borderColor: '#e5e7eb'
+                                                    borderColor: emailError ? '#ef4444' : '#e5e7eb'
                                                 }}
                                                 autoFocus
                                             />
                                         </div>
+                                        {emailError && (
+                                            <p className="text-sm text-red-500 mt-1">{emailError}</p>
+                                        )}
                                     </div>
                                 </CardContent>
                                 <CardFooter className="px-8 pb-6 pt-2 flex-col gap-3">
@@ -216,7 +248,7 @@ const AdminLogin = () => {
                                         }}
                                     >
                                         {loading ? (
-                                            <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                            <Loader2 className="h-4 w-4 animate-spin" />
                                         ) : null}
                                         Send Reset Link
                                     </Button>
@@ -235,6 +267,11 @@ const AdminLogin = () => {
                         ) : (
                             <CardContent className="px-8 pb-8">
                                 <div className="space-y-4">
+                                    <div className="flex flex-col items-center py-4">
+                                        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#d1fae5' }}>
+                                            <CheckCircle className="w-8 h-8" style={{ color: '#059669' }} />
+                                        </div>
+                                    </div>
                                     <div className="p-4 rounded-lg" style={{ backgroundColor: '#f0fdfa', borderLeft: '4px solid #209aa0' }}>
                                         <p className="text-sm text-gray-700 leading-relaxed">
                                             We've sent a password reset link to <strong>{resetEmail}</strong>. 
@@ -250,7 +287,12 @@ const AdminLogin = () => {
                                             onClick={handleResendResetLink}
                                             disabled={loading}
                                         >
-                                            {loading ? "Resending..." : "Resend reset link"}
+                                            {loading ? (
+                                                <span className="flex items-center justify-center gap-2">
+                                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                                    Resending...
+                                                </span>
+                                            ) : "Resend reset link"}
                                         </button>
                                     </div>
                                     <Button 

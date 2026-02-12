@@ -27,6 +27,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Admin layout & pages — lazy-loaded
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const AdminLogin = lazy(() => import("./admin/pages/Login"));
+const ResetPassword = lazy(() => import("./admin/pages/ResetPassword"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
 const TourList = lazy(() => import("./admin/pages/tours/TourList"));
 const TourForm = lazy(() => import("./admin/pages/tours/TourForm"));
@@ -87,6 +88,7 @@ const App = () => {
               {isAdminSubdomain && (
                 <>
                   <Route path="/login" element={<AdminLogin />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/admin/*" element={<AdminRedirect />} />
 
                   <Route path="/" element={<AdminLayout />}>
@@ -138,6 +140,7 @@ const App = () => {
 
                   {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
                   <Route path="/admin/login" element={<AdminLogin />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<Dashboard />} />
 

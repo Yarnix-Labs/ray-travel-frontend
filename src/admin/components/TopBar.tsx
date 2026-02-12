@@ -24,13 +24,17 @@ interface TopBarProps {
 export function TopBar({ pageTitle }: TopBarProps) {
     const { theme, toggleTheme } = useTheme();
     const { logout } = useAdminAuth();
-    const { notifications, unreadCount, markAllRead } = useNotification();
+    const { notifications, unreadCount, markAllRead, fetchNotifications } = useNotification();
     const { avatarUrl, userName, userEmail, fetchUser } = useUser();
     const navigate = useNavigate();
 
     useEffect(() => {
         fetchUser();
     }, [fetchUser]);
+
+    useEffect(() => {
+        fetchNotifications();
+    }, [fetchNotifications]);
 
     return (
         <div className="flex items-center justify-between w-full px-1">

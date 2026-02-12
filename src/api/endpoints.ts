@@ -23,6 +23,16 @@ export const ENDPOINTS = {
   storageUploadImage: "/storage/upload/image",
   storageUploadAsset: "/storage/upload/asset",
 
+
+  // Notifications
+notificationsList: "/notifications",
+notificationsFavorites: "/notifications/favorites",
+notificationFavorite: (id: number | string) =>`/notifications/favorite/${id}`,
+notificationUnfavorite: (id: number | string) =>`/notifications/unfavorite/${id}`,
+notificationReadAll: "/notifications/read/all",
+notificationRead: (id: number | string) =>`/notifications/read/${id}`,
+
+
   tourPackages: "/tour-packages",
   tours: "/tour-packages",
   tourPackagesUpdate: (id: string | number) => `/tour-packages/${id}`,

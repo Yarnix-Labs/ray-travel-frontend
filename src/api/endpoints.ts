@@ -9,10 +9,15 @@ export const ENDPOINTS = {
   authForgotPassword: "/auth/forgot/password",
   authResetPassword: "/auth/reset/password",
   authChangePassword: "/auth/change/password",
+  authMe: "/auth/me",
+  authUpdateProfile: "/auth/profile/update",
+ 
+
+  storageUploadProfile: "/storage/upload/profile",
   storageUploadImage: "/storage/upload/image",
   storageUploadAsset: "/storage/upload/asset",
-  tourPackages: "/tour-packages",
 
+  tourPackages: "/tour-packages",
   tours: "/tour-packages",
   tourPackagesUpdate: (id: string | number) => `/tour-packages/${id}`,
   tourPackagesStatus: (id: string | number) => `/tour-packages/status/${id}`,

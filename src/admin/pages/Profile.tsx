@@ -1,255 +1,608 @@
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
-import { User, Mail, Shield, Key, Camera, MapPin, Globe, Save } from "lucide-react";
+import {
+  User,
+  Mail,
+  Shield,
+  Key,
+  Camera,
+  Save,
+  Loader2,
+  Calendar,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { toast } from "sonner";
-import { useState, useRef } from "react";
-import { cn } from "@/lib/utils";
+import { useState, useRef, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
+import { profileService, UserProfile } from "@/admin/services/profileService";
 
 export default function Profile() {
-    const [loading, setLoading] = useState(false);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+  const [loading, setLoading] = useState(false);
+  const [fetchingUser, setFetchingUser] = useState(true);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
-    const handleUpdateProfile = () => {
-        setLoading(true);
-        setTimeout(() => {
-            setLoading(false);
-            toast.success("Profile updated successfully");
-        }, 1000);
-    };
+  const [userData, setUserData] = useState<UserProfile | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleChangePassword = () => {
-        toast.success("Password changed successfully");
-    };
+  const [avatarPreview, setAvatarPreview] = useState<string>(""); // preview only
+  const [avatarUrl, setAvatarUrl] = useState<string>(""); // backend URL
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setAvatarPreview(reader.result as string);
-                toast.success("Profile image updated");
-            };
-            reader.readAsDataURL(file);
+  // Form states
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+
+  // Password states
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Password visibility states
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Fetch user data
+  useEffect(() => {
+    fetchUserData();
+  }, []);
+
+  const fetchUserData = async () => {
+    setFetchingUser(true);
+    try {
+      const response = await profileService.getMe();
+
+      if (response.success) {
+        const user = response.data;
+        setUserData(user);
+        setFirstName(user.firstName);
+        setLastName(user.lastName);
+        setEmail(user.email);
+        setPhone(user.phone);
+        setAvatarPreview(user.avatar);
+      }
+    } catch (error) {
+      console.error("Error fetching user data:", error);
+      toast.error("Failed to load user profile");
+    } finally {
+      setFetchingUser(false);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+
+    try {
+
+        const payload: any = {
+
+            firstName,
+            lastName,
+            phoneNumber: phone,
+
+        };
+
+        // Supabase URL use කරනවා
+        if (avatarUrl) {
+
+            payload.avatar = avatarUrl;
+
         }
+
+        await profileService.updateProfile(payload);
+
+        toast.success("Profile updated successfully");
+
+    } catch {
+
+        toast.error("Update failed");
+
+    }
+
+};
+
+
+ const handleChangePassword = async () => {
+
+    // frontend validation
+    if (!currentPassword || !newPassword || !confirmPassword) {
+
+        toast.error("All password fields are required");
+
+        return;
+
+    }
+
+    if (newPassword !== confirmPassword) {
+
+        toast.error("New password and confirm password do not match");
+
+        return;
+
+    }
+
+    try {
+
+        const payload = {
+
+            currentPassword: currentPassword.trim(),
+
+            newPassword: newPassword.trim(),
+
+            confirmPassword: confirmPassword.trim(),
+
+        };
+
+        const response =
+            await profileService.changePassword(payload);
+
+        if (response.success) {
+
+            toast.success("Password changed successfully");
+
+        }
+
+    } catch (error: any) {
+
+        const errorData = error.response?.data;
+
+        // Handle field-specific validation errors (VAL001)
+        if (errorData?.error?.code === "VAL001" && errorData?.error?.fields?.length > 0) {
+            const fieldErrors = errorData.error.fields.map((f: any) => `${f.field}: ${f.message}`).join("\n");
+            toast.error(fieldErrors);
+            return;
+        }
+
+        const errorMessage =
+            errorData?.message ||
+            errorData?.error?.message ||
+            error.message ||
+            "Password change failed";
+
+        toast.error(errorMessage);
+
+    }
+
+};
+
+
+  const handleImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+) => {
+
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    // preview for UI
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+
+        setAvatarPreview(reader.result as string);
+
     };
 
-    const triggerFileInput = () => {
-        fileInputRef.current?.click();
-    };
+    reader.readAsDataURL(file);
 
-    return (
-        <div className="min-h-screen bg-muted/40 pb-20">
-            <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
-                <AdminPageHeader
-                    heading="My Profile"
-                    description="Manage your account settings and preferences."
-                    className="pb-0 border-none"
-                />
+    // upload to Supabase via backend API
+    try {
 
-                <div className="grid gap-8 md:grid-cols-12 items-start">
-                    {/* Sidebar / User Card */}
-                    <div className="md:col-span-4 lg:col-span-4 space-y-6 sticky top-6">
-                        <Card className="overflow-hidden border-border/60 shadow-lg group">
-                            <div className="h-40 bg-gradient-to-br from-primary/80 via-primary to-primary/60 relative overflow-hidden">
-                                <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
-                                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
-                            </div>
-                            <CardContent className="pt-0 relative px-6 pb-8">
-                                <div className="flex flex-col items-center -mt-16 mb-6">
-                                    <div 
-                                        className="relative group/avatar cursor-pointer"
-                                        onClick={triggerFileInput}
-                                    >
-                                        <Avatar className="h-32 w-32 border-4 border-background shadow-2xl transition-transform duration-500 group-hover/avatar:scale-105">
-                                            <AvatarImage src={avatarPreview || ""} />
-                                            <AvatarFallback className="bg-primary/10 text-primary text-4xl font-bold">AD</AvatarFallback>
-                                        </Avatar>
-                                        <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 flex items-center justify-center backdrop-blur-[2px]">
-                                            <Camera className="text-white w-8 h-8 drop-shadow-lg" />
-                                        </div>
-                                        <input 
-                                            type="file" 
-                                            ref={fileInputRef} 
-                                            className="hidden" 
-                                            accept="image/*"
-                                            onChange={handleImageUpload}
-                                        />
-                                    </div>
-                                    <div className="text-center space-y-1 mt-4">
-                                        <h3 className="font-bold text-2xl tracking-tight">Admin User</h3>
-                                        <p className="text-sm font-medium text-muted-foreground bg-secondary/50 px-3 py-1 rounded-full">Super Administrator</p>
-                                    </div>
-                                </div>
+        const response =
+            await profileService.uploadProfileImage(file);
 
-                                <Separator className="my-6 opacity-50" />
+        if (response.success) {
 
-                                <div className="space-y-5">
-                                    <div className="flex items-center gap-4 text-sm group/item">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
-                                            <Mail className="w-4 h-4" />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <p className="text-xs text-muted-foreground font-medium">Email Address</p>
-                                            <p className="text-foreground">admin@ravlankatravels.com</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4 text-sm group/item">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
-                                            <Shield className="w-4 h-4" />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <p className="text-xs text-muted-foreground font-medium">Role Access</p>
-                                            <p className="text-foreground">Owner / Super Admin</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4 text-sm group/item">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
-                                            <User className="w-4 h-4" />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <p className="text-xs text-muted-foreground font-medium">Member Since</p>
-                                            <p className="text-foreground">January 24, 2024</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4 text-sm group/item">
-                                        <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
-                                            <Globe className="w-4 h-4" />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <p className="text-xs text-muted-foreground font-medium">Location</p>
-                                            <p className="text-foreground">Colombo, Sri Lanka</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
+            const uploadedUrl = response.data.url;
 
-                    {/* Main Content */}
-                    <div className="md:col-span-8 lg:col-span-8 space-y-8">
-                        {/* Personal Information */}
-                        <Card className="border-border/60 shadow-sm overflow-hidden">
-                            <CardHeader className="border-b bg-muted/30">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                        <User className="w-5 h-5" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <CardTitle className="text-xl">Personal Information</CardTitle>
-                                        <CardDescription>Update your personal details and public profile info.</CardDescription>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="p-8 space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>First Name</Label>
-                                        <div className="relative">
-                                            <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                            <Input defaultValue="Admin" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Last Name</Label>
-                                        <div className="relative">
-                                            <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                            <Input defaultValue="User" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>Email Address</Label>
-                                        <div className="relative">
-                                            <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                            <Input defaultValue="admin@ravlankatravels.com" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Phone Number</Label>
-                                        <div className="relative">
-                                            <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                            <Input defaultValue="+94 77 123 4567" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Bio</Label>
-                                    <Input defaultValue="Managing Director at Rav Lanka Travels." className="h-11" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Location</Label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                                        <Input defaultValue="Colombo, Sri Lanka" className="pl-10 h-11" />
-                                    </div>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
-                                <Button onClick={handleUpdateProfile} disabled={loading} className="gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
-                                    {loading ? (
-                                        <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                                    ) : (
-                                        <Save className="h-4 w-4" />
-                                    )}
-                                    Save Changes
-                                </Button>
-                            </CardFooter>
-                        </Card>
+            // save Supabase URL
+            setAvatarUrl(uploadedUrl);
 
-                        {/* Security */}
-                        <Card className="border-border/60 shadow-sm overflow-hidden">
-                            <CardHeader className="border-b bg-muted/30">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
-                                        <Shield className="w-5 h-5" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <CardTitle className="text-xl">Security & Password</CardTitle>
-                                        <CardDescription>Manage your password and security preferences.</CardDescription>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="p-8 space-y-6">
-                                <div className="space-y-2">
-                                    <Label>Current Password</Label>
-                                    <div className="relative max-w-md">
-                                        <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                        <Input type="password" className="pl-10 h-11" placeholder="••••••••••••" />
-                                    </div>
-                                </div>
-                                <Separator className="my-2" />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>New Password</Label>
-                                        <div className="relative">
-                                            <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                            <Input type="password" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Confirm New Password</Label>
-                                        <div className="relative">
-                                            <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                            <Input type="password" className="pl-10 h-11" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
-                                <Button variant="outline" onClick={handleChangePassword} className="hover:bg-background">Change Password</Button>
-                            </CardFooter>
-                        </Card>
-                    </div>
-                </div>
-            </div>
-        </div>
+            toast.success("Image uploaded successfully");
+
+        }
+
+    } catch (error) {
+
+        toast.error("Image upload failed");
+
+    }
+
+};
+
+  const getRoleDisplay = (role: string) => {
+    switch (role) {
+      case "SUPER_ADMIN":
+        return "Super Administrator";
+      case "ADMIN":
+        return "Administrator";
+      default:
+        return "User";
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    return status === "ACTIVE" ? (
+      <Badge className="bg-green-500 hover:bg-green-600">Active</Badge>
+    ) : (
+      <Badge variant="destructive">Inactive</Badge>
     );
+  };
+
+  const getInitials = () => {
+    if (!userData) return "AD";
+    return `${userData.firstName.charAt(0)}${userData.lastName.charAt(0)}`.toUpperCase();
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
+  };
+
+  if (fetchingUser) {
+    return (
+      <div className="min-h-screen bg-muted/40 flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="text-lg">Loading profile...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!userData) {
+    return (
+      <div className="min-h-screen bg-muted/40 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <p className="text-lg text-muted-foreground">
+            Failed to load profile
+          </p>
+          <Button onClick={fetchUserData}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-muted/40 pb-20">
+      <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <AdminPageHeader
+          heading="My Profile"
+          description="Manage your account settings and preferences."
+          className="pb-0 border-none"
+        />
+
+        <div className="grid gap-8 md:grid-cols-12 items-start">
+          {/* Sidebar / User Card */}
+          <div className="md:col-span-4 lg:col-span-4 space-y-6 sticky top-6">
+            <Card className="overflow-hidden border-border/60 shadow-lg group">
+              <div className="h-40 bg-gradient-to-br from-primary/80 via-primary to-primary/60 relative overflow-hidden">
+                <div className="absolute inset-0 bg-grid-white/10 [mask-image:linear-gradient(0deg,transparent,black)]" />
+                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
+              </div>
+              <CardContent className="pt-0 relative px-6 pb-8">
+                <div className="flex flex-col items-center -mt-16 mb-6">
+                  <div
+                    className="relative group/avatar cursor-pointer"
+                    onClick={triggerFileInput}
+                  >
+                    <Avatar className="h-32 w-32 border-4 border-background shadow-2xl transition-transform duration-500 group-hover/avatar:scale-105">
+                      <AvatarImage src={avatarPreview || undefined} />
+                      <AvatarFallback className="bg-primary/10 text-primary text-4xl font-bold">
+                        {getInitials()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 flex items-center justify-center backdrop-blur-[2px]">
+                      <Camera className="text-white w-8 h-8 drop-shadow-lg" />
+                    </div>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                    />
+                  </div>
+                  <div className="text-center space-y-2 mt-4">
+                    <h3 className="font-bold text-2xl tracking-tight">
+                      {userData.firstName} {userData.lastName}
+                    </h3>
+                    <p className="text-sm font-medium text-muted-foreground bg-secondary/50 px-3 py-1 rounded-full">
+                      {getRoleDisplay(userData.role)}
+                    </p>
+                    {getStatusBadge(userData.status)}
+                  </div>
+                </div>
+
+                <Separator className="my-6 opacity-50" />
+
+                <div className="space-y-5">
+                  <div className="flex items-center gap-4 text-sm group/item">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5 flex-1 min-w-0">
+                      <p className="text-xs text-muted-foreground font-medium">
+                        Email Address
+                      </p>
+                      <p className="text-foreground truncate">
+                        {userData.email}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm group/item">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
+                      <Shield className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground font-medium">
+                        Role Access
+                      </p>
+                      <p className="text-foreground">
+                        {getRoleDisplay(userData.role)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm group/item">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground font-medium">
+                        Member Since
+                      </p>
+                      <p className="text-foreground">
+                        {new Date(userData.createdAt).toLocaleDateString(
+                          undefined,
+                          {
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                          },
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm group/item">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover/item:bg-primary group-hover/item:text-primary-foreground transition-colors duration-300">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5 flex-1 min-w-0">
+                      <p className="text-xs text-muted-foreground font-medium">
+                        User ID
+                      </p>
+                      <p className="text-foreground text-xs font-mono truncate">
+                        {userData.id}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Main Content */}
+          <div className="md:col-span-8 lg:col-span-8 space-y-8">
+            {/* Personal Information */}
+            <Card className="border-border/60 shadow-sm overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <CardTitle className="text-xl">
+                      Personal Information
+                    </CardTitle>
+                    <CardDescription>
+                      Update your personal details and contact information.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-8 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>First Name</Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        className="pl-10 h-11"
+                        placeholder="Enter first name"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Last Name</Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className="pl-10 h-11"
+                        placeholder="Enter last name"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Email Address</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="pl-10 h-11"
+                        type="email"
+                        placeholder="Enter email"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Phone Number</Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className="pl-10 h-11"
+                        placeholder="Enter phone number"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
+                <Button
+                  onClick={handleUpdateProfile}
+                  disabled={loading}
+                  className="gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </>
+                  )}
+                </Button>
+              </CardFooter>
+            </Card>
+
+            {/* Security */}
+            <Card className="border-border/60 shadow-sm overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <CardTitle className="text-xl">
+                      Security & Password
+                    </CardTitle>
+                    <CardDescription>
+                      Manage your password and security preferences.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-8 space-y-6">
+                <div className="space-y-2">
+                  <Label>Current Password</Label>
+                  <div className="relative max-w-md">
+                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      type={showCurrentPassword ? "text" : "password"}
+                      className="pl-10 pr-10 h-11"
+                      placeholder="••••••••••••"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showCurrentPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <Separator className="my-2" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>New Password</Label>
+                    <div className="relative">
+                      <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type={showNewPassword ? "text" : "password"}
+                        className="pl-10 pr-10 h-11"
+                        placeholder="Enter new password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Confirm New Password</Label>
+                    <div className="relative">
+                      <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type={showConfirmPassword ? "text" : "password"}
+                        className="pl-10 pr-10 h-11"
+                        placeholder="Confirm new password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
+                <Button
+                  variant="outline"
+                  onClick={handleChangePassword}
+                  disabled={updatingPassword}
+                  className="hover:bg-background gap-2"
+                >
+                  {updatingPassword ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    "Change Password"
+                  )}
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

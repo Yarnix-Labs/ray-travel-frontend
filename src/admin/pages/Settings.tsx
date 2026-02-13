@@ -438,7 +438,7 @@ export default function Settings() {
 
     return (
         <div className="min-h-screen bg-muted/40 pb-20">
-            <div className="p-6 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
+            <div className="p-4 pt-2 max-w-7xl mx-auto space-y-4 animate-in fade-in duration-500">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <AdminPageHeader
                         heading="Settings"

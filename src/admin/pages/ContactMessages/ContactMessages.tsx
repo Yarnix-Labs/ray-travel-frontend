@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
+import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +60,9 @@ export default function ContactMessages() {
     const [isLoading, setIsLoading] = useState(false);
     const [isSavingNote, setIsSavingNote] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [messageToDelete, setMessageToDelete] = useState<number | null>(null);
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -144,65 +149,56 @@ export default function ContactMessages() {
         return matchesSearch;
     });
 
-    const handleViewMessage = async (msg: MessageItem) => {
-        try {
-            // Fetch full message details
-            const response = await messageService.getById(msg.id);
-            
-            if (response.success) {
-                const fullMessage = response.data;
-                
-                // Mark as read if unread
-                if (fullMessage.status === "UNREAD") {
-                    await messageService.updateStatus(fullMessage.id, { status: "READ" });
-                    fullMessage.status = "READ";
-                    
-                    // Update in local state
-                    setMessages(messages.map(m => 
-                        m.id === fullMessage.id ? { ...m, status: "READ" } : m
-                    ));
-                    
-                    // Update stats
-                    fetchStats();
-                }
-                
-                setSelectedMessage(fullMessage);
-                setAdminNote(fullMessage.adminNote || "");
-                setIsSheetOpen(true);
-            }
-        } catch (error) {
-            console.error("Error loading message:", error);
-            toast.error("Failed to load message details");
+    const handleViewMessage = (msg: MessageItem) => {
+        // Open sheet immediately with available data
+        setSelectedMessage(msg);
+        setAdminNote(msg.adminNote || "");
+        setIsSheetOpen(true);
+        
+        // Mark as read if unread (async, doesn't block UI)
+        if (msg.status === "UNREAD") {
+            messageService.updateStatus(msg.id, { status: "READ" }).then(() => {
+                setMessages(prev => prev.map(m => 
+                    m.id === msg.id ? { ...m, status: "READ" } : m
+                ));
+                fetchStats();
+            }).catch(console.error);
         }
     };
 
-    const handleDelete = async () => {
+    const handleDeleteClick = () => {
         if (!selectedMessage) return;
+        setMessageToDelete(selectedMessage.id);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!messageToDelete) return;
         
-        if (confirm("Are you sure you want to delete this message? This action cannot be undone.")) {
-            setIsDeleting(true);
-            try {
-                const response = await messageService.delete(selectedMessage.id);
+        setIsDeleting(true);
+        try {
+            const response = await messageService.delete(messageToDelete);
+            
+            if (response.success) {
+                setMessages(messages.filter(m => m.id !== messageToDelete));
+                setIsSheetOpen(false);
+                toast.success("Message deleted successfully");
+                fetchStats();
                 
-                if (response.success) {
-                    setMessages(messages.filter(m => m.id !== selectedMessage.id));
-                    setIsSheetOpen(false);
-                    toast.success("Message deleted successfully");
-                    fetchStats();
-                    
-                    // Refresh if current page becomes empty
-                    if (filteredMessages.length === 1 && currentPage > 1) {
-                        fetchMessages(currentPage - 1);
-                    } else {
-                        fetchMessages(currentPage);
-                    }
+                // Refresh if current page becomes empty
+                if (filteredMessages.length === 1 && currentPage > 1) {
+                    fetchMessages(currentPage - 1);
+                } else {
+                    fetchMessages(currentPage);
                 }
-            } catch (error) {
-                console.error("Error deleting message:", error);
-                toast.error("Failed to delete message");
-            } finally {
-                setIsDeleting(false);
             }
+        } catch (error) {
+            console.error("Error deleting message:", error);
+            toast.error("Failed to delete message");
+        } finally {
+            setIsDeleting(false);
+            setDeleteDialogOpen(false);
+            setMessageToDelete(null);
         }
     };
 
@@ -267,9 +263,9 @@ export default function ContactMessages() {
         window.location.href = mailtoLink;
     };
 
-    const handleRefresh = () => {
-        fetchMessages(currentPage);
-        fetchStats();
+    const handleRefresh = async () => {
+        await fetchMessages(currentPage);
+        await fetchStats();
         toast.success("Refreshed");
     };
 
@@ -396,16 +392,16 @@ export default function ContactMessages() {
                                 <TableHead>Customer</TableHead>
                                 <TableHead className="hidden md:table-cell">Subject</TableHead>
                                 <TableHead className="hidden lg:table-cell">Preview</TableHead>
-                                <TableHead className="w-[180px]">Date</TableHead>
+                                <TableHead className="hidden xl:table-cell">Date</TableHead>
+                                                                <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoading ? (
+                            {isLoading && messages.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
-                                        <div className="flex items-center justify-center gap-2">
-                                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                                            <span>Loading messages...</span>
+                                    <TableCell colSpan={6} className="h-48">
+                                        <div className="flex justify-center">
+                                            <Loader size="lg" />
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -438,11 +434,16 @@ export default function ContactMessages() {
                                         <TableCell className="hidden lg:table-cell max-w-[300px] truncate text-muted-foreground">
                                             {msg.message}
                                         </TableCell>
-                                        <TableCell className="text-muted-foreground text-sm">
+                                        <TableCell className="hidden xl:table-cell text-muted-foreground text-sm">
                                             {new Date(msg.createdAt).toLocaleDateString()}
                                             <span className="block text-xs opacity-70">
                                                 {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </span>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <Button variant="ghost" size="icon" className="hover:text-primary">
+                                                <Eye className="h-4 w-4" />
+                                            </Button>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -481,6 +482,11 @@ export default function ContactMessages() {
                 <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
                     {selectedMessage && (
                         <div className="space-y-6 pb-8">
+                            {/* Hidden title and description for accessibility */}
+                            <SheetTitle className="sr-only">Message from {selectedMessage.name}</SheetTitle>
+                            <SheetDescription className="sr-only">
+                                Contact message details and management options
+                            </SheetDescription>
                             {/* Header with Name and Status */}
                             <div className="flex items-start justify-between gap-4">
                                 <div>
@@ -493,6 +499,7 @@ export default function ContactMessages() {
                                     value={selectedMessage.status} 
                                     onValueChange={async (value: MessageStatus) => {
                                         try {
+                                            setIsUpdatingStatus(true);
                                             const response = await messageService.updateStatus(
                                                 selectedMessage.id, 
                                                 { status: value }
@@ -516,11 +523,18 @@ export default function ContactMessages() {
                                         } catch (error) {
                                             console.error("Error updating status:", error);
                                             toast.error("Failed to update status");
+                                        } finally {
+                                            setIsUpdatingStatus(false);
                                         }
                                     }}
+                                    disabled={isUpdatingStatus}
                                 >
                                     <SelectTrigger className="w-[140px]">
-                                        <SelectValue />
+                                        {isUpdatingStatus ? (
+                                            <Loader size="sm" />
+                                        ) : (
+                                            <SelectValue />
+                                        )}
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="UNREAD">Unread</SelectItem>
@@ -602,17 +616,9 @@ export default function ContactMessages() {
                                         disabled={isSavingNote}
                                         className="gap-2"
                                     >
-                                        {isSavingNote ? (
-                                            <>
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                                Saving...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <FileText className="h-4 w-4" />
-                                                Save Note
-                                            </>
-                                        )}
+                                        <ButtonLoader loading={isSavingNote}>
+                                    <FileText className="h-4 w-4" /> Save Note
+                                </ButtonLoader>
                                     </Button>
                                 </div>
                             </div>
@@ -623,26 +629,26 @@ export default function ContactMessages() {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={handleDelete}
+                                onClick={handleDeleteClick}
                                 disabled={isDeleting}
                                 className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
                             >
-                                {isDeleting ? (
-                                    <>
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                        Deleting...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Trash2 className="h-4 w-4" />
-                                        Delete Inquiry
-                                    </>
-                                )}
+                                <ButtonLoader loading={isDeleting}>
+                                    <Trash2 className="h-4 w-4" /> Delete Message
+                                </ButtonLoader>
                             </Button>
                         </div>
                     )}
                 </SheetContent>
             </Sheet>
+
+            <DeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                onConfirm={handleDeleteConfirm}
+                title="Delete Message"
+                description="Are you sure you want to delete this message? This action cannot be undone."
+            />
         </div>
     );
 }

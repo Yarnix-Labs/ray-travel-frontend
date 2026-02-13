@@ -16,6 +16,7 @@ import {
 import {
     Sheet,
     SheetContent,
+    SheetDescription,
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
 import { 
     Search, 
     RefreshCcw, 
@@ -439,124 +441,129 @@ export default function BookingInquiries() {
 
             {/* Detail Drawer */}
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                <SheetContent className="sm:max-w-2xl overflow-y-auto w-full p-0 gap-0">
+                <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
                     {selectedInquiry && (
-                        <div className="h-full flex flex-col">
-                            {/* Drawer Header */}
-                            <div className="p-6 border-b bg-muted/10">
-                                <SheetHeader className="space-y-4">
-                                    <div className="flex items-start justify-between">
-                                        <div className="space-y-1">
-                                            <SheetTitle className="text-xl font-bold flex items-center gap-2">
-                                                {selectedInquiry.name}
-                                                {getStatusBadge(selectedInquiry.status)}
-                                            </SheetTitle>
-                                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                                                <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {selectedInquiry.passengers} Passengers</span>
-                                                <span>•</span>
-                                                <span className="flex items-center gap-1"><CalendarRange className="w-4 h-4" /> Arrival: {new Date(selectedInquiry.arrivalDate).toLocaleDateString()}</span>
-                                            </div>
-                                        </div>
-                                        <Select 
-                                            value={selectedInquiry.status} 
-                                            onValueChange={(val: InquiryStatus) => handleStatusChange(val)}
-                                            disabled={isUpdatingStatus}
-                                        >
-                                            <SelectTrigger className="w-[140px]">
-                                                {isUpdatingStatus ? (
-                                                    <Loader size="sm" />
-                                                ) : (
-                                                    <SelectValue />
-                                                )}
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="NEW">New</SelectItem>
-                                                <SelectItem value="CONTACTED">Contacted</SelectItem>
-                                                <SelectItem value="CONFIRMED">Confirmed</SelectItem>
-                                                <SelectItem value="CLOSED">Closed</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-2 gap-4 text-sm bg-background p-4 rounded-lg border">
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Mail className="w-4 h-4" />
-                                                <a href={`mailto:${selectedInquiry.email}`} className="text-foreground hover:underline">{selectedInquiry.email}</a>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Phone className="w-4 h-4" />
-                                                <a href={`tel:${selectedInquiry.phoneNumber}`} className="text-foreground hover:underline">{selectedInquiry.phoneNumber}</a>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Globe className="w-4 h-4" />
-                                                <span className="text-foreground">{selectedInquiry.country}</span>
-                                            </div>
-                                            <div className="text-xs text-muted-foreground mt-1">
-                                                ID: {selectedInquiry.id}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <h4 className="text-sm font-semibold mb-2">Client Message</h4>
-                                        <div className="bg-muted/30 p-4 rounded-lg text-sm leading-relaxed border border-border/50">
-                                            {selectedInquiry.clientMessage}
-                                        </div>
-                                    </div>
-
-                                    {/* Contact via WhatsApp Button */}
-                                    <Button 
-                                        onClick={handleWhatsAppContact}
-                                        className="w-full gap-2 bg-green-600 hover:bg-green-700"
-                                    >
-                                        <MessageSquare className="w-4 h-4" />
-                                        Contact via WhatsApp
-                                    </Button>
-                                </SheetHeader>
+                        <div className="space-y-6 pb-8">
+                            {/* Hidden title and description for accessibility */}
+                            <SheetTitle className="sr-only">Booking Inquiry from {selectedInquiry.name}</SheetTitle>
+                            <SheetDescription className="sr-only">
+                                Booking inquiry details and management options
+                            </SheetDescription>
+                            {/* Header with Name and Status */}
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <h2 className="text-2xl font-bold">{selectedInquiry.name}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {selectedInquiry.passengers} Passengers • Arrival: {new Date(selectedInquiry.arrivalDate).toLocaleDateString()}
+                                    </p>
+                                </div>
+                                <Select 
+                                    value={selectedInquiry.status} 
+                                    onValueChange={(val: InquiryStatus) => handleStatusChange(val)}
+                                    disabled={isUpdatingStatus}
+                                >
+                                    <SelectTrigger className="w-[140px]">
+                                        {isUpdatingStatus ? (
+                                            <Loader size="sm" />
+                                        ) : (
+                                            <SelectValue />
+                                        )}
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="NEW">New</SelectItem>
+                                        <SelectItem value="CONTACTED">Contacted</SelectItem>
+                                        <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                                        <SelectItem value="CLOSED">Closed</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
 
-                            {/* Internal Notes Section */}
-                            <div className="flex-1 overflow-y-auto">
-                                <div className="p-6 space-y-4">
-                                    {/* Note Input Area */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold flex items-center gap-2">
-                                            <StickyNote className="w-4 h-4" />
-                                            Admin Note
-                                        </label>
-                                        <Textarea 
-                                            placeholder="Add an internal note about this inquiry..." 
-                                            className="min-h-[200px] bg-yellow-50/50 dark:bg-yellow-900/10 border-yellow-200 dark:border-yellow-900/30"
-                                            value={noteText}
-                                            onChange={(e) => setNoteText(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="flex justify-end">
-                                        <Button onClick={handleSaveNote} variant="secondary" className="gap-2" disabled={isSavingNote}>
-                                            <ButtonLoader loading={isSavingNote}>
-                                                <StickyNote className="w-4 h-4" /> Save Note
-                                            </ButtonLoader>
-                                        </Button>
-                                    </div>
+                            {/* Info Grid */}
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`mailto:${selectedInquiry.email}`} className="hover:underline">
+                                        {selectedInquiry.email}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Phone className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`tel:${selectedInquiry.phoneNumber}`} className="hover:underline">
+                                        {selectedInquiry.phoneNumber}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2 col-span-2">
+                                    <Globe className="h-4 w-4 text-muted-foreground" />
+                                    <span>{selectedInquiry.country}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <span className="text-xs">ID: {selectedInquiry.id}</span>
                                 </div>
                             </div>
-                            
-                            {/* Footer Actions */}
-                            <div className="p-4 border-t bg-muted/10 flex justify-between items-center">
-                                <Button 
-                                    variant="ghost" 
-                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive gap-2"
-                                    onClick={() => handleDeleteClick(selectedInquiry.id)}
-                                    disabled={isDeleting}
-                                >
-                                    <ButtonLoader loading={isDeleting}>
-                                        <Trash2 className="w-4 h-4" /> Delete Inquiry
-                                    </ButtonLoader>
-                                </Button>
+
+                            <Separator />
+
+                            {/* Client Message */}
+                            <div className="space-y-2">
+                                <h3 className="text-sm font-semibold">Client Message</h3>
+                                <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
+                                    {selectedInquiry.clientMessage}
+                                </div>
                             </div>
+
+                            {/* Contact via WhatsApp Button */}
+                            <Button
+                                className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                                size="lg"
+                                onClick={handleWhatsAppContact}
+                            >
+                                <MessageSquare className="h-5 w-5" />
+                                Contact via WhatsApp
+                            </Button>
+
+                            <Separator />
+
+                            {/* Admin Note Section */}
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <StickyNote className="h-4 w-4 text-muted-foreground" />
+                                    <h3 className="text-sm font-semibold">Admin Note</h3>
+                                </div>
+                                <Textarea 
+                                    placeholder="Add internal notes..." 
+                                    className="min-h-[150px] resize-none border-yellow-200 focus:border-yellow-300 bg-yellow-50/50"
+                                    value={noteText}
+                                    onChange={(e) => setNoteText(e.target.value)}
+                                />
+                                <div className="flex justify-end">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleSaveNote}
+                                        disabled={isSavingNote}
+                                        className="gap-2"
+                                    >
+                                        <ButtonLoader loading={isSavingNote}>
+                                            <StickyNote className="h-4 w-4" /> Save Note
+                                        </ButtonLoader>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <Separator className="my-8" />
+
+                            {/* Delete Button */}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteClick(selectedInquiry.id)}
+                                disabled={isDeleting}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+                            >
+                                <ButtonLoader loading={isDeleting}>
+                                    <Trash2 className="h-4 w-4" /> Delete Inquiry
+                                </ButtonLoader>
+                            </Button>
                         </div>
                     )}
                 </SheetContent>

@@ -578,13 +578,17 @@ export default function DestinationForm() {
           </Card>
 
           {/* Content */}
-          <Card id="content" className="border border-border bg-card shadow-sm">
+          <Card id="content" className={`border-2 bg-card shadow-sm ${
+            form.formState.errors.content 
+              ? 'border-destructive' 
+              : 'border-border'
+          }`}>
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold">Content</CardTitle>
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-2">
-                <Label>Detailed content <span className="text-destructive">*</span></Label>
+                <Label className="text-sm font-semibold text-foreground">Detailed content <span className="text-destructive">*</span></Label>
                 <div className="w-full max-w-full overflow-hidden">
                   <style>{`
                     .content-editor-wrapper .ProseMirror {
@@ -606,13 +610,31 @@ export default function DestinationForm() {
                   <Controller
                     control={form.control}
                     name="content"
+                    rules={{ 
+                      required: 'Content is required',
+                      minLength: { value: 10, message: 'Content must be at least 10 characters' }
+                    }}
                     render={({ field }) => (
                       <div className="content-editor-wrapper">
-                        <TiptapEditor value={field.value} onChange={field.onChange} placeholder="Enter detailed content here..." />
+                        <TiptapEditor 
+                          value={field.value} 
+                          onChange={(val) => {
+                            field.onChange(val);
+                            if (val?.trim() && val.trim().length >= 10) {
+                              form.clearErrors('content');
+                            }
+                          }} 
+                          placeholder="Enter detailed content here..." 
+                        />
                       </div>
                     )}
                   />
                 </div>
+                {form.formState.errors.content && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -621,7 +621,11 @@ export default function BlogPostForm() {
           </Card>
 
           {/* Section 2: Content */}
-          <Card id="content" className="border border-border bg-card shadow-sm">
+          <Card id="content" className={`border-2 bg-card shadow-sm ${
+            form.formState.errors.content 
+              ? 'border-destructive' 
+              : 'border-border'
+          }`}>
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
                 <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
@@ -634,14 +638,28 @@ export default function BlogPostForm() {
                 <Controller
                   control={form.control}
                   name="content"
+                  rules={{ 
+                    required: 'Blog content is required',
+                    minLength: { value: 10, message: 'Content must be at least 10 characters' }
+                  }}
                   render={({ field }) => (
                     <TiptapEditor
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={(val) => {
+                        field.onChange(val);
+                        if (val?.trim() && val.trim().length >= 10) {
+                          form.clearErrors('content');
+                        }
+                      }}
                       placeholder="Write your blog content here..."
                     />
                   )}
                 />
+                {form.formState.errors.content && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">The main content of your blog post with full HTML formatting</p>
               </div>
             </CardContent>

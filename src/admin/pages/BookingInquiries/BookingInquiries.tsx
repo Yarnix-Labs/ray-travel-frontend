@@ -1,6 +1,7 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
+import { Loader, OverlayLoader, ButtonLoader } from "@/admin/components/ui/Loader";
+import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
 import {
     Sheet,
     SheetContent,
+    SheetDescription,
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
@@ -33,8 +35,11 @@ import {
     RefreshCcw, 
     Eye, 
     Trash2, 
-    Send,
     Archive,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
     CalendarRange,
     Users,
     Mail,
@@ -42,190 +47,167 @@ import {
     Globe,
     MessageSquare,
     StickyNote,
-    History,
     Check,
     TrendingUp
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import {
+    bookingService,
+    type BookingItem,
+    type BookingStatus,
+    type BookingMeta,
+} from "@/admin/services/bookingService";
 
-// Types
-type InquiryStatus = 'new' | 'contacted' | 'confirmed' | 'closed';
-
-interface Inquiry {
-    id: string;
-    status: InquiryStatus;
-    arrivalDate: string;
-    totalPax: number;
-    title: string;
-    fullName: string;
-    contactNo: string;
-    email: string;
-    nationality: string;
-    message: string;
-    submittedAt: string;
-    history?: {
-        type: 'reply' | 'note' | 'status_change';
-        content: string;
-        date: string;
-        author: string;
-    }[];
-}
-
-// Mock Data
-const initialInquiries: Inquiry[] = [
-    {
-        id: "INQ-2024-001",
-        status: "new",
-        arrivalDate: "2024-03-15",
-        totalPax: 4,
-        title: "Mr",
-        fullName: "John Anderson",
-        contactNo: "+1 555 0123",
-        email: "john.anderson@email.com",
-        nationality: "USA",
-        message: "We are a family of 4 looking for a 10-day tour covering cultural triangle and beaches. Interested in 4-star hotels.",
-        submittedAt: "2024-01-26T08:30:00",
-        history: []
-    },
-    {
-        id: "INQ-2024-002",
-        status: "contacted",
-        arrivalDate: "2024-02-20",
-        totalPax: 2,
-        title: "Ms",
-        fullName: "Emma Wilson",
-        contactNo: "+44 7700 900555",
-        email: "emma.w@email.co.uk",
-        nationality: "UK",
-        message: "Honeymoon package inquiry. We love nature and hiking.",
-        submittedAt: "2024-01-25T14:20:00",
-        history: [
-            {
-                type: 'reply',
-                content: "Sent initial honeymoon package proposal PDF.",
-                date: "2024-01-25T16:00:00",
-                author: "Admin"
-            }
-        ]
-    },
-    {
-        id: "INQ-2024-003",
-        status: "confirmed",
-        arrivalDate: "2024-04-10",
-        totalPax: 6,
-        title: "Mr",
-        fullName: "Takashi Yamamoto",
-        contactNo: "+81 90 1234 5678",
-        email: "takashi.y@email.jp",
-        nationality: "Japan",
-        message: "Group tour for photography enthusiasts. Need guide fluent in Japanese.",
-        submittedAt: "2024-01-24T09:15:00",
-        history: [
-            {
-                type: 'status_change',
-                content: "Changed status from Contacted to Confirmed",
-                date: "2024-01-26T10:00:00",
-                author: "Admin"
-            }
-        ]
-    }
-];
+// Types matching the API response
+type InquiryStatus = BookingStatus;
+type Inquiry = BookingItem;
 
 export default function BookingInquiries() {
-    const [inquiries, setInquiries] = useState<Inquiry[]>(initialInquiries);
+    const [inquiries, setInquiries] = useState<Inquiry[]>([]);
     const [selectedInquiry, setSelectedInquiry] = useState<Inquiry | null>(null);
     const [filter, setFilter] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [replyText, setReplyText] = useState("");
     const [noteText, setNoteText] = useState("");
     const [isSheetOpen, setIsSheetOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState<'reply' | 'note'>('reply');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [meta, setMeta] = useState<BookingMeta | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [isSavingNote, setIsSavingNote] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [inquiryToDelete, setInquiryToDelete] = useState<number | null>(null);
+
+    const [isFetching, setIsFetching] = useState(false);
+
+    const loadInquiries = async (page: number, showLoading: boolean = true) => {
+        try {
+            if (showLoading) {
+                setIsLoading(true);
+            } else {
+                setIsFetching(true);
+            }
+            const response = await bookingService.getAll(page);
+            setInquiries(response.data.items);
+            setMeta(response.data.meta);
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to load booking inquiries");
+        } finally {
+            setIsLoading(false);
+            setIsFetching(false);
+        }
+    };
+
+    useEffect(() => {
+        loadInquiries(currentPage, true);
+    }, []);
+
+    useEffect(() => {
+        if (currentPage > 1 || inquiries.length > 0) {
+            loadInquiries(currentPage, false);
+        }
+    }, [currentPage]);
 
     // Filter Logic
     const filteredInquiries = inquiries.filter(inq => {
         const matchesFilter = filter === "all" || inq.status === filter;
         const searchLower = searchQuery.toLowerCase();
         const matchesSearch = 
-            inq.fullName.toLowerCase().includes(searchLower) ||
+            inq.name.toLowerCase().includes(searchLower) ||
             inq.email.toLowerCase().includes(searchLower) ||
-            inq.contactNo.includes(searchQuery) ||
-            inq.nationality.toLowerCase().includes(searchLower);
+            inq.phoneNumber.includes(searchQuery) ||
+            inq.country.toLowerCase().includes(searchLower);
         return matchesFilter && matchesSearch;
     });
 
     const handleViewInquiry = (inq: Inquiry) => {
         setSelectedInquiry(inq);
         setIsSheetOpen(true);
-        setReplyText("");
-        setNoteText("");
-        setActiveTab('reply');
+        setNoteText(inq.adminNote || "");
     };
 
-    const handleDelete = (id: string) => {
-        if (confirm("Are you sure you want to delete this inquiry? This cannot be undone.")) {
-            setInquiries(prev => prev.filter(i => i.id !== id));
+    const handleDeleteClick = (id: number) => {
+        setInquiryToDelete(id);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!inquiryToDelete) return;
+
+        try {
+            setIsDeleting(true);
+            await bookingService.delete(inquiryToDelete);
             toast.success("Inquiry deleted successfully");
-            if (selectedInquiry?.id === id) setIsSheetOpen(false);
+            if (selectedInquiry?.id === inquiryToDelete) setIsSheetOpen(false);
+            await loadInquiries(currentPage);
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to delete inquiry");
+        } finally {
+            setIsDeleting(false);
+            setDeleteDialogOpen(false);
+            setInquiryToDelete(null);
         }
     };
 
-    const handleStatusChange = (newStatus: InquiryStatus) => {
+    const handleStatusChange = async (newStatus: InquiryStatus) => {
         if (!selectedInquiry) return;
-        
-        const historyItem = {
-            type: 'status_change' as const,
-            content: `Changed status from ${selectedInquiry.status} to ${newStatus}`,
-            date: new Date().toISOString(),
-            author: "Admin"
-        };
 
-        updateInquiry(selectedInquiry.id, { 
-            status: newStatus,
-            history: [...(selectedInquiry.history || []), historyItem]
-        });
-        
-        toast.success(`Status updated to ${newStatus}`);
+        try {
+            setIsUpdatingStatus(true);
+            await bookingService.updateStatus(selectedInquiry.id, { 
+                status: newStatus,
+            });
+
+            updateInquiry(selectedInquiry.id, { 
+                status: newStatus,
+                updatedAt: new Date().toISOString()
+            });
+            
+            toast.success(`Status updated to ${newStatus}`);
+            await loadInquiries(currentPage);
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to update status");
+        } finally {
+            setIsUpdatingStatus(false);
+        }
     };
 
-    const handleSendReply = () => {
-        if (!selectedInquiry || !replyText.trim()) return;
+    const handleSaveNote = async () => {
+        if (!selectedInquiry) return;
 
-        const historyItem = {
-            type: 'reply' as const,
-            content: replyText,
-            date: new Date().toISOString(),
-            author: "Admin"
-        };
+        try {
+            setIsSavingNote(true);
+            await bookingService.updateAdminNote(selectedInquiry.id, {
+                adminNote: noteText,
+            });
 
-        updateInquiry(selectedInquiry.id, {
-            status: 'contacted',
-            history: [...(selectedInquiry.history || []), historyItem]
-        });
+            updateInquiry(selectedInquiry.id, {
+                adminNote: noteText,
+                updatedAt: new Date().toISOString()
+            });
 
-        setReplyText("");
-        toast.success("Reply sent & status updated to Contacted");
+            toast.success("Admin note saved");
+            await loadInquiries(currentPage);
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to save admin note");
+        } finally {
+            setIsSavingNote(false);
+        }
     };
 
-    const handleSaveNote = () => {
-        if (!selectedInquiry || !noteText.trim()) return;
-
-        const historyItem = {
-            type: 'note' as const,
-            content: noteText,
-            date: new Date().toISOString(),
-            author: "Admin (Internal)"
-        };
-
-        updateInquiry(selectedInquiry.id, {
-            history: [...(selectedInquiry.history || []), historyItem]
-        });
-
-        setNoteText("");
-        toast.success("Internal note saved");
+    const handleWhatsAppContact = () => {
+        if (!selectedInquiry) return;
+        const message = encodeURIComponent(`Hello ${selectedInquiry.name}, regarding your booking inquiry...`);
+        const whatsappUrl = `https://wa.me/${selectedInquiry.whatsapp.replace(/[^0-9]/g, '')}?text=${message}`;
+        window.open(whatsappUrl, '_blank');
     };
 
-    const updateInquiry = (id: string, updates: Partial<Inquiry>) => {
+    const updateInquiry = (id: number, updates: Partial<Inquiry>) => {
         setInquiries(prev => prev.map(inq => 
             inq.id === id ? { ...inq, ...updates } : inq
         ));
@@ -236,10 +218,10 @@ export default function BookingInquiries() {
 
     const getStatusBadge = (status: string) => {
         switch (status) {
-            case 'new': return <Badge className="bg-blue-500 hover:bg-blue-600">New</Badge>;
-            case 'contacted': return <Badge className="bg-orange-500 hover:bg-orange-600">Contacted</Badge>;
-            case 'confirmed': return <Badge className="bg-green-500 hover:bg-green-600">Confirmed</Badge>;
-            case 'closed': return <Badge variant="secondary">Closed</Badge>;
+            case 'NEW': return <Badge className="bg-blue-500 hover:bg-blue-600">New</Badge>;
+            case 'CONTACTED': return <Badge className="bg-orange-500 hover:bg-orange-600">Contacted</Badge>;
+            case 'CONFIRMED': return <Badge className="bg-green-500 hover:bg-green-600">Confirmed</Badge>;
+            case 'CLOSED': return <Badge variant="secondary">Closed</Badge>;
             default: return <Badge variant="outline">{status}</Badge>;
         }
     };
@@ -269,21 +251,22 @@ export default function BookingInquiries() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Inquiries</SelectItem>
-                            <SelectItem value="new">New</SelectItem>
-                            <SelectItem value="contacted">Contacted</SelectItem>
-                            <SelectItem value="confirmed">Confirmed</SelectItem>
-                            <SelectItem value="closed">Closed</SelectItem>
+                            <SelectItem value="NEW">New</SelectItem>
+                            <SelectItem value="CONTACTED">Contacted</SelectItem>
+                            <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                            <SelectItem value="CLOSED">Closed</SelectItem>
                         </SelectContent>
                     </Select>
                     <Button 
                         variant="outline" 
                         size="icon"
-                        onClick={() => {
-                            setInquiries(initialInquiries);
+                        onClick={async () => {
+                            await loadInquiries(currentPage, false);
                             toast.success("Refreshed");
                         }}
+                        disabled={isLoading || isFetching}
                     >
-                        <RefreshCcw className="h-4 w-4" />
+                        <RefreshCcw className={cn("h-4 w-4", (isLoading || isFetching) && "animate-spin")} />
                     </Button>
                 </div>
             </AdminPageHeader>
@@ -306,7 +289,7 @@ export default function BookingInquiries() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">New / Pending</p>
                             <p className="text-2xl font-bold text-blue-600">
-                                {inquiries.filter(i => i.status === 'new').length}
+                                {inquiries.filter(i => i.status === 'NEW').length}
                             </p>
                         </div>
                         <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400">
@@ -319,7 +302,7 @@ export default function BookingInquiries() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Confirmed</p>
                             <p className="text-2xl font-bold text-green-600">
-                                {inquiries.filter(i => i.status === 'confirmed').length}
+                                {inquiries.filter(i => i.status === 'CONFIRMED').length}
                             </p>
                         </div>
                         <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-full text-green-600 dark:text-green-400">
@@ -332,7 +315,7 @@ export default function BookingInquiries() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Conversion</p>
                             <p className="text-2xl font-bold">
-                                {Math.round((inquiries.filter(i => i.status === 'confirmed').length / inquiries.length) * 100) || 0}%
+                                {Math.round((inquiries.filter(i => i.status === 'CONFIRMED').length / inquiries.length) * 100) || 0}%
                             </p>
                         </div>
                         <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-full text-purple-600 dark:text-purple-400">
@@ -342,7 +325,16 @@ export default function BookingInquiries() {
                 </Card>
             </div>
 
-            <Card className="border-none shadow-sm bg-card">
+            <Card className="border-none shadow-sm bg-card relative">
+                {/* Inline loader for subsequent data fetching */}
+                {isFetching && (
+                    <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-3">
+                            <Loader size="lg" />
+                            <p className="text-sm text-muted-foreground">Updating...</p>
+                        </div>
+                    </div>
+                )}
                 <div className="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -350,14 +342,22 @@ export default function BookingInquiries() {
                                 <TableHead className="w-[100px]">Status</TableHead>
                                 <TableHead>Arrival</TableHead>
                                 <TableHead>Guest Info</TableHead>
-                                <TableHead className="hidden md:table-cell">Pax</TableHead>
-                                <TableHead className="hidden lg:table-cell">Nationality</TableHead>
+                                <TableHead className="hidden md:table-cell">Passengers</TableHead>
+                                <TableHead className="hidden lg:table-cell">Country</TableHead>
                                 <TableHead className="hidden xl:table-cell">Submitted</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredInquiries.length === 0 ? (
+                            {isLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={7} className="h-48">
+                                        <div className="flex justify-center">
+                                            <Loader size="lg" />
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ) : filteredInquiries.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={7} className="h-24 text-center">
                                         No inquiries found matching your criteria.
@@ -369,7 +369,7 @@ export default function BookingInquiries() {
                                         key={inq.id}
                                         className={cn(
                                             "cursor-pointer transition-colors group",
-                                            inq.status === 'new' ? "bg-blue-50/30 dark:bg-blue-900/10" : ""
+                                            inq.status === 'NEW' ? "bg-blue-50/30 dark:bg-blue-900/10" : ""
                                         )}
                                         onClick={() => handleViewInquiry(inq)}
                                     >
@@ -379,23 +379,23 @@ export default function BookingInquiries() {
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex flex-col">
-                                                <span className="font-medium">{inq.title} {inq.fullName}</span>
+                                                <span className="font-medium">{inq.name}</span>
                                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                     <Mail className="w-3 h-3" /> {inq.email}
                                                 </span>
                                             </div>
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell">
-                                            <Badge variant="outline" className="font-mono">{inq.totalPax}</Badge>
+                                            <Badge variant="outline" className="font-mono">{inq.passengers}</Badge>
                                         </TableCell>
                                         <TableCell className="hidden lg:table-cell">
                                             <div className="flex items-center gap-2 text-sm">
                                                 <Globe className="w-3 h-3 text-muted-foreground" />
-                                                {inq.nationality}
+                                                {inq.country}
                                             </div>
                                         </TableCell>
                                         <TableCell className="hidden xl:table-cell text-muted-foreground text-sm">
-                                            {new Date(inq.submittedAt).toLocaleDateString()}
+                                            {new Date(inq.createdAt).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="ghost" size="icon" className="hover:text-primary">
@@ -408,203 +408,196 @@ export default function BookingInquiries() {
                         </TableBody>
                     </Table>
                 </div>
+                {meta && inquiries.length > 0 && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/10">
+                        <div className="text-sm text-muted-foreground">
+                            Showing {Math.min((currentPage - 1) * meta.limit + 1, meta.total)} to{" "}
+                            {Math.min(currentPage * meta.limit, meta.total)} of {meta.total} records
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm font-medium">
+                                Page {currentPage} of {meta.totalPages || 1}
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => setCurrentPage(1)}
+                                    disabled={!meta.hasPreviousPage || isLoading}
+                                >
+                                    <ChevronsLeft className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    disabled={!meta.hasPreviousPage || isLoading}
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => setCurrentPage((p) => p + 1)}
+                                    disabled={!meta.hasNextPage || isLoading}
+                                >
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => setCurrentPage(meta.totalPages)}
+                                    disabled={!meta.hasNextPage || isLoading}
+                                >
+                                    <ChevronsRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </Card>
 
             {/* Detail Drawer */}
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                <SheetContent className="sm:max-w-2xl overflow-y-auto w-full p-0 gap-0">
+                <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
                     {selectedInquiry && (
-                        <div className="h-full flex flex-col">
-                            {/* Drawer Header */}
-                            <div className="p-6 border-b bg-muted/10">
-                                <SheetHeader className="space-y-4">
-                                    <div className="flex items-start justify-between">
-                                        <div className="space-y-1">
-                                            <SheetTitle className="text-xl font-bold flex items-center gap-2">
-                                                {selectedInquiry.title} {selectedInquiry.fullName}
-                                                {getStatusBadge(selectedInquiry.status)}
-                                            </SheetTitle>
-                                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                                                <span className="flex items-center gap-1"><Users className="w-4 h-4" /> {selectedInquiry.totalPax} Pax</span>
-                                                <span>•</span>
-                                                <span className="flex items-center gap-1"><CalendarRange className="w-4 h-4" /> Arrival: {selectedInquiry.arrivalDate}</span>
-                                            </div>
-                                        </div>
-                                        <Select 
-                                            value={selectedInquiry.status} 
-                                            onValueChange={(val: InquiryStatus) => handleStatusChange(val)}
-                                        >
-                                            <SelectTrigger className="w-[140px]">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="new">New</SelectItem>
-                                                <SelectItem value="contacted">Contacted</SelectItem>
-                                                <SelectItem value="confirmed">Confirmed</SelectItem>
-                                                <SelectItem value="closed">Closed</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-2 gap-4 text-sm bg-background p-4 rounded-lg border">
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Mail className="w-4 h-4" />
-                                                <a href={`mailto:${selectedInquiry.email}`} className="text-foreground hover:underline">{selectedInquiry.email}</a>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Phone className="w-4 h-4" />
-                                                <a href={`tel:${selectedInquiry.contactNo}`} className="text-foreground hover:underline">{selectedInquiry.contactNo}</a>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Globe className="w-4 h-4" />
-                                                <span className="text-foreground">{selectedInquiry.nationality}</span>
-                                            </div>
-                                            <div className="text-xs text-muted-foreground mt-1">
-                                                ID: {selectedInquiry.id}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <h4 className="text-sm font-semibold mb-2">Inquiry Message</h4>
-                                        <div className="bg-muted/30 p-4 rounded-lg text-sm leading-relaxed border border-border/50">
-                                            {selectedInquiry.message}
-                                        </div>
-                                    </div>
-                                </SheetHeader>
-                            </div>
-
-                            {/* Action Tabs */}
-                            <div className="flex-1 overflow-y-auto">
-                                <div className="flex border-b sticky top-0 bg-background z-10">
-                                    <button 
-                                        className={cn("flex-1 py-3 text-sm font-medium border-b-2 transition-colors", activeTab === 'reply' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:bg-muted/50")}
-                                        onClick={() => setActiveTab('reply')}
-                                    >
-                                        Reply to Customer
-                                    </button>
-                                    <button 
-                                        className={cn("flex-1 py-3 text-sm font-medium border-b-2 transition-colors", activeTab === 'note' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:bg-muted/50")}
-                                        onClick={() => setActiveTab('note')}
-                                    >
-                                        Internal Notes
-                                    </button>
+                        <div className="space-y-6 pb-8">
+                            {/* Hidden title and description for accessibility */}
+                            <SheetTitle className="sr-only">Booking Inquiry from {selectedInquiry.name}</SheetTitle>
+                            <SheetDescription className="sr-only">
+                                Booking inquiry details and management options
+                            </SheetDescription>
+                            {/* Header with Name and Status */}
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <h2 className="text-2xl font-bold">{selectedInquiry.name}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {selectedInquiry.passengers} Passengers • Arrival: {new Date(selectedInquiry.arrivalDate).toLocaleDateString()}
+                                    </p>
                                 </div>
-
-                                <div className="p-6 space-y-6">
-                                    {/* CRM Input Area */}
-                                    <div className="space-y-4">
-                                        {activeTab === 'reply' ? (
-                                            <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
-                                                <div className="space-y-2">
-                                                    <label className="text-xs font-medium text-muted-foreground">Subject</label>
-                                                    <Input value="Booking Enquiry – Ray Lanka Travels" disabled className="bg-muted/50" />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <label className="text-xs font-medium text-muted-foreground">Message</label>
-                                                    <Textarea 
-                                                        placeholder="Type your reply..." 
-                                                        className="min-h-[150px]"
-                                                        value={replyText}
-                                                        onChange={(e) => setReplyText(e.target.value)}
-                                                    />
-                                                </div>
-                                                <div className="flex justify-end">
-                                                    <Button onClick={handleSendReply} className="gap-2">
-                                                        <Send className="w-4 h-4" /> Send Reply
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-                                                <div className="space-y-2">
-                                                    <label className="text-xs font-medium text-muted-foreground">Internal Note</label>
-                                                    <Textarea 
-                                                        placeholder="Add an internal note about this inquiry..." 
-                                                        className="min-h-[150px] bg-yellow-50/50 dark:bg-yellow-900/10 border-yellow-200 dark:border-yellow-900/30"
-                                                        value={noteText}
-                                                        onChange={(e) => setNoteText(e.target.value)}
-                                                    />
-                                                </div>
-                                                <div className="flex justify-end">
-                                                    <Button onClick={handleSaveNote} variant="secondary" className="gap-2">
-                                                        <StickyNote className="w-4 h-4" /> Save Note
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <Separator />
-
-                                    {/* Timeline/History */}
-                                    <div>
-                                        <h4 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                                            <History className="w-4 h-4" /> Activity History
-                                        </h4>
-                                        <div className="space-y-6 pl-2">
-                                            {selectedInquiry.history?.length === 0 ? (
-                                                <p className="text-sm text-muted-foreground italic">No history yet.</p>
-                                            ) : (
-                                                selectedInquiry.history?.slice().reverse().map((item, i) => (
-                                                    <div key={i} className="relative pl-6 border-l-2 border-border pb-1 last:pb-0">
-                                                        <div className={cn(
-                                                            "absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-background",
-                                                            item.type === 'reply' ? 'bg-blue-500' : 
-                                                            item.type === 'note' ? 'bg-yellow-500' : 'bg-gray-400'
-                                                        )} />
-                                                        <div className="flex flex-col gap-1">
-                                                            <div className="flex items-center justify-between text-xs">
-                                                                <span className="font-semibold text-foreground">
-                                                                    {item.type === 'reply' ? 'Reply Sent' : 
-                                                                     item.type === 'note' ? 'Internal Note' : 'System Update'}
-                                                                </span>
-                                                                <span className="text-muted-foreground">
-                                                                    {new Date(item.date).toLocaleString()}
-                                                                </span>
-                                                            </div>
-                                                            <p className="text-sm text-muted-foreground bg-muted/30 p-3 rounded-md">
-                                                                {item.content}
-                                                            </p>
-                                                            <span className="text-xs text-muted-foreground">by {item.author}</span>
-                                                        </div>
-                                                    </div>
-                                                ))
-                                            )}
-                                            {/* Original Submission */}
-                                            <div className="relative pl-6 border-l-2 border-border">
-                                                <div className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-green-500 ring-4 ring-background" />
-                                                <div className="flex flex-col gap-1">
-                                                    <div className="flex items-center justify-between text-xs">
-                                                        <span className="font-semibold text-foreground">Inquiry Received</span>
-                                                        <span className="text-muted-foreground">
-                                                            {new Date(selectedInquiry.submittedAt).toLocaleString()}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            {/* Footer Actions */}
-                            <div className="p-4 border-t bg-muted/10 flex justify-between items-center">
-                                <Button 
-                                    variant="ghost" 
-                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive gap-2"
-                                    onClick={() => handleDelete(selectedInquiry.id)}
+                                <Select 
+                                    value={selectedInquiry.status} 
+                                    onValueChange={(val: InquiryStatus) => handleStatusChange(val)}
+                                    disabled={isUpdatingStatus}
                                 >
-                                    <Trash2 className="w-4 h-4" /> Delete Inquiry
-                                </Button>
+                                    <SelectTrigger className="w-[140px]">
+                                        {isUpdatingStatus ? (
+                                            <Loader size="sm" />
+                                        ) : (
+                                            <SelectValue />
+                                        )}
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="NEW">New</SelectItem>
+                                        <SelectItem value="CONTACTED">Contacted</SelectItem>
+                                        <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                                        <SelectItem value="CLOSED">Closed</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
+
+                            {/* Info Grid */}
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`mailto:${selectedInquiry.email}`} className="hover:underline">
+                                        {selectedInquiry.email}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Phone className="h-4 w-4 text-muted-foreground" />
+                                    <a href={`tel:${selectedInquiry.phoneNumber}`} className="hover:underline">
+                                        {selectedInquiry.phoneNumber}
+                                    </a>
+                                </div>
+                                <div className="flex items-center gap-2 col-span-2">
+                                    <Globe className="h-4 w-4 text-muted-foreground" />
+                                    <span>{selectedInquiry.country}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <span className="text-xs">ID: {selectedInquiry.id}</span>
+                                </div>
+                            </div>
+
+                            <Separator />
+
+                            {/* Client Message */}
+                            <div className="space-y-2">
+                                <h3 className="text-sm font-semibold">Client Message</h3>
+                                <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
+                                    {selectedInquiry.clientMessage}
+                                </div>
+                            </div>
+
+                            {/* Contact via WhatsApp Button */}
+                            <Button
+                                className="w-full bg-green-600 hover:bg-green-700 text-white gap-2"
+                                size="lg"
+                                onClick={handleWhatsAppContact}
+                            >
+                                <MessageSquare className="h-5 w-5" />
+                                Contact via WhatsApp
+                            </Button>
+
+                            <Separator />
+
+                            {/* Admin Note Section */}
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <StickyNote className="h-4 w-4 text-muted-foreground" />
+                                    <h3 className="text-sm font-semibold">Admin Note</h3>
+                                </div>
+                                <Textarea 
+                                    placeholder="Add internal notes..." 
+                                    className="min-h-[150px] resize-none border-yellow-200 focus:border-yellow-300 bg-yellow-50/50"
+                                    value={noteText}
+                                    onChange={(e) => setNoteText(e.target.value)}
+                                />
+                                <div className="flex justify-end">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleSaveNote}
+                                        disabled={isSavingNote}
+                                        className="gap-2"
+                                    >
+                                        <ButtonLoader loading={isSavingNote}>
+                                            <StickyNote className="h-4 w-4" /> Save Note
+                                        </ButtonLoader>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <Separator className="my-8" />
+
+                            {/* Delete Button */}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteClick(selectedInquiry.id)}
+                                disabled={isDeleting}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+                            >
+                                <ButtonLoader loading={isDeleting}>
+                                    <Trash2 className="h-4 w-4" /> Delete Inquiry
+                                </ButtonLoader>
+                            </Button>
                         </div>
                     )}
                 </SheetContent>
             </Sheet>
+
+            <DeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                onConfirm={handleDeleteConfirm}
+                title="Delete Booking Inquiry"
+                description="Are you sure you want to delete this inquiry? This action cannot be undone."
+            />
         </div>
     );
 }

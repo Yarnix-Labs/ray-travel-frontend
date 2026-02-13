@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
-import { AdminAuthProvider } from "./admin/context/AdminAuth";
+import { AdminProviders } from "./admin/context/AdminProviders";
 import ScrollToTop from "./components/ScrollToTop";
 import PageLoader from "./components/PageLoader";
 
@@ -27,6 +27,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Admin layout & pages — lazy-loaded
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const AdminLogin = lazy(() => import("./admin/pages/Login"));
+const ResetPassword = lazy(() => import("./admin/pages/ResetPassword"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
 const TourList = lazy(() => import("./admin/pages/tours/TourList"));
 const TourForm = lazy(() => import("./admin/pages/tours/TourForm"));
@@ -44,7 +45,7 @@ const Settings = lazy(() => import("./admin/pages/Settings"));
 const Notifications = lazy(() => import("./admin/pages/Notifications"));
 const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/ContactMessages"));
 const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
-const SupportDesk = lazy(() => import("./admin/pages/SupportDesk"));
+// const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,7 +80,7 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
-          <AdminAuthProvider>
+          <AdminProviders>
             <Suspense fallback={<PageLoader />}>
               <Routes>
 
@@ -87,6 +88,7 @@ const App = () => {
                 {isAdminSubdomain && (
                   <>
                     <Route path="/login" element={<AdminLogin />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/admin/*" element={<AdminRedirect />} />
 
                     <Route path="/" element={<AdminLayout />}>
@@ -111,7 +113,7 @@ const App = () => {
                       <Route path="reviews/:id" element={<CustomerReviewForm />} />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-                      <Route path="support" element={<SupportDesk />} />
+<!--                       <Route path="support" element={<SupportDesk />} /> -->
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />
@@ -138,6 +140,7 @@ const App = () => {
 
                     {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
                     <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/admin" element={<AdminLayout />}>
                       <Route index element={<Dashboard />} />
 
@@ -160,7 +163,7 @@ const App = () => {
                       <Route path="reviews/:id" element={<CustomerReviewForm />} />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-                      <Route path="support" element={<SupportDesk />} />
+<!--                       <Route path="support" element={<SupportDesk />} /> -->
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />
@@ -172,7 +175,7 @@ const App = () => {
 
               </Routes>
             </Suspense>
-          </AdminAuthProvider>
+          </AdminProviders>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

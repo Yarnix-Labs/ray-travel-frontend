@@ -25,7 +25,11 @@ import {
     CalendarRange,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { useUser } from "@/admin/context/UserContext";
+import { Loader } from "@/admin/components/ui/Loader";
+import { toast } from "sonner";
 import rayLogo from "@/assets/images/ray_logo.png";
 
 const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
@@ -46,6 +50,21 @@ const menuItems = [
 export function AdminSidebar() {
     const location = useLocation();
     const { logout } = useAdminAuth();
+    const { userName } = useUser();
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    const handleLogout = async () => {
+        if (isLoggingOut) {
+            return;
+        }
+        setIsLoggingOut(true);
+        try {
+            toast.success(`Goodbye ${userName}! Come back soon.`);
+            await logout();
+        } finally {
+            setIsLoggingOut(false);
+        }
+    };
 
     return (
         <Sidebar collapsible="icon" className="border-r-0">
@@ -109,12 +128,17 @@ export function AdminSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
-                            onClick={logout}
+                            onClick={handleLogout}
+                            disabled={isLoggingOut}
                             tooltip="Logout"
                             className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 transition-all duration-200 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium"
                         >
-                            <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-105" />
-                            <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                            {isLoggingOut ? (
+                                <Loader size="sm" />
+                            ) : (
+                                <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+                            )}
+                            <span className="group-data-[collapsible=icon]:hidden">{isLoggingOut ? "Logging out..." : "Logout"}</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

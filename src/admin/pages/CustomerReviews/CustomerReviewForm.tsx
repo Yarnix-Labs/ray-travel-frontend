@@ -1,255 +1,127 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { 
-  Trash2, Save, Eye, Upload, ArrowLeft, Loader2, Star, User, Image as ImageIcon
+  Trash2, Save, Eye, Upload, ArrowLeft, Star, User, Mail, FileText
 } from 'lucide-react';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, Controller } from 'react-hook-form';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-
-// Reusable Image Upload Component
-const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
-  const [preview, setPreview] = useState(value || '');
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setPreview(value || '');
-  }, [value]);
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
-      processFile(file);
-    }
-  };
-
-  const processFile = (file: File) => {
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      setPreview(result);
-      onChange?.(result);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
-  };
-
-  return (
-    <div className={`space-y-2 ${className}`}>
-      {label && <Label className="text-sm font-semibold text-foreground">{label}</Label>}
-      <div
-        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
-        }`}
-      >
-        {preview ? (
-          <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
-            />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
-              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                  className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
-                >
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
-                  className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <ImageIcon className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop image here' : 'Clcik to upload or drag & drop'}
-            </p>
-            <p className="text-xs text-muted-foreground">JPG, PNG (max. 5MB)</p>
-          </div>
-        )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileSelect}
-          className="hidden"
-        />
-      </div>
-    </div>
-  );
-};
+import { useReview, useReviewMutations } from '@/hooks/useAdminData';
 
 export default function CustomerReviewForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  
+
+  const { data: review, isLoading: loading } = useReview(id);
+  const { createMutation, updateMutation } = useReviewMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
+
   const form = useForm({
     defaultValues: {
-      customerName: '',
-      customerEmail: '',
-      tourName: '',
+      name: '',
+      email: '',
       rating: 5,
-      comment: '',
-      status: 'approved',
-      date: new Date().toISOString().split('T')[0],
-      avatar: ''
-    }
+      title: '',
+      comment: ''
+    },
+    mode: 'onBlur'
   });
 
-  // Load existing data for edit mode
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      
-      interface Review {
-        id: string;
-        customerName: string;
-        customerEmail: string;
-        tourName: string;
-        rating: number;
-        comment: string;
-        status: string;
-        createdAt: string;
-        avatar?: string;
-      }
-
-      // Mock data lookup (synchronized with CustomerReviews.tsx)
-      const mockReviews: Review[] = [
-        {
-            id: "1",
-            customerName: "John Smith",
-            customerEmail: "john@example.com",
-            tourName: "Kandy Cultural Experience",
-            rating: 5,
-            comment: "Absolutely amazing experience! The guide was knowledgeable and friendly. Highly recommend!",
-            status: "approved",
-            createdAt: "2024-01-20",
-        },
-        {
-            id: "2",
-            customerName: "Sarah Johnson",
-            customerEmail: "sarah@example.com",
-            tourName: "Sigiriya Day Trip",
-            rating: 4,
-            comment: "Great tour overall. The views from the top were breathtaking. Would've appreciated more time at the site.",
-            status: "approved",
-            createdAt: "2024-01-18",
-        },
-        {
-            id: "3",
-            customerName: "Michael Brown",
-            customerEmail: "michael@example.com",
-            tourName: "Beach Paradise Tour",
-            rating: 5,
-            comment: "Perfect beach getaway. Clean beaches, great food, and excellent service throughout.",
-            status: "pending",
-            createdAt: "2024-01-22",
-        },
-        {
-            id: "4",
-            customerName: "Emily Davis",
-            customerEmail: "emily@example.com",
-            tourName: "Wildlife Safari",
-            rating: 3,
-            comment: "Good experience but the timing could be better. Saw some elephants which was nice.",
-            status: "pending",
-            createdAt: "2024-01-21",
-        },
-      ];
-      
-      const foundReview = mockReviews.find(r => r.id === id);
-      
-      if (foundReview) {
-          form.reset({
-            customerName: foundReview.customerName,
-            customerEmail: foundReview.customerEmail,
-            tourName: foundReview.tourName,
-            rating: foundReview.rating,
-            comment: foundReview.comment,
-            status: foundReview.status,
-            date: foundReview.createdAt,
-            avatar: foundReview.avatar || ''
-          });
-      }
-      setLoading(false);
+    if (review) {
+      form.reset({
+        name: review.name || review.customerName || '',
+        email: review.email || review.customerEmail || '',
+        rating: review.rating ?? 5,
+        title: review.title || '',
+        comment: review.comment || ''
+      });
     }
-  }, [id, isEditMode]);
+  }, [review, form]);
 
   const sections = [
-    { id: 'basic', label: 'Review Details' },
+    { id: 'basic', label: 'Customer Details' },
     { id: 'content', label: 'Review Content' }
   ];
 
-  const onSubmit = async (data: any) => {
-    setSaving(true);
-    try {
-      console.log("Submitting:", data);
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Mock delay
-      toast.success(isEditMode ? 'Review updated successfully' : 'Review created successfully');
-      navigate('/admin/reviews');
-    } catch (error) {
-      toast.error('Failed to save review');
-    } finally {
-      setSaving(false);
+  const validateForm = (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+    const errors: string[] = [];
+    
+    if (!data.name?.trim()) {
+      errors.push('Customer name is required');
     }
+    
+    if (!data.email?.trim()) {
+      errors.push('Email address is required');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      errors.push('Please enter a valid email address');
+    }
+    
+    if (!data.rating || data.rating < 1 || data.rating > 5) {
+      errors.push('Rating must be between 1 and 5 stars');
+    }
+    
+    if (!data.title?.trim()) {
+      errors.push('Review title is required');
+    } else if (data.title.trim().length < 3) {
+      errors.push('Title must be at least 3 characters');
+    }
+    
+    if (!data.comment?.trim()) {
+      errors.push('Review comment is required');
+    } else if (data.comment.trim().length < 10) {
+      errors.push('Comment must be at least 10 characters');
+    }
+    
+    return errors;
+  };
+
+  const onSubmit = async (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+    const errors = validateForm(data);
+    
+    if (errors.length > 0) {
+      errors.forEach(error => toast.error(error));
+      return;
+    }
+    
+    const payload = {
+      name: data.name.trim(),
+      email: data.email.trim(),
+      rating: Number(data.rating),
+      title: data.title.trim(),
+      comment: data.comment.trim()
+    };
+
+    if (isEditMode && id) {
+      updateMutation.mutate(
+        { id, data: payload },
+        {
+          onSuccess: () => navigate('/admin/reviews'),
+          onError: () => toast.error('Failed to update review')
+        }
+      );
+      return;
+    }
+
+    createMutation.mutate(payload, {
+      onSuccess: () => navigate('/admin/reviews'),
+      onError: () => toast.error('Failed to create review')
+    });
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader />
           <span>Loading review...</span>
         </div>
       </div>
@@ -276,8 +148,9 @@ export default function CustomerReviewForm() {
                 <h1 className="text-2xl font-bold text-foreground">
                   {isEditMode ? 'Edit Review' : 'Create New Review'}
                 </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {isEditMode ? 'Manage customer feedback' : 'Manually add a customer testimonial'}
+                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                  {isEditMode ? 'Update customer testimonial' : 'Add a new customer review'}
                 </p>
               </div>
             </div>
@@ -287,58 +160,72 @@ export default function CustomerReviewForm() {
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Save className="w-4 h-4" /> Save Review</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Update' : 'Save'} Review
+                </ButtonLoader>
               </Button>
             </div>
           </div>
 
-          {/* Section 1: Basic Information */}
+          {/* Section 1: Customer Details */}
           <Card id="basic" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
                 <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</span>
-                Review Details
+                Customer Details
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                    <Label>Customer Name</Label>
-                    <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input {...form.register('customerName')} className="pl-10" placeholder="e.g. John Doe" />
-                    </div>
-                </div>
-                <div className="space-y-2">
-                    <Label>Tour / Activity</Label>
-                    <Input {...form.register('tourName')} placeholder="e.g. Sigiriya Rock Climbing" />
-                </div>
-                <div className="space-y-2">
-                    <Label>Date</Label>
-                    <Input type="date" {...form.register('date')} />
-                </div>
-                <div className="space-y-2">
-                    <Label>Status</Label>
-                    <Controller
-                        control={form.control}
-                        name="status"
-                        render={({ field }) => (
-                            <Select value={field.value} onValueChange={field.onChange}>
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="approved">Approved</SelectItem>
-                                    <SelectItem value="pending">Pending</SelectItem>
-                                    <SelectItem value="rejected">Rejected</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        )}
+                  <Label className="text-sm font-semibold text-foreground">
+                    Customer Name <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      {...form.register('name', { 
+                        required: 'Customer name is required',
+                        minLength: { value: 2, message: 'Name must be at least 2 characters' }
+                      })} 
+                      className={`h-11 pl-10 bg-background border focus:border-primary ${
+                        form.formState.errors.name ? 'border-destructive focus:border-destructive' : 'border-border'
+                      }`} 
+                      placeholder="e.g., John Doe" 
                     />
+                  </div>
+                  {form.formState.errors.name && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-foreground">
+                    Email Address <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      {...form.register('email', { 
+                        required: 'Email address is required',
+                        pattern: { 
+                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 
+                          message: 'Please enter a valid email address' 
+                        }
+                      })} 
+                      type="email"
+                      className={`h-11 pl-10 bg-background border focus:border-primary ${
+                        form.formState.errors.email ? 'border-destructive focus:border-destructive' : 'border-border'
+                      }`} 
+                      placeholder="e.g., john.doe@example.com" 
+                    />
+                  </div>
+                  {form.formState.errors.email && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.email.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -349,100 +236,152 @@ export default function CustomerReviewForm() {
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
                 <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
-                Rating & Content
+                Review Content
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-                <div className="space-y-4">
-                     {/* Review Customer Image */}
-                     <div className="max-w-xs">
-                         <Label className="mb-2 block">Customer Image / Avatar</Label>
-                         <Controller
-                            control={form.control}
-                            name="avatar"
-                            render={({ field }) => (
-                                <ImageUpload value={field.value} onChange={field.onChange} />
-                            )}
-                        />
-                     </div>
-
-                    {/* Rating Stars */}
-                    <div className="space-y-2">
-                        <Label>Rating</Label>
-                        <Controller 
-                            control={form.control}
-                            name="rating"
-                            render={({ field }) => (
-                                <div className="flex items-center gap-1">
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                        <button
-                                            key={star}
-                                            type="button"
-                                            onClick={() => field.onChange(star)}
-                                            className={`p-1 hover:scale-110 transition-transform focus:outline-none`}
-                                        >
-                                            <Star 
-                                                className={`w-8 h-8 ${star <= field.value ? 'fill-amber-400 text-amber-400' : 'fill-muted text-muted'}`} 
-                                            />
-                                        </button>
-                                    ))}
-                                    <span className="ml-3 text-sm font-medium text-muted-foreground">
-                                        ({field.value} out of 5 stars)
-                                    </span>
-                                </div>
-                            )}
-                        />
+              {/* Rating Stars */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">
+                  Rating <span className="text-destructive">*</span>
+                </Label>
+                <Controller 
+                  control={form.control}
+                  name="rating"
+                  render={({ field }) => (
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => field.onChange(star)}
+                          className="p-1 hover:scale-110 transition-transform focus:outline-none"
+                        >
+                          <Star 
+                            className={`w-8 h-8 ${
+                              star <= field.value 
+                                ? 'fill-amber-400 text-amber-400' 
+                                : 'fill-muted text-muted'
+                            }`} 
+                          />
+                        </button>
+                      ))}
+                      <span className="ml-3 text-sm font-medium text-muted-foreground">
+                        {field.value} out of 5 stars
+                      </span>
                     </div>
+                  )}
+                />
+              </div>
 
-                    <div className="space-y-2">
-                        <Label>Review Comment / Message</Label>
-                        <Textarea 
-                            {...form.register('comment')} 
-                            placeholder="Enter the customer's review here..." 
-                            className="min-h-[150px] text-base"
-                        />
-                    </div>
+              {/* Review Title */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">
+                  Review Title <span className="text-destructive">*</span>
+                </Label>
+                <div className="relative">
+                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    {...form.register('title', { 
+                      required: 'Review title is required',
+                      minLength: { value: 3, message: 'Title must be at least 3 characters' },
+                      maxLength: { value: 100, message: 'Title must be less than 100 characters' }
+                    })} 
+                    className={`h-11 pl-10 bg-background border focus:border-primary ${
+                      form.formState.errors.title ? 'border-destructive focus:border-destructive' : 'border-border'
+                    }`} 
+                    placeholder="e.g., Unforgettable Journey!" 
+                  />
                 </div>
+                {form.formState.errors.title ? (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <span className="inline-block">•</span> {form.formState.errors.title.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">A catchy headline that summarizes the review</p>
+                )}
+              </div>
+
+              {/* Review Comment */}
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">
+                  Review Comment <span className="text-destructive">*</span>
+                </Label>
+                <Textarea 
+                  {...form.register('comment', { 
+                    required: 'Review comment is required',
+                    minLength: { value: 10, message: 'Comment must be at least 10 characters' },
+                    maxLength: { value: 1000, message: 'Comment must be less than 1000 characters' }
+                  })} 
+                  placeholder="Enter the customer's detailed review here..." 
+                  className={`min-h-[180px] text-base bg-background border focus:border-primary resize-y ${
+                    form.formState.errors.comment ? 'border-destructive focus:border-destructive' : 'border-border'
+                  }`}
+                />
+                {form.formState.errors.comment ? (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <span className="inline-block">•</span> {form.formState.errors.comment.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">The detailed feedback from the customer</p>
+                )}
+              </div>
             </CardContent>
           </Card>
-
         </div>
 
         {/* Sidebar Navigation */}
         <div className="hidden lg:block w-64 sticky top-24 h-fit">
-            <Card className="border border-border bg-card shadow-sm">
-              <CardHeader className="border-b border-border bg-muted/30 py-3">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quick Navigation</CardTitle>
-              </CardHeader>
-              <CardContent className="p-3 space-y-1">
-                {sections.map((section, index) => (
-                  <a
-                    key={section.id}
-                    href={`#${section.id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
-                      setActiveSection(section.id);
-                    }}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                      activeSection === section.id
-                        ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                    }`}
-                  >
-                    <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                      activeSection === section.id 
-                        ? 'bg-primary-foreground/20 text-primary-foreground' 
-                        : 'bg-muted text-muted-foreground'
-                    }`}>{index + 1}</span>
-                    <span className="flex-1">{section.label}</span>
-                    {activeSection === section.id && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
-                    )}
-                  </a>
-                ))}
-              </CardContent>
-            </Card>
+          <Card className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-3">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Quick Navigation
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 space-y-1">
+              {sections.map((section, index) => (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
+                    setActiveSection(section.id);
+                  }}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
+                    activeSection === section.id
+                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                  }`}
+                >
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
+                    activeSection === section.id 
+                      ? 'bg-primary-foreground/20 text-primary-foreground' 
+                      : 'bg-muted text-muted-foreground'
+                  }`}>{index + 1}</span>
+                  <span className="flex-1">{section.label}</span>
+                  {activeSection === section.id && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
+                  )}
+                </a>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Helper Card */}
+          <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-start gap-3">
+                <span className="text-lg">⭐</span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-1">Review Tips</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Authentic customer reviews help build trust and showcase your excellent service.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

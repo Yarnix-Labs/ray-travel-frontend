@@ -6,7 +6,10 @@ import { adminAuthService } from "@/admin/services/authService";
 interface AdminAuthContextType {
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<boolean>;
-    logout: () => void;
+    logout: () => Promise<void>;
+    forgotPassword: (email: string) => Promise<void>;
+    resetPassword: (token: string, newPassword: string, confirmPassword: string) => Promise<void>;
+    changePassword: (currentPassword: string, newPassword: string, confirmPassword: string) => Promise<void>;
     isLoading: boolean;
 }
 
@@ -48,7 +51,12 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            await adminAuthService.logout();
+        } catch {
+            // Ignore logout API failures and still clear client state
+        }
         localStorage.removeItem("ray_admin_auth");
         localStorage.removeItem("ray_auth_token");
         localStorage.removeItem("ray_refresh_token");
@@ -57,8 +65,51 @@ export const AdminAuthProvider = ({ children }: { children: ReactNode }) => {
         navigate("/admin/login");
     };
 
+    const forgotPassword = async (email: string) => {
+        try {
+            await adminAuthService.forgotPassword({ email });
+            toast.success("Password reset link sent to your email.");
+        } catch (error) {
+            console.error("Forgot password failed:", error);
+            toast.error("Failed to send reset link. Please try again.");
+            throw error;
+        }
+    };
+
+    const resetPassword = async (token: string, newPassword: string, confirmPassword: string) => {
+        try {
+            await adminAuthService.resetPassword({ token, newPassword, confirmPassword });
+            toast.success("Password has been reset successfully.");
+        } catch (error) {
+            console.error("Reset password failed:", error);
+            toast.error("Failed to reset password. Please try again.");
+            throw error;
+        }
+    };
+
+    const changePassword = async (currentPassword: string, newPassword: string, confirmPassword: string) => {
+        try {
+            await adminAuthService.changePassword({ currentPassword, newPassword, confirmPassword });
+            toast.success("Password changed successfully.");
+        } catch (error) {
+            console.error("Change password failed:", error);
+            toast.error("Failed to change password. Please try again.");
+            throw error;
+        }
+    };
+
     return (
-        <AdminAuthContext.Provider value={{ isAuthenticated, login, logout, isLoading }}>
+        <AdminAuthContext.Provider
+            value={{
+                isAuthenticated,
+                login,
+                logout,
+                forgotPassword,
+                resetPassword,
+                changePassword,
+                isLoading,
+            }}
+        >
             {children}
         </AdminAuthContext.Provider>
     );

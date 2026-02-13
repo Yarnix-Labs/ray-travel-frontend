@@ -45,7 +45,7 @@ Admin uses `src/admin/services/` (e.g. `tourService`, `blogService`). Those serv
 Expected routes (under `VITE_API_URL`):
 
 - **List:** `GET /tours`, `GET /destinations`, `GET /blogs`, `GET /things-to-do`
-- **By slug:** `GET /tours/by-slug/:slug` (same pattern for destinations, blogs, things-to-do). If not implemented, the client falls back to fetching the list and finding by slug.
-- **By id (admin):** `GET /tours/:id`, `PATCH /tours/:id`, `DELETE /tours/:id`, `POST /tours` (same for other resources).
+- **By slug:** `GET /tour-packages/by-slug/:slug` (same pattern for destinations, blogs, things-to-do). If not implemented, the client falls back to fetching the list and finding by slug.
+- **By id (admin):** `GET /tour-packages/:id`, `PATCH /tour-packages/:id`, `DELETE /tour-packages/:id`, `POST /tour-packages` (same for other resources).
 
 Auth: send `Authorization: Bearer <token>` (token from `localStorage.getItem("ray_auth_token")`). 401 clears the token and redirects to `/admin/login` when on an admin path.

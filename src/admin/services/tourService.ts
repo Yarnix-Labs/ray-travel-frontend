@@ -3,7 +3,38 @@ import { ENDPOINTS } from "@/api/endpoints";
 import type { TourPackage } from "@/lib/data/tourPackages";
 import { BaseEntity } from "./api";
 
-export interface AdminTourPackage extends TourPackage, BaseEntity {}
+interface ApiTourDay {
+    dayNumber?: number;
+    location?: string;
+    topic?: string;
+    subTopic?: string;
+    image?: string;
+    description?: string;
+    mealPlan?: string;
+    accommodation?: boolean;
+    hotelName?: string;
+    hotelLocation?: string;
+    roomType?: string;
+    // Backend uses these names in responses
+    destinations?: number[];
+    thingsToDo?: number[];
+    // Normalized names we use in the form
+    destinationIds?: number[];
+    thingToDoIds?: number[];
+}
+
+export interface AdminTourPackage extends TourPackage, BaseEntity {
+    // Additional fields from API for admin form
+    totalDays?: number;
+    packageDuration?: string;
+    tourRefNumber?: string;
+    shortDescription?: string;
+    description?: string;
+    packageType?: string;
+    extraDetails?: string;
+    tags?: string[];
+    days?: ApiTourDay[];
+}
 
 export interface CreateTourPackageDayPayload {
     dayNumber: number;
@@ -30,32 +61,15 @@ export interface CreateTourPackagePayload {
     price: number;
     packageType: string;
     minPeople: number;
-    duration: number;
+    totalDays: number;
+    packageDuration: string;
+    tourRefNumber: string;
     extraDetails?: string;
     includes?: string[];
     excludes?: string[];
     tags?: string[];
     days: CreateTourPackageDayPayload[];
-}
-
-interface ApiTourDay {
-    dayNumber?: number;
-    location?: string;
-    topic?: string;
-    subTopic?: string;
-    image?: string;
-    description?: string;
-    mealPlan?: string;
-    accommodation?: boolean;
-    hotelName?: string;
-    hotelLocation?: string;
-    roomType?: string;
-    // Backend uses these names in responses
-    destinations?: number[];
-    thingsToDo?: number[];
-    // Normalized names we use in the form
-    destinationIds?: number[];
-    thingToDoIds?: number[];
+    status?: 'PUBLISHED' | 'DRAFT';
 }
 
 interface ApiTourPackage {
@@ -68,6 +82,9 @@ interface ApiTourPackage {
     packageType?: string;
     minPeople?: number;
     duration?: number;
+    totalDays?: number;
+    packageDuration?: string;
+    tourRefNumber?: string;
     extraDetails?: string;
     includes?: string[];
     excludes?: string[];
@@ -107,15 +124,18 @@ const toStringArray = (value?: string[] | string) => {
         .filter(Boolean);
 };
 
-const parseDuration = (value?: string | number) => {
-    if (typeof value === "number") {
-        return value;
-    }
+const parseTotalDays = (value?: string | number): number => {
     if (!value) {
-        return undefined;
+        return 1;
     }
-    const match = String(value).match(/\d+/);
-    return match ? Number(match[0]) : undefined;
+    // Try to extract number from string like "7 days" -> 7
+    const num = parseInt(String(value), 10);
+    return isNaN(num) ? 1 : num;
+};
+
+const generateTourRefNumber = (): string => {
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return `TOUR-${random}`;
 };
 
 const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
@@ -149,7 +169,7 @@ const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
             amount: item.price ?? 0,
             currency: "USD",
         },
-        refNo: item.slug || item.id,
+        refNo: item.tourRefNumber || item.slug || item.id,
         category: item.packageType || "",
         minPeople: item.minPeople ?? 1,
         published: item.published ?? false,
@@ -165,6 +185,10 @@ const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
         tags: item.tags,
         // Preserve full days structure for editing
         days: normalizedDays,
+        // Additional fields from API
+        totalDays: item.totalDays,
+        packageDuration: item.packageDuration,
+        tourRefNumber: item.tourRefNumber,
         vision: {
             title: "",
             description: "",
@@ -173,35 +197,45 @@ const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
     };
 };
 
-const buildPayload = (data: Partial<AdminTourPackage>): CreateTourPackagePayload => ({
-    name: data.name || "",
-    heroImage: data.heroImage || "",
-    shortDescription: data.packageDescription || data.name,
-    description: data.packageDescription || "",
-    price: typeof data.price === "number" ? data.price : data.price?.amount || 0,
-    packageType: data.type || data.category || "",
-    minPeople: data.minPeople || 1,
-    duration: parseDuration(data.duration) || 1,
-    extraDetails: "",
-    includes: toStringArray(data.includes),
-    excludes: toStringArray(data.excludes),
-    tags: [],
-    days: (data.itinerary || []).map((day, index) => ({
-        dayNumber: day.day || index + 1,
-        location: day.location || "",
-        topic: day.title || "",
-        subTopic: "",
-        image: data.heroImage || undefined,
-        description: day.description || "",
-        mealPlan: "",
-        accommodation: !!day.accommodation,
-        hotelName: typeof day.accommodation === "string" ? day.accommodation : "",
-        hotelLocation: "",
-        roomType: "",
-        destinationIds: [],
-        thingToDoIds: [],
-    })),
-});
+const buildPayload = (data: Partial<AdminTourPackage>): CreateTourPackagePayload => {
+    // Use existing values if available, otherwise compute from other fields
+    const totalDays = data.totalDays ?? parseTotalDays(data.duration);
+    const packageDuration = data.packageDuration || (data.duration ? String(data.duration).trim() : `${totalDays} Days`);
+    // Preserve existing tourRefNumber for updates, generate new one only for creates
+    const tourRefNumber = data.tourRefNumber || generateTourRefNumber();
+    
+    return {
+        name: data.name || "",
+        heroImage: data.heroImage || "",
+        shortDescription: data.packageDescription || data.name,
+        description: data.packageDescription || "",
+        price: typeof data.price === "number" ? data.price : data.price?.amount || 0,
+        packageType: data.type || data.category || "",
+        minPeople: data.minPeople || 1,
+        totalDays,
+        packageDuration,
+        tourRefNumber,
+        extraDetails: "",
+        includes: toStringArray(data.includes),
+        excludes: toStringArray(data.excludes),
+        tags: [],
+        days: (data.itinerary || []).map((day, index) => ({
+            dayNumber: day.day || index + 1,
+            location: day.location || "",
+            topic: day.title || "",
+            subTopic: "",
+            image: data.heroImage || undefined,
+            description: day.description || "",
+            mealPlan: "",
+            accommodation: !!day.accommodation,
+            hotelName: typeof day.accommodation === "string" ? day.accommodation : "",
+            hotelLocation: "",
+            roomType: "",
+            destinationIds: [],
+            thingToDoIds: [],
+        })),
+    };
+};
 
 export const tourService = {
     async getAll(): Promise<AdminTourPackage[]> {

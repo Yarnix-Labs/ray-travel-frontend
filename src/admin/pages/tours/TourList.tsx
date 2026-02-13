@@ -30,10 +30,11 @@ export default function TourList() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, error: publishedError } = usePublishedTours(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, error: draftsError } = useDraftTours(currentPage, viewMode === "drafts");
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, error: publishedError } = usePublishedTours(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, error: draftsError } = useDraftTours(currentPage, viewMode === "drafts");
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
+    const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
     const currentData = viewMode === "published" ? publishedData : draftsData;
     
     // Debug logging
@@ -80,6 +81,10 @@ export default function TourList() {
             includes: item.includes || [],
             excludes: item.excludes || [],
             itinerary,
+            // Additional fields from API
+            totalDays: item.totalDays,
+            packageDuration: item.packageDuration,
+            tourRefNumber: item.tourRefNumber,
             vision: {
                 title: "",
                 description: "",
@@ -150,6 +155,7 @@ export default function TourList() {
         setCurrentPage(1);
     }, [searchQuery, viewMode]);
 
+    // First load - show skeleton
     if (isLoading) {
         return (
             <div className="space-y-6 p-6">
@@ -314,7 +320,16 @@ export default function TourList() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredData.map((item) => (
+                                {isFetching ? (
+                                    <tr>
+                                        <td colSpan={5} className="h-48">
+                                            <div className="flex flex-col items-center justify-center gap-3">
+                                                <Loader size="lg" />
+                                                <span className="text-sm text-muted-foreground">Updating...</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : filteredData.map((item) => (
                                     <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                                         {/* Package Column */}
                                         <td className="px-4 py-4">
@@ -341,10 +356,14 @@ export default function TourList() {
                                         {/* Duration Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex flex-col gap-1.5">
-                                                <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                                                    <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                                                    {item.duration}
+                                                <div className="text-sm font-medium text-foreground">
+                                                    {(item as any).packageDuration || item.duration || '-'}
                                                 </div>
+                                                {(item as any).totalDays && (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        { (item as any).totalDays} {(item as any).totalDays === 1 ? 'Day' : 'Days'}
+                                                    </span>
+                                                )}
                                                 {item.type && (
                                                     <Badge variant="secondary" className="w-fit text-[10px] px-2 py-0.5 font-medium bg-primary/10 text-primary border-0">
                                                         {item.type}

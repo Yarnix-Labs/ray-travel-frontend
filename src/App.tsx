@@ -45,7 +45,7 @@ const Settings = lazy(() => import("./admin/pages/Settings"));
 const Notifications = lazy(() => import("./admin/pages/Notifications"));
 const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/ContactMessages"));
 const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
-const SupportDesk = lazy(() => import("./admin/pages/SupportDesk"));
+// const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -113,7 +113,7 @@ const App = () => {
                     <Route path="reviews/:id" element={<CustomerReviewForm />} />
                     <Route path="messages" element={<ContactMessages />} />
                     <Route path="bookings" element={<BookingInquiries />} />
-                    <Route path="support" element={<SupportDesk />} />
+                    {/* <Route path="support" element={<SupportDesk />} /> */}
                     <Route path="profile" element={<Profile />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="notifications" element={<Notifications />} />
@@ -163,7 +163,7 @@ const App = () => {
                     <Route path="reviews/:id" element={<CustomerReviewForm />} />
                     <Route path="messages" element={<ContactMessages />} />
                     <Route path="bookings" element={<BookingInquiries />} />
-                    <Route path="support" element={<SupportDesk />} />
+                    {/* <Route path="support" element={<SupportDesk />} /> */}
                     <Route path="profile" element={<Profile />} />
                     <Route path="settings" element={<Settings />} />
                     <Route path="notifications" element={<Notifications />} />

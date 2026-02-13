@@ -237,14 +237,14 @@ export function TopBar({ pageTitle }: TopBarProps) {
                             <Settings className="mr-3 h-4 w-4 text-blue-500" />
                             <span className="font-medium">Settings</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
+                        {/* <DropdownMenuItem 
                             className="rounded-lg py-2.5 px-3 cursor-pointer transition-colors"
                             onClick={() => navigate("/admin/support")}
                         >
                             <LifeBuoy className="mr-3 h-4 w-4 text-blue-500" />
                             <span className="font-medium">Support / Help</span>
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator className="my-2" />
+                        <DropdownMenuSeparator className="my-2" /> */}
                         <DropdownMenuItem 
                             onClick={handleLogout}
                             disabled={isLoggingOut}

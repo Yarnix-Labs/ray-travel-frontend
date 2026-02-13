@@ -29,10 +29,11 @@ export default function ThingsToDoList() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished } = usePublishedThingsToDo(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts } = useDraftThingsToDo(currentPage, viewMode === "drafts");
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedThingsToDo(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftThingsToDo(currentPage, viewMode === "drafts");
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
+    const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
     const currentData = viewMode === "published" ? publishedData : draftsData;
     const activities = currentData?.items ?? [];
     const paginationMeta = currentData?.meta;
@@ -99,6 +100,7 @@ export default function ThingsToDoList() {
         setCurrentPage(1);
     }, [searchQuery, viewMode]);
 
+    // Skeleton loading for first load, inline loader for subsequent updates
     if (isLoading) {
         return (
             <div className="space-y-6 p-6">
@@ -217,7 +219,16 @@ export default function ThingsToDoList() {
                 </div>
 
                 {/* Main Table Section */}
-                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden relative">
+                    {/* Inline loader for subsequent data fetching */}
+                    {isFetching && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                            <div className="flex flex-col items-center gap-3">
+                                <Loader size="lg" />
+                                <p className="text-sm text-muted-foreground">Updating...</p>
+                            </div>
+                        </div>
+                    )}
                     {/* Filters Toolbar */}
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">

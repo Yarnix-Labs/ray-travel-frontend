@@ -73,17 +73,18 @@ export default function CustomerReviews() {
     const [currentPage, setCurrentPage] = useState(1);
 
     const statusForApi = statusFilter === "all" ? null : (statusFilter.toUpperCase() as ReviewStatus);
-    const { data: listData, isLoading: loadingList } = useReviewsAdminList(
+    const { data: listData, isLoading: loadingList, isFetching: fetchingList } = useReviewsAdminList(
         currentPage,
         statusFilter === "all"
     );
-    const { data: filterData, isLoading: loadingFilter } = useReviewsFilter(
+    const { data: filterData, isLoading: loadingFilter, isFetching: fetchingFilter } = useReviewsFilter(
         statusForApi,
         currentPage,
         statusFilter !== "all"
     );
 
     const isLoading = statusFilter === "all" ? loadingList : loadingFilter;
+    const isFetching = statusFilter === "all" ? fetchingList : fetchingFilter;
     const currentResponse = statusFilter === "all" ? listData : filterData;
     const items = currentResponse?.items ?? [];
     const meta = currentResponse?.meta;
@@ -147,8 +148,9 @@ export default function CustomerReviews() {
         setCurrentPage(1);
     }, [searchQuery, statusFilter]);
 
+    // Skeleton loading for first load, inline loader for subsequent updates
     if (isLoading) {
-         return (
+        return (
             <div className="space-y-6 p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div className="space-y-2">
@@ -164,7 +166,7 @@ export default function CustomerReviews() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
@@ -241,7 +243,16 @@ export default function CustomerReviews() {
                 </div>
 
                 {/* Main Table Section */}
-                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden relative">
+                    {/* Inline loader for subsequent data fetching */}
+                    {isFetching && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                            <div className="flex flex-col items-center gap-3">
+                                <Loader size="lg" />
+                                <p className="text-sm text-muted-foreground">Updating...</p>
+                            </div>
+                        </div>
+                    )}
                     {/* Filters Toolbar */}
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="flex items-center gap-2 w-full max-w-2xl">

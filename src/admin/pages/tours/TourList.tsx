@@ -274,7 +274,16 @@ export default function TourList() {
                 </div>
 
                 {/* Main Table Section */}
-                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden relative">
+                    {/* Inline loader for subsequent data fetching */}
+                    {isFetching && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                            <div className="flex flex-col items-center gap-3">
+                                <Loader size="lg" />
+                                <p className="text-sm text-muted-foreground">Updating...</p>
+                            </div>
+                        </div>
+                    )}
                     {/* Filters Toolbar */}
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="relative w-full max-w-md">
@@ -320,16 +329,7 @@ export default function TourList() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {isFetching ? (
-                                    <tr>
-                                        <td colSpan={5} className="h-48">
-                                            <div className="flex flex-col items-center justify-center gap-3">
-                                                <Loader size="lg" />
-                                                <span className="text-sm text-muted-foreground">Updating...</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ) : filteredData.map((item) => (
+                                {filteredData.map((item) => (
                                     <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                                         {/* Package Column */}
                                         <td className="px-4 py-4">

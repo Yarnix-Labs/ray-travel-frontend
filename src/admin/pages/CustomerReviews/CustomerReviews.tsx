@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,72 +15,36 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { 
-    Edit, Trash2, Eye, RefreshCcw, Plus, Search, 
-    Star, MessageSquare, Clock, CheckCircle2, XCircle,
-    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, MoreVertical
+import {
+    Edit, Trash2, RefreshCcw, Plus, Search,
+    Star, MessageSquare, Clock, CheckCircle2, XCircle, MoreHorizontal,
+    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import type { ReviewStatus } from "@/admin/services/reviewService";
+import {
+    useReviewsAdminList,
+    useReviewsFilter,
+    useReviewMutations,
+} from "@/hooks/useAdminData";
 
-interface Review {
-    id: string;
-    customerName: string;
-    customerEmail: string;
-    tourName: string;
-    rating: number;
-    comment: string;
-    status: "pending" | "approved" | "rejected";
-    createdAt: string;
-    avatar?: string;
-}
-
-const mockReviews: Review[] = [
-    {
-        id: "1",
-        customerName: "John Smith",
-        customerEmail: "john@example.com",
-        tourName: "Kandy Cultural Experience",
-        rating: 5,
-        comment: "Absolutely amazing experience! The guide was knowledgeable and friendly. Highly recommend!",
-        status: "approved",
-        createdAt: "2024-01-20",
-    },
-    {
-        id: "2",
-        customerName: "Sarah Johnson",
-        customerEmail: "sarah@example.com",
-        tourName: "Sigiriya Day Trip",
-        rating: 4,
-        comment: "Great tour overall. The views from the top were breathtaking. Would've appreciated more time at the site.",
-        status: "approved",
-        createdAt: "2024-01-18",
-    },
-    {
-        id: "3",
-        customerName: "Michael Brown",
-        customerEmail: "michael@example.com",
-        tourName: "Beach Paradise Tour",
-        rating: 5,
-        comment: "Perfect beach getaway. Clean beaches, great food, and excellent service throughout.",
-        status: "pending",
-        createdAt: "2024-01-22",
-    },
-    {
-        id: "4",
-        customerName: "Emily Davis",
-        customerEmail: "emily@example.com",
-        tourName: "Wildlife Safari",
-        rating: 3,
-        comment: "Good experience but the timing could be better. Saw some elephants which was nice.",
-        status: "pending",
-        createdAt: "2024-01-21",
-    },
-];
+const STATUS_UI: Record<string, "pending" | "approved" | "rejected"> = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    REJECTED: "rejected",
+};
 
 function StarRating({ rating }: { rating: number }) {
     return (
@@ -103,40 +66,46 @@ function StarRating({ rating }: { rating: number }) {
 
 export default function CustomerReviews() {
     const navigate = useNavigate();
-    const [data, setData] = useState<Review[]>([]);
-    const [loading, setLoading] = useState(true);
     const [deleteId, setDeleteId] = useState<string | null>(null);
 
-    // Filter States
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-
-    // Pagination States
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
 
-    useEffect(() => {
-        loadData();
-    }, []);
+    const statusForApi = statusFilter === "all" ? null : (statusFilter.toUpperCase() as ReviewStatus);
+    const { data: listData, isLoading: loadingList, isFetching: fetchingList } = useReviewsAdminList(
+        currentPage,
+        statusFilter === "all"
+    );
+    const { data: filterData, isLoading: loadingFilter, isFetching: fetchingFilter } = useReviewsFilter(
+        statusForApi,
+        currentPage,
+        statusFilter !== "all"
+    );
 
-    const loadData = () => {
-        setLoading(true);
-        // Simulate API call
-        setData(mockReviews);
-        setLoading(false);
-    };
+    const isLoading = statusFilter === "all" ? loadingList : loadingFilter;
+    const isFetching = statusFilter === "all" ? fetchingList : fetchingFilter;
+    const currentResponse = statusFilter === "all" ? listData : filterData;
+    const items = currentResponse?.items ?? [];
+    const meta = currentResponse?.meta;
+
+    const { deleteMutation, updateStatusMutation } = useReviewMutations();
 
     const handleDelete = () => {
         if (deleteId) {
-            setData(data.filter(r => r.id !== deleteId));
-            toast.success("Review deleted successfully");
-            setDeleteId(null);
+            deleteMutation.mutate(deleteId, {
+                onSettled: () => setDeleteId(null),
+            });
         }
     };
 
-    const updateReviewStatus = (id: string, status: Review["status"]) => {
-        setData(data.map(r => r.id === id ? { ...r, status } : r));
-        toast.success(`Review ${status}`);
+    const updateReviewStatus = (id: string, status: "APPROVED" | "REJECTED") => {
+        updateStatusMutation.mutate(
+            { id, status },
+            {
+                onError: () => toast.error("Failed to update status"),
+            }
+        );
     };
 
     const clearFilters = () => {
@@ -144,44 +113,44 @@ export default function CustomerReviews() {
         setStatusFilter("all");
     };
 
-    // Stats calculation
     const stats = useMemo(() => {
-        const total = data.length;
-        const pending = data.filter(r => r.status === "pending").length;
-        const avgRating = total > 0 
-            ? (data.reduce((acc, curr) => acc + curr.rating, 0) / total).toFixed(1) 
-            : "0.0";
+        const total = meta?.total ?? items.length;
+        const pendingInPage = items.filter(
+            (r) => (r.status ?? "").toUpperCase() === "PENDING"
+        ).length;
+        const pending =
+            statusFilter === "pending" ? (meta?.total ?? pendingInPage) : statusFilter === "all" ? pendingInPage : 0;
+        const avgRating =
+            items.length > 0
+                ? (items.reduce((acc, r) => acc + r.rating, 0) / items.length).toFixed(1)
+                : "0.0";
         return { total, pending, avgRating };
-    }, [data]);
+    }, [items, meta, statusFilter]);
 
-    // Derived Data
     const filteredData = useMemo(() => {
-        return data.filter(item => {
-            const matchesSearch = 
-                item.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                item.tourName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                item.comment.toLowerCase().includes(searchQuery.toLowerCase());
-            
-            const matchesStatus = statusFilter === "all" || item.status === statusFilter;
-
-            return matchesSearch && matchesStatus;
+        return items.filter((item) => {
+            const name = item.name || item.customerName || "";
+            const email = item.email || item.customerEmail || "";
+            const title = item.title || "";
+            const comment = item.comment || "";
+            const tourName = item.tourName || "";
+            const matchesSearch =
+                name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                comment.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                tourName.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesSearch;
         });
-    }, [data, searchQuery, statusFilter]);
+    }, [items, searchQuery]);
 
-    // Reset to page 1 when filters change
     useEffect(() => {
         setCurrentPage(1);
     }, [searchQuery, statusFilter]);
 
-    // Paginated data
-    const paginatedData = useMemo(() => {
-        const start = (currentPage - 1) * pageSize;
-        const end = start + pageSize;
-        return filteredData.slice(start, end);
-    }, [filteredData, currentPage, pageSize]);
-
-    if (loading) {
-         return (
+    // Skeleton loading for first load, inline loader for subsequent updates
+    if (isLoading) {
+        return (
             <div className="space-y-6 p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div className="space-y-2">
@@ -197,11 +166,21 @@ export default function CustomerReviews() {
                 </div>
                 <Skeleton className="h-[400px] w-full rounded-xl" />
             </div>
-        ); 
+        );
     }
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 relative">
+            {/* Delete Loader Overlay */}
+            {deleteMutation.isPending && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                    <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
+                        <Loader size="xl" />
+                        <p className="text-lg font-semibold text-foreground">Deleting review...</p>
+                        <p className="text-sm text-muted-foreground">Please wait</p>
+                    </div>
+                </div>
+            )}
             <div className="p-6 space-y-6 animate-in fade-in duration-500">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -264,7 +243,16 @@ export default function CustomerReviews() {
                 </div>
 
                 {/* Main Table Section */}
-                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-white dark:bg-card rounded-xl border border-border shadow-sm overflow-hidden relative">
+                    {/* Inline loader for subsequent data fetching */}
+                    {isFetching && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                            <div className="flex flex-col items-center gap-3">
+                                <Loader size="lg" />
+                                <p className="text-sm text-muted-foreground">Updating...</p>
+                            </div>
+                        </div>
+                    )}
                     {/* Filters Toolbar */}
                     <div className="border-b border-border p-4 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center bg-muted/20">
                         <div className="flex items-center gap-2 w-full max-w-2xl">
@@ -283,8 +271,8 @@ export default function CustomerReviews() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">All Status</SelectItem>
-                                    <SelectItem value="approved">Approved</SelectItem>
                                     <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="approved">Approved</SelectItem>
                                     <SelectItem value="rejected">Rejected</SelectItem>
                                 </SelectContent>
                             </Select>
@@ -303,9 +291,9 @@ export default function CustomerReviews() {
                                 </Button>
                             )}
 
-                            {/* Results count */}
                             <div className="text-sm text-muted-foreground ml-auto">
-                                Showing <span className="font-medium text-foreground">{filteredData.length}</span> of {data.length}
+                                Showing <span className="font-medium text-foreground">{filteredData.length}</span>
+                                {meta ? ` of ${meta.total}` : ""}
                             </div>
                         </div>
                     </div>
@@ -324,201 +312,188 @@ export default function CustomerReviews() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {paginatedData.map((item) => (
-                                    <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                        {/* Customer Column */}
-                                        <td className="px-4 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                                    {item.avatar ? (
-                                                        <img src={item.avatar} alt={item.customerName} className="h-full w-full rounded-full object-cover" />
-                                                    ) : (
+                                {filteredData.map((item) => {
+                                    const statusLower = STATUS_UI[(item.status ?? "").toUpperCase()] ?? "pending";
+                                    const displayName = item.name || item.customerName || "";
+                                    const displayEmail = item.email || item.customerEmail || "";
+                                    return (
+                                        <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                            <td className="px-4 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                                                         <span className="text-primary font-semibold text-sm">
-                                                            {item.customerName.charAt(0)}
+                                                            {(displayName || "?").charAt(0).toUpperCase()}
                                                         </span>
-                                                    )}
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="font-semibold text-sm text-foreground truncate">{displayName}</span>
+                                                        <span className="text-xs text-muted-foreground truncate">{displayEmail}</span>
+                                                    </div>
                                                 </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <span className="font-semibold text-sm text-foreground truncate">{item.customerName}</span>
-                                                    <span className="text-xs text-muted-foreground truncate">{item.customerEmail}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        {/* Tour Column */}
-                                        <td className="px-4 py-4">
-                                            <span className="text-sm text-foreground">{item.tourName}</span>
-                                        </td>
-                                        {/* Rating Column */}
-                                        <td className="px-4 py-4">
-                                            <StarRating rating={item.rating} />
-                                        </td>
-                                        {/* Date Column */}
-                                        <td className="px-4 py-4">
-                                            <span className="text-sm text-muted-foreground">{item.createdAt}</span>
-                                        </td>
-                                        {/* Status Column */}
-                                        <td className="px-4 py-4">
-                                            {item.status === 'approved' && (
-                                                <Badge className="bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 border-emerald-500/20">
-                                                    Approved
-                                                </Badge>
-                                            )}
-                                            {item.status === 'pending' && (
-                                                <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 border-amber-500/20">
-                                                    Pending
-                                                </Badge>
-                                            )}
-                                            {item.status === 'rejected' && (
-                                                <Badge variant="destructive" className="bg-red-500/15 text-red-600 border-red-500/20">
-                                                    Rejected
-                                                </Badge>
-                                            )}
-                                        </td>
-                                        {/* Actions Column */}
-                                        <td className="px-4 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-1">
-                                                {/* Status Actions */}
-                                                {item.status === 'pending' && (
-                                                    <>
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button 
-                                                                        variant="ghost" 
-                                                                        size="icon" 
-                                                                        className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" 
-                                                                        onClick={() => updateReviewStatus(item.id, 'approved')}
-                                                                    >
-                                                                        <CheckCircle2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>Approve</TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                        <TooltipProvider>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button 
-                                                                        variant="ghost" 
-                                                                        size="icon" 
-                                                                        className="h-8 w-8 text-red-600 hover:bg-red-50" 
-                                                                        onClick={() => updateReviewStatus(item.id, 'rejected')}
-                                                                    >
-                                                                        <XCircle className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>Reject</TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                    </>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <span className="text-sm text-foreground">{item.tourName ?? item.title ?? "—"}</span>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <StarRating rating={item.rating} />
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                <span className="text-sm text-muted-foreground">{item.createdAt ?? "—"}</span>
+                                            </td>
+                                            <td className="px-4 py-4">
+                                                {statusLower === "approved" && (
+                                                    <Badge className="bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 border-emerald-500/20">Approved</Badge>
                                                 )}
-                                                
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary" 
+                                                {statusLower === "pending" && (
+                                                    <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 border-amber-500/20">Pending</Badge>
+                                                )}
+                                                {statusLower === "rejected" && (
+                                                    <Badge variant="destructive" className="bg-red-500/15 text-red-600 border-red-500/20">Rejected</Badge>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-4 text-right">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    {/* Status Update Dropdown for Pending Reviews */}
+                                                    {(item.status ?? "").toUpperCase() === "PENDING" && (
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="h-8 gap-1 text-xs border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <Clock className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    Review
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" className="w-40">
+                                                                <DropdownMenuItem
+                                                                    onClick={() => updateReviewStatus(item.id, "APPROVED")}
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                    className="gap-2 text-emerald-600 focus:text-emerald-700 focus:bg-emerald-50"
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && updateStatusMutation.variables?.status === "APPROVED" ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <CheckCircle2 className="h-4 w-4" />
+                                                                    )}
+                                                                    Approve
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    onClick={() => updateReviewStatus(item.id, "REJECTED")}
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                    className="gap-2 text-red-600 focus:text-red-700 focus:bg-red-50"
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && updateStatusMutation.variables?.status === "REJECTED" ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <XCircle className="h-4 w-4" />
+                                                                    )}
+                                                                    Reject
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    )}
+                                                    
+                                                    {/* Actions Dropdown */}
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8"
+                                                            >
+                                                                <MoreHorizontal className="h-4 w-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
                                                                 onClick={() => navigate(`/admin/reviews/${item.id}`)}
+                                                                className="gap-2"
                                                             >
                                                                 <Edit className="h-4 w-4" />
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>Edit</TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <Button 
-                                                                variant="ghost" 
-                                                                size="icon" 
-                                                                className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10" 
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
                                                                 onClick={() => setDeleteId(item.id)}
+                                                                disabled={deleteMutation.isPending && deleteId === item.id}
+                                                                className="gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>Delete</TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                                                {deleteMutation.isPending && deleteId === item.id ? (
+                                                                    <Loader size="sm" />
+                                                                ) : (
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                )}
+                                                                Delete
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
 
                     {/* Pagination */}
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
-                        <div className="text-sm text-muted-foreground">
-                            Showing {Math.min((currentPage - 1) * pageSize + 1, filteredData.length)} to {Math.min(currentPage * pageSize, filteredData.length)} of {filteredData.length} records
-                        </div>
-                        <div className="flex items-center gap-4">
-                            {/* Page Size Selector */}
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">Rows</span>
-                                <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setCurrentPage(1); }}>
-                                    <SelectTrigger className="w-[70px] h-8 bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="5">5</SelectItem>
-                                        <SelectItem value="10">10</SelectItem>
-                                        <SelectItem value="20">20</SelectItem>
-                                        <SelectItem value="50">50</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                    {meta && (
+                        <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                            <div className="text-sm text-muted-foreground">
+                                Showing {Math.min((currentPage - 1) * meta.limit + 1, meta.total)} to{" "}
+                                {Math.min(currentPage * meta.limit, meta.total)} of {meta.total} records
                             </div>
-                            
-                            {/* Page Info */}
-                            <div className="text-sm font-medium">
-                                Page {currentPage} of {Math.ceil(filteredData.length / pageSize) || 1}
-                            </div>
-                            
-                            {/* Navigation Buttons */}
-                            <div className="flex items-center gap-1">
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(1)}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronsLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1}
-                                >
-                                    <ChevronLeft className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredData.length / pageSize), p + 1))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronRight className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setCurrentPage(Math.ceil(filteredData.length / pageSize))}
-                                    disabled={currentPage >= Math.ceil(filteredData.length / pageSize)}
-                                >
-                                    <ChevronsRight className="h-4 w-4" />
-                                </Button>
+                            <div className="flex items-center gap-4">
+                                <div className="text-sm font-medium">
+                                    Page {currentPage} of {meta.totalPages || 1}
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(1)}
+                                        disabled={!meta.hasPreviousPage}
+                                    >
+                                        <ChevronsLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                        disabled={!meta.hasPreviousPage}
+                                    >
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage((p) => p + 1)}
+                                        disabled={!meta.hasNextPage}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => setCurrentPage(meta.totalPages)}
+                                        disabled={!meta.hasNextPage}
+                                    >
+                                        <ChevronsRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Empty State */}
                     {filteredData.length === 0 && (

@@ -2,47 +2,69 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { 
-  Trash2, Plus, Image, GripVertical, 
-  Save, Eye, Upload, X, ArrowLeft, Loader2
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import {
+  Trash2, Plus, Image, GripVertical,
+  Save, Eye, Upload, X, ArrowLeft
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { tourService } from '@/admin/services/tourService';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTourById, useTourMutations } from '@/hooks/useAdminData';
+import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
+import type { CreateTourPackagePayload } from '@/admin/services/tourService';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 
 // Image Upload Component
-const ImageUpload = ({ value, onChange, label, className = '' }) => {
+const ImageUpload = ({ value, onChange, label, className = '' }: { value: string; onChange: (val: string) => void; label?: string; className?: string }) => {
   const [preview, setPreview] = useState(value || '');
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
 
-  const handleDrop = (e) => {
+  // Sync internal preview when external value changes (e.g. when editing an existing tour)
+  useEffect(() => {
+    setPreview(value || '');
+  }, [value]);
+
+  const handleDrop = async (e) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
-  const processFile = (file) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target.result);
-      onChange?.(e.target.result);
-    };
-    reader.readAsDataURL(file);
+  const processFile = async (file) => {
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setPreview(url);
+      onChange?.(url);
+    } catch {
+      toast.error("Image upload failed. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleFileSelect = (e) => {
+  const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      processFile(file);
+      await processFile(file);
     }
   };
 
@@ -53,22 +75,21 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
-        }`}
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
+        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${preview
+          ? 'border-0'
+          : `border-2 border-dashed p-6 ${isDragging
+            ? 'border-primary bg-primary/5 scale-[1.01]'
+            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+          }`
+          }`}
       >
         {preview ? (
           <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
+            <img
+              src={preview}
+              alt="Preview"
+              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
               <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -76,6 +97,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
                   className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
+                  disabled={isUploading}
                 >
                   <Upload className="w-4 h-4" />
                 </button>
@@ -83,6 +105,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
                   className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
+                  disabled={isUploading}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -92,10 +115,14 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <Image className="w-6 h-6 text-primary" />
+              {isUploading ? (
+                <Loader size="lg" />
+              ) : (
+                <Image className="w-6 h-6 text-primary" />
+              )}
             </div>
             <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
+              {isUploading ? 'Uploading image...' : isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
             </p>
             <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
           </div>
@@ -105,6 +132,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
           type="file"
           accept="image/*"
           onChange={handleFileSelect}
+          disabled={isUploading}
           className="hidden"
         />
       </div>
@@ -112,99 +140,232 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
   );
 };
 
+// Tags Input Component
+const TagsInput = ({ value = [], onChange }) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const addTag = (tag) => {
+    const trimmedTag = tag.trim();
+    if (trimmedTag && !value.includes(trimmedTag)) {
+      onChange([...value, trimmedTag]);
+      setInputValue('');
+    }
+  };
+
+  const removeTag = (tagToRemove) => {
+    onChange(value.filter(tag => tag !== tagToRemove));
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(inputValue);
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      removeTag(value[value.length - 1]);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 p-3 border border-border rounded-lg bg-background min-h-[46px]">
+        {value.map((tag, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/20"
+          >
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(tag)}
+              className="ml-1 hover:bg-primary/30 rounded-sm p-0.5"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => inputValue && addTag(inputValue)}
+          placeholder={value.length === 0 ? "Type and press Enter to add tags..." : ""}
+          className="flex-1 min-w-[120px] outline-none bg-transparent text-sm"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">Press Enter or comma to add tags</p>
+    </div>
+  );
+};
+
+// Multi-Select Component for IDs
+const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const addId = (id) => {
+    const parsedId = parseInt(id, 10);
+    if (!isNaN(parsedId) && !value.includes(parsedId)) {
+      onChange([...value, parsedId]);
+      setInputValue('');
+    }
+  };
+
+  const removeId = (idToRemove) => {
+    onChange(value.filter(id => id !== idToRemove));
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addId(inputValue);
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      removeId(value[value.length - 1]);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-semibold text-foreground">{label}</Label>
+      <div className="flex flex-wrap gap-2 p-3 border border-border rounded-lg bg-background min-h-[46px]">
+        {value.map((id, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/20"
+          >
+            {id}
+            <button
+              type="button"
+              onClick={() => removeId(id)}
+              className="ml-1 hover:bg-primary/30 rounded-sm p-0.5"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+        <input
+          type="number"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => inputValue && addId(inputValue)}
+          placeholder={value.length === 0 ? placeholder : ""}
+          className="flex-1 min-w-[120px] outline-none bg-transparent text-sm"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">Press Enter or comma to add IDs</p>
+    </div>
+  );
+};
+
 export default function TourForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
-  const [loading, setLoading] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
+
+  // Determine if tour is published or draft from URL params or default to published
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
   
+  // Use the correct endpoint based on status
+  const { data: tour, isLoading: loading, error: tourError } = useTourById(id, isPublished);
+  const { createMutation, updateMutation } = useTourMutations();
+  const saving = createMutation.isPending || updateMutation.isPending;
+
   const form = useForm({
     defaultValues: {
-      title: '',
+      name: '',
       heroImage: '',
-      itineraryBrief: [],
-      tourRefNo: '',
+      shortDescription: '',
+      description: '',
+      price: '',
       packageType: '',
-      duration: '',
-      minPeople: 2,
-      priceTitle: '6 Nights Package Starts From',
-      originalPrice: 930,
-      discountedPrice: 780,
-      currency: 'USD',
-      packageDescription: '',
-      includes: '',
-      excludes: '',
-      highlights: []
-    }
+      minPeople: '',
+      totalDays: '',
+      packageDuration: '',
+      tourRefNumber: '',
+      extraDetails: '',
+      includes: [],
+      excludes: [],
+      tags: [],
+      days: []
+    },
+    mode: 'onBlur'
   });
 
-  const { fields: itineraryFields, append: appendItinerary, remove: removeItinerary } = useFieldArray({
-    control: form.control,
-    name: 'itineraryBrief'
-  });
-
-  const { fields: highlightFields, append: appendHighlight, remove: removeHighlight } = useFieldArray({
-    control: form.control,
-    name: 'highlights'
-  });
-
-  const watchOriginalPrice = form.watch('originalPrice');
-  const watchDiscountedPrice = form.watch('discountedPrice');
-  const watchCurrency = form.watch('currency');
-  const watchPriceTitle = form.watch('priceTitle');
-
-  // Load existing data for edit mode
+  // Register heroImage with validation rules
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      const tour = tourService.getById(id);
-      if (tour) {
-        form.reset({
-          title: tour.name || '',
-          heroImage: tour.heroImage || '',
-          itineraryBrief: tour.itinerary || [],
-          tourRefNo: tour.slug || '',
-          packageType: tour.type || '',
-          duration: tour.duration || '',
-          minPeople: 2, // Not in base type
-          priceTitle: '6 Nights Package Starts From', // Form-only field
-          originalPrice: tour.price?.amount || 930,
-          discountedPrice: tour.price?.discountedAmount || 780,
-          currency: tour.price?.currency || 'USD',
-          packageDescription: tour.description || '',
-          includes: tour.includes || '',
-          excludes: tour.excludes || '',
-          highlights: tour.highlights || []
-        });
-      } else {
-        toast.error('Tour package not found');
-        navigate('/admin/tours');
-      }
-      setLoading(false);
+    form.register('heroImage', { required: 'Hero image is required' });
+  }, [form]);
+
+  const { fields: includesFields, append: appendInclude, remove: removeInclude } = useFieldArray({
+    control: form.control,
+    name: 'includes'
+  });
+
+  const { fields: excludesFields, append: appendExclude, remove: removeExclude } = useFieldArray({
+    control: form.control,
+    name: 'excludes'
+  });
+
+  const { fields: daysFields, append: appendDay, remove: removeDay } = useFieldArray({
+    control: form.control,
+    name: 'days'
+  });
+
+  // Reset form when data is loaded
+  useEffect(() => {
+    if (tour && isEditMode) {
+      console.log('Loading tour data:', tour);
+      const t = tour as any;
+      
+      // Map API response to form structure
+      // Price can be either a number or an object with amount property
+      const priceValue = typeof t.price === 'object' && t.price !== null 
+        ? t.price.amount 
+        : t.price;
+      
+      const formData = {
+        name: t.name || '',
+        heroImage: t.heroImage || '',
+        shortDescription: t.shortDescription || '',
+        description: t.description || '',
+        price: priceValue !== undefined && priceValue !== null ? String(priceValue) : '',
+        packageType: t.packageType || '',
+        minPeople: t.minPeople ?? '',
+        totalDays: t.totalDays ?? '',
+        packageDuration: t.packageDuration || '',
+        tourRefNumber: t.tourRefNumber || '',
+        extraDetails: t.extraDetails || '',
+        includes: t.includes || [],
+        excludes: t.excludes || [],
+        tags: t.tags || [],
+        days: t.days || []
+      };
+      
+      console.log('Form data being set:', formData);
+      form.reset(formData);
     }
-  }, [id, isEditMode]);
+  }, [tour, isEditMode, form]);
 
   const sections = [
     { id: 'basic', label: 'Basic Info' },
-    { id: 'itinerary', label: 'Itinerary' },
     { id: 'details', label: 'Tour Details' },
-    { id: 'price', label: 'Price' },
     { id: 'description', label: 'Description' },
-    { id: 'includes', label: 'Includes/Excludes' },
-    { id: 'highlights', label: 'Highlights' }
+    { id: 'inclusions', label: 'Includes/Excludes' },
+    { id: 'days', label: 'Daily Itinerary' }
   ];
 
   // Scroll-based navigation detection
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 150; // Offset for header
-      
-      // Find the section that is currently in view
+      const scrollPosition = window.scrollY + 150;
       let currentSection = sections[0].id;
-      
+
       for (const section of sections) {
         const element = document.getElementById(section.id);
         if (element) {
@@ -214,69 +375,196 @@ export default function TourForm() {
           }
         }
       }
-      
+
       setActiveSection(currentSection);
     };
 
-    // Call once on mount to set initial state
     handleScroll();
-    
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
-  const onSubmit = async (data) => {
-    setSaving(true);
-    try {
-      const payload = {
-        name: data.title,
-        heroImage: data.heroImage,
-        slug: data.tourRefNo,
-        type: data.packageType,
-        duration: data.duration,
-        minPeople: data.minPeople,
-        description: data.packageDescription,
-        includes: data.includes,
-        excludes: data.excludes,
-        itinerary: data.itineraryBrief,
-        highlights: data.highlights,
-        price: {
-          amount: data.originalPrice,
-          discountedAmount: data.discountedPrice,
-          currency: data.currency
-        }
-      };
+  const addDay = () => {
+    appendDay({
+      dayNumber: daysFields.length + 1,
+      location: '',
+      topic: '',
+      subTopic: '',
+      image: '',
+      description: '',
+      mealPlan: '',
+      accommodation: false,
+      hotelName: '',
+      hotelLocation: '',
+      roomType: '',
+      destinationIds: [],
+      thingToDoIds: []
+    });
+  };
 
-      if (isEditMode && id) {
-        tourService.update(id, payload);
-        toast.success('Tour package updated successfully');
-      } else {
-        tourService.create(payload);
-        toast.success('Tour package created successfully');
+  const onSubmit = async (data, status: 'PUBLISHED' | 'DRAFT' = 'PUBLISHED') => {
+    console.log('onSubmit called with status:', status, 'data:', data);
+    // Frontend validation matching backend DTO requirements
+    if (!data.name?.trim()) {
+      toast.error('Package name is required.');
+      return;
+    }
+    if (!data.heroImage?.trim()) {
+      toast.error('Hero image is required.');
+      return;
+    }
+    if (!data.shortDescription?.trim()) {
+      toast.error('Short description is required.');
+      return;
+    }
+    if (!data.description?.trim()) {
+      toast.error('Description is required.');
+      return;
+    }
+    if (!data.packageType?.trim()) {
+      toast.error('Package type is required.');
+      return;
+    }
+    if (!data.price || isNaN(parseFloat(data.price)) || parseFloat(data.price) < 0) {
+      toast.error('Price must be a valid number greater than or equal to 0.');
+      return;
+    }
+    if (!data.minPeople || isNaN(parseInt(data.minPeople)) || parseInt(data.minPeople) < 1) {
+      toast.error('Minimum people must be at least 1.');
+      return;
+    }
+    if (!data.totalDays || isNaN(parseInt(data.totalDays)) || parseInt(data.totalDays) < 1) {
+      toast.error('Total days must be at least 1.');
+      return;
+    }
+    if (!data.packageDuration?.trim()) {
+      toast.error('Package duration is required.');
+      return;
+    }
+    if (!data.tourRefNumber?.trim()) {
+      toast.error('Tour reference number is required.');
+      form.setError('tourRefNumber', { type: 'required', message: 'Tour reference number is required' });
+      return;
+    }
+    if (!data.days || data.days.length === 0) {
+      toast.error('At least one day is required.');
+      return;
+    }
+
+    // Validate days
+    for (let i = 0; i < data.days.length; i++) {
+      const day = data.days[i];
+      const dayNumber = parseInt(day.dayNumber);
+      if (isNaN(dayNumber) || dayNumber < 1) {
+        toast.error(`Day ${i + 1}: Day number must be at least 1.`);
+        return;
       }
-      navigate('/admin/tours');
-    } catch (error) {
-      toast.error('Failed to save tour package');
-    } finally {
-      setSaving(false);
+      if (!day.topic?.trim()) {
+        toast.error(`Day ${i + 1}: Topic is required.`);
+        return;
+      }
+      if (!day.description?.trim()) {
+        toast.error(`Day ${i + 1}: Description is required.`);
+        return;
+      }
+      if (!day.image?.trim()) {
+        toast.error(`Day ${i + 1}: Day image is required.`);
+        // Set form error for inline display
+        form.setError(`days.${i}.image`, { type: 'required', message: 'Day image is required' });
+        return;
+      }
+    }
+
+    // Build payload matching DTO structure
+    const payload: CreateTourPackagePayload = {
+      name: data.name.trim(),
+      heroImage: data.heroImage.trim(),
+      shortDescription: data.shortDescription?.trim() || undefined,
+      description: data.description.trim(),
+      price: parseFloat(data.price),
+      packageType: data.packageType.trim(),
+      minPeople: parseInt(data.minPeople),
+      totalDays: parseInt(data.totalDays),
+      packageDuration: data.packageDuration.trim(),
+      tourRefNumber: data.tourRefNumber.trim(),
+      extraDetails: data.extraDetails?.trim() || undefined,
+      includes: Array.isArray(data.includes) ? data.includes.filter(item => item?.trim()) : [],
+      excludes: Array.isArray(data.excludes) ? data.excludes.filter(item => item?.trim()) : [],
+      tags: Array.isArray(data.tags) ? data.tags.filter(item => item?.trim()) : [],
+      days: data.days.map((day, index) => ({
+        dayNumber: parseInt(day.dayNumber) || index + 1,
+        location: day.location?.trim() || undefined,
+        topic: day.topic.trim(),
+        subTopic: day.subTopic?.trim() || undefined,
+        image: day.image?.trim() || undefined,
+        description: day.description.trim(),
+        mealPlan: day.mealPlan?.trim() || undefined,
+        accommodation: day.accommodation || false,
+        hotelName: day.hotelName?.trim() || undefined,
+        hotelLocation: day.hotelLocation?.trim() || undefined,
+        roomType: day.roomType?.trim() || undefined,
+        destinationIds: Array.isArray(day.destinationIds) ? day.destinationIds.filter(id => id != null).map(id => typeof id === 'number' ? id : parseInt(String(id))).filter(id => !isNaN(id)) : [],
+        thingToDoIds: Array.isArray(day.thingToDoIds) ? day.thingToDoIds.filter(id => id != null).map(id => typeof id === 'number' ? id : parseInt(String(id))).filter(id => !isNaN(id)) : [],
+      })),
+    };
+
+    console.log("TourForm payload:", payload);
+
+    if (isEditMode && id) {
+      updateMutation.mutate({ id, data: payload }, {
+        onSuccess: () => {
+          toast.success(`Tour package updated as ${status.toLowerCase()}`);
+          navigate('/admin/tours');
+        },
+        onError: () => {
+          toast.error("Failed to update tour package.");
+        },
+      });
+    } else {
+      createMutation.mutate(payload, {
+        onSuccess: () => {
+          toast.success(`Tour package ${status === 'PUBLISHED' ? 'published' : 'saved as draft'} successfully`);
+          navigate('/admin/tours');
+        },
+        onError: () => {
+          toast.error("Failed to create tour package.");
+        },
+      });
     }
   };
 
-  if (loading) {
+  if (loading && isEditMode) {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader size="lg" />
           <span>Loading tour package...</span>
         </div>
       </div>
     );
   }
 
-  const packageTitle = form.watch('title');
+  // Show error if failed to load
+  if (isEditMode && !loading && !tour && tourError) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive font-medium">Failed to load tour package</p>
+          <p className="text-sm text-muted-foreground">
+            {isPublished ? 'Published' : 'Draft'} tour package not found. Make sure you're accessing it from the correct tab.
+          </p>
+          <Button onClick={() => navigate('/admin/tours')} variant="outline">
+            Back to Tours
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const packageTitle = form.watch('name');
 
   return (
     <div className="min-h-screen bg-muted/50">
@@ -286,8 +574,8 @@ export default function TourForm() {
           {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="icon"
                 onClick={() => navigate('/admin/tours')}
                 className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
@@ -305,23 +593,15 @@ export default function TourForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button 
-                variant="outline" 
-                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
-                disabled={saving}
-              >
-                <Save className="w-4 h-4" /> Save Draft
-              </Button>
-              <Button 
-                onClick={form.handleSubmit(onSubmit)} 
+              <Button
+                type="button"
+                onClick={() => form.handleSubmit((data) => onSubmit(data, 'DRAFT'))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Package</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Package'}
+                </ButtonLoader>
               </Button>
             </div>
           </div>
@@ -336,358 +616,633 @@ export default function TourForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Package Title <span className="text-destructive">*</span></Label>
+                <Label className="text-sm font-semibold text-foreground">Package Name <span className="text-destructive">*</span></Label>
                 <Input
-                  {...form.register('title')}
-                  placeholder="e.g., Best of Sri Lanka - 7 Days Cultural Tour"
-                  className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
+                  {...form.register('name', { required: 'Package name is required' })}
+                  placeholder="e.g., Sigiriya & Dambulla Day Tour"
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.name 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
+                />
+                {form.formState.errors.name && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.name.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Hero Image <span className="text-destructive">*</span></Label>
+                <ImageUpload
+                  value={form.watch('heroImage')}
+                  onChange={(val) => {
+                    form.setValue('heroImage', val, { shouldValidate: true });
+                    form.trigger('heroImage');
+                  }}
+                />
+                {form.formState.errors.heroImage && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.heroImage.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Short Description <span className="text-destructive">*</span></Label>
+                <Textarea
+                  {...form.register('shortDescription', { required: 'Short description is required' })}
+                  placeholder="A brief summary of the tour (1-2 sentences)"
+                  className={`min-h-[80px] bg-background border-2 resize-none focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.shortDescription 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
+                />
+                {form.formState.errors.shortDescription && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.shortDescription.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Tags</Label>
+                <Controller
+                  control={form.control}
+                  name="tags"
+                  render={({ field }) => (
+                    <TagsInput value={field.value} onChange={field.onChange} />
+                  )}
                 />
               </div>
-              <ImageUpload
-                label="Hero Image *"
-                value={form.watch('heroImage')}
-                onChange={(val) => form.setValue('heroImage', val)}
-              />
             </CardContent>
           </Card>
 
-          {/* Section 2: Itinerary in Brief */}
-          <Card id="itinerary" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
-                Itinerary In Brief
-              </CardTitle>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => appendItinerary({ dayTitle: '', description: '' })}
-                className="gap-2 border-border hover:bg-muted"
-              >
-                <Plus className="w-4 h-4" /> Add New Day
-              </Button>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              {itineraryFields.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
-                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
-                    <Plus className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <p className="text-muted-foreground">No days added yet. Click "Add New Day" to start building your itinerary.</p>
-                </div>
-              ) : (
-                itineraryFields.map((field, index) => (
-                  <div key={field.id} className="border border-border rounded-lg p-5 bg-background hover:border-primary/50 transition-colors">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
-                        <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-sm font-bold">
-                          Day {index + 1}
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeItinerary(index)}
-                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-foreground">Day Title <span className="text-destructive">*</span></Label>
-                        <Input
-                          {...form.register(`itineraryBrief.${index}.dayTitle`)}
-                          placeholder="e.g., Day 1: AIRPORT / Pinnawala Elephant Orphanage"
-                          className="bg-background border-border focus:border-primary"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-foreground">Description</Label>
-                        <Controller
-                          control={form.control}
-                          name={`itineraryBrief.${index}.description`}
-                          render={({ field }) => (
-                            <TiptapEditor
-                              value={field.value}
-                              onChange={field.onChange}
-                              placeholder="Describe the day's activities..."
-                            />
-                          )}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Section 3: Tour Details */}
+          {/* Section 2: Tour Details */}
           <Card id="details" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
                 Tour Details
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Tour Ref No <span className="text-destructive">*</span></Label>
-                  <Input {...form.register('tourRefNo')} placeholder="e.g., RLT-2024-001" className="bg-background border-border focus:border-primary font-mono" />
+                  <Label className="text-sm font-semibold text-foreground">Package Type <span className="text-destructive">*</span></Label>
+                  <Controller
+                    control={form.control}
+                    name="packageType"
+                    rules={{ required: 'Package type is required' }}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger
+                          className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                            form.formState.errors.packageType 
+                              ? 'border-destructive focus:border-destructive' 
+                              : 'border-border focus:border-primary'
+                          }`}
+                        >
+                          <SelectValue placeholder="Select package type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="DAY_TOUR">Day Tour</SelectItem>
+                          <SelectItem value="MULTI_DAY">Multi Day</SelectItem>
+                          <SelectItem value="ROUND_TOUR">Round Tour</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {form.formState.errors.packageType && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.packageType.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Package Type <span className="text-destructive">*</span></Label>
-                  <select {...form.register('packageType')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-border focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                    <option value="">Select type...</option>
-                    <option value="culture">🏛️ Culture</option>
-                    <option value="adventure">🏔️ Adventure</option>
-                    <option value="honeymoon">💕 Honeymoon</option>
-                    <option value="wildlife">🦁 Wildlife</option>
-                    <option value="luxury">✨ Luxury</option>
-                    <option value="beach">🏖️ Beach</option>
-                  </select>
+                  <Label className="text-sm font-semibold text-foreground">Price (USD) <span className="text-destructive">*</span></Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    {...form.register('price', { 
+                      required: 'Price is required',
+                      min: { value: 0, message: 'Price must be 0 or greater' }
+                    })}
+                    placeholder="e.g., 150.00"
+                    className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                      form.formState.errors.price 
+                        ? 'border-destructive focus:border-destructive' 
+                        : 'border-border focus:border-primary'
+                    }`}
+                  />
+                  {form.formState.errors.price && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.price.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-foreground">Total Days <span className="text-destructive">*</span></Label>
+                  <Input
+                    type="number"
+                    {...form.register('totalDays', { 
+                      required: 'Total days is required',
+                      min: { value: 1, message: 'Must be at least 1 day' }
+                    })}
+                    placeholder="e.g., 5"
+                    className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                      form.formState.errors.totalDays 
+                        ? 'border-destructive focus:border-destructive' 
+                        : 'border-border focus:border-primary'
+                    }`}
+                  />
+                  {form.formState.errors.totalDays && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.totalDays.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Package Duration <span className="text-destructive">*</span></Label>
-                  <Input {...form.register('duration')} placeholder="e.g., 6 Nights / 7 Days" className="bg-background border-border focus:border-primary" />
+                  <Input
+                    {...form.register('packageDuration', { required: 'Package duration is required' })}
+                    placeholder="e.g., 3 Nights / 4 Days / 4 Days"
+                    className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                      form.formState.errors.packageDuration 
+                        ? 'border-destructive focus:border-destructive' 
+                        : 'border-border focus:border-primary'
+                    }`}
+                  />
+                  {form.formState.errors.packageDuration && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.packageDuration.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-foreground">Tour Reference Number <span className="text-destructive">*</span></Label>
+                  <Controller
+                    control={form.control}
+                    name="tourRefNumber"
+                    rules={{ required: 'Tour reference number is required' }}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        placeholder="e.g., TOUR-3035"
+                        onBlur={() => {
+                          field.onBlur();
+                        }}
+                        className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                          form.formState.errors.tourRefNumber 
+                            ? 'border-destructive focus:border-destructive' 
+                            : 'border-border focus:border-primary'
+                        }`}
+                      />
+                    )}
+                  />
+                  {form.formState.errors.tourRefNumber && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.tourRefNumber.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Minimum No. of People <span className="text-destructive">*</span></Label>
-                  <Input type="number" {...form.register('minPeople')} placeholder="e.g., 2" className="bg-background border-border focus:border-primary" />
+                  <Input
+                    type="number"
+                    {...form.register('minPeople', { 
+                      required: 'Minimum people is required',
+                      min: { value: 1, message: 'Must be at least 1' }
+                    })}
+                    placeholder="e.g., 2"
+                    className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                      form.formState.errors.minPeople 
+                        ? 'border-destructive focus:border-destructive' 
+                        : 'border-border focus:border-primary'
+                    }`}
+                  />
+                  {form.formState.errors.minPeople && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {form.formState.errors.minPeople.message}
+                    </p>
+                  )}
                 </div>
+              </div>
+
+              <div className="space-y-2 mt-6">
+                <Label className="text-sm font-semibold text-foreground">Extra Details</Label>
+                <Textarea
+                  {...form.register('extraDetails')}
+                  placeholder="Any additional details about the tour..."
+                  className="min-h-[100px] bg-background border-border focus:border-primary resize-none"
+                />
               </div>
             </CardContent>
           </Card>
 
-          {/* Section 4: Price Display */}
-          <Card id="price" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">4</span>
-                Package Price
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Price Title</Label>
-                  <Input {...form.register('priceTitle')} className="bg-background border-border focus:border-primary" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Currency</Label>
-                  <select {...form.register('currency')} className="w-full h-10 px-3 border rounded-md bg-background text-foreground border-border focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="LKR">LKR</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Original Price <span className="text-destructive">*</span></Label>
-                  <Input type="number" step="0.01" {...form.register('originalPrice')} className="bg-background border-border focus:border-primary" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Discounted Price <span className="text-destructive">*</span></Label>
-                  <Input type="number" step="0.01" {...form.register('discountedPrice')} className="bg-background border-border focus:border-primary" />
-                </div>
-              </div>
-              
-              {/* Live Preview */}
-              <div className="border-t border-border pt-6">
-                <Label className="text-sm font-semibold text-foreground mb-3 block">Live Preview:</Label>
-                <div className="bg-muted/50 p-6 rounded-lg border border-border">
-                  <p className="text-foreground font-medium mb-2">{watchPriceTitle}</p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground line-through text-lg">
-                      {watchCurrency} {Number(watchOriginalPrice || 0).toFixed(2)}
-                    </span>
-                    <span className="text-3xl font-bold text-primary">
-                      {watchCurrency} {Number(watchDiscountedPrice || 0).toFixed(2)}
-                    </span>
-                    <span className="text-muted-foreground text-sm">per person</span>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Section 5: Package Description */}
+          {/* Section 3: Description */}
           <Card id="description" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">5</span>
-                Package Description
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
+                Full Description
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
-              <Controller
-                control={form.control}
-                name="packageDescription"
-                render={({ field }) => (
-                  <TiptapEditor
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder="Write the full tour narrative and story here. Describe what makes this package special..."
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
+                <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                  form.formState.errors.description 
+                    ? 'border-destructive' 
+                    : 'border-border'
+                }`}>
+                  <Controller
+                    control={form.control}
+                    name="description"
+                    rules={{ required: 'Description is required' }}
+                    render={({ field }) => (
+                      <div className="max-h-[400px] overflow-y-auto">
+                        <TiptapEditor
+                          value={field.value}
+                          onChange={(val) => {
+                            field.onChange(val);
+                            if (val && val.trim()) {
+                              form.clearErrors('description');
+                            }
+                          }}
+                          placeholder="Write the full tour description here..."
+                        />
+                      </div>
+                    )}
                   />
+                </div>
+                {form.formState.errors.description && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.description.message}
+                  </p>
                 )}
-              />
+              </div>
             </CardContent>
           </Card>
 
-          {/* Section 6: Includes & Excludes */}
-          <Card id="includes" className="border border-border bg-card shadow-sm">
+          {/* Section 4: Includes & Excludes */}
+          <Card id="inclusions" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">6</span>
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">4</span>
                 Includes & Excludes
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
               <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Includes</Label>
-                  <Controller
-                    control={form.control}
-                    name="includes"
-                    render={({ field }) => (
-                      <TiptapEditor
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="List what's included in the package..."
-                      />
+                {/* Includes */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold text-foreground">Includes</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendInclude('')}
+                      className="gap-2 h-8"
+                    >
+                      <Plus className="w-3 h-3" /> Add
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {includesFields.map((field, index) => (
+                      <div key={field.id} className="flex gap-2">
+                        <Input
+                          {...form.register(`includes.${index}`)}
+                          placeholder="e.g., Transport"
+                          className="bg-background border-border"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeInclude(index)}
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                    {includesFields.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4 border border-dashed border-border rounded-lg">
+                        No items added yet
+                      </p>
                     )}
-                  />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Excludes</Label>
-                  <Controller
-                    control={form.control}
-                    name="excludes"
-                    render={({ field }) => (
-                      <TiptapEditor
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="List what's not included..."
-                      />
+
+                {/* Excludes */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold text-foreground">Excludes</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendExclude('')}
+                      className="gap-2 h-8"
+                    >
+                      <Plus className="w-3 h-3" /> Add
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {excludesFields.map((field, index) => (
+                      <div key={field.id} className="flex gap-2">
+                        <Input
+                          {...form.register(`excludes.${index}`)}
+                          placeholder="e.g., Tips"
+                          className="bg-background border-border"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeExclude(index)}
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                    {excludesFields.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4 border border-dashed border-border rounded-lg">
+                        No items added yet
+                      </p>
                     )}
-                  />
+                  </div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Section 7: Highlights */}
-          <Card id="highlights" className="border border-border bg-card shadow-sm">
+          {/* Section 5: Daily Itinerary */}
+          <Card id="days" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">7</span>
-                Highlights of Your Journey
+                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">5</span>
+                Daily Itinerary
               </CardTitle>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => appendHighlight({ 
-                  image: '', 
-                  dayTitle: '', 
-                  description: '',
-                  checkInHotel: '',
-                  roomType: '',
-                  dinnerOvernight: '',
-                  hotelName: ''
-                })}
+                onClick={addDay}
                 className="gap-2 border-border hover:bg-muted"
               >
-                <Plus className="w-4 h-4" /> Add New Highlight
+                <Plus className="w-4 h-4" /> Add Day
               </Button>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              {highlightFields.length === 0 ? (
+              {daysFields.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
                   <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
                     <Plus className="w-6 h-6 text-muted-foreground" />
                   </div>
-                  <p className="text-muted-foreground">No highlights added yet. Click "Add New Highlight" to showcase journey moments.</p>
+                  <p className="text-muted-foreground">No days added yet. Click "Add Day" to start building your itinerary.</p>
                 </div>
               ) : (
-                highlightFields.map((field, index) => (
+                daysFields.map((field, index) => (
                   <div key={field.id} className="border border-border rounded-lg p-6 bg-background hover:border-primary/50 transition-colors">
                     <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-3">
                         <GripVertical className="w-5 h-5 text-muted-foreground cursor-move" />
                         <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-md text-sm font-bold">
-                          Highlight {index + 1}
+                          Day {form.watch(`days.${index}.dayNumber`) || index + 1}
                         </span>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => removeHighlight(index)}
+                        onClick={() => removeDay(index)}
                         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                    
+
                     <div className="space-y-5">
-                      <ImageUpload
-                        label="Highlight Image"
-                        value={form.watch(`highlights.${index}.image`)}
-                        onChange={(val) => form.setValue(`highlights.${index}.image`, val)}
-                      />
-                      
+                      {/* Day Image */}
                       <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-foreground">Day / Title <span className="text-destructive">*</span></Label>
+                        <Label className="text-sm font-semibold text-foreground">Day Image <span className="text-destructive">*</span></Label>
+                        <div className={`border-2 rounded-lg overflow-hidden ${
+                          (form.formState.errors.days as any)?.[index]?.image 
+                            ? 'border-destructive' 
+                            : 'border-border'
+                        }`}>
+                          <ImageUpload
+                            label=""
+                            value={form.watch(`days.${index}.image`)}
+                            onChange={(val) => {
+                              form.setValue(`days.${index}.image`, val, { shouldValidate: true });
+                              // Clear error when image is set
+                              if (val?.trim()) {
+                                form.clearErrors(`days.${index}.image`);
+                              }
+                            }}
+                          />
+                        </div>
+                        {(form.formState.errors.days as any)?.[index]?.image && (
+                          <p className="text-sm text-destructive flex items-center gap-1">
+                            <span className="text-xs">●</span> Day image is required
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Basic Info Row */}
+                      <div className="grid md:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-foreground">Day Number <span className="text-destructive">*</span></Label>
+                          <Input
+                            type="number"
+                            {...form.register(`days.${index}.dayNumber`, { required: true })}
+                            placeholder="e.g., 1"
+                            className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                              (form.formState.errors.days as any)?.[index]?.dayNumber 
+                                ? 'border-destructive focus:border-destructive' 
+                                : 'border-border focus:border-primary'
+                            }`}
+                          />
+                          {(form.formState.errors.days as any)?.[index]?.dayNumber && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> Day number is required
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-foreground">Location</Label>
+                          <Input
+                            {...form.register(`days.${index}.location`)}
+                            placeholder="e.g., Sigiriya"
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-foreground">Topic <span className="text-destructive">*</span></Label>
+                          <Input
+                            {...form.register(`days.${index}.topic`, { required: true })}
+                            placeholder="e.g., Visit Lion Rock"
+                            className={`bg-background border-2 focus:ring-1 focus:ring-primary ${
+                              (form.formState.errors.days as any)?.[index]?.topic 
+                                ? 'border-destructive focus:border-destructive' 
+                                : 'border-border focus:border-primary'
+                            }`}
+                          />
+                          {(form.formState.errors.days as any)?.[index]?.topic && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> Topic is required
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Sub Topic */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Sub Topic</Label>
                         <Input
-                          {...form.register(`highlights.${index}.dayTitle`)}
-                          placeholder="e.g., Day 1 – AIRPORT / Pinnawala Elephant Orphanage"
-                          className="bg-background border-border focus:border-primary"
+                          {...form.register(`days.${index}.subTopic`)}
+                          placeholder="e.g., Morning Climb"
+                          className="bg-background border-border"
                         />
                       </div>
-                      
+
+                      {/* Description */}
                       <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-foreground">Description</Label>
-                        <Controller
-                          control={form.control}
-                          name={`highlights.${index}.description`}
-                          render={({ field }) => (
-                            <TiptapEditor
-                              value={field.value}
-                              onChange={field.onChange}
-                              placeholder="Describe this highlight..."
-                            />
-                          )}
+                        <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
+                        <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                          (form.formState.errors.days as any)?.[index]?.description 
+                            ? 'border-destructive' 
+                            : 'border-border'
+                        }`}>
+                          <Controller
+                            control={form.control}
+                            name={`days.${index}.description`}
+                            rules={{ required: true }}
+                            render={({ field }) => (
+                              <div className="max-h-[300px] overflow-y-auto">
+                                <TiptapEditor
+                                  value={field.value}
+                                  onChange={(val) => {
+                                    field.onChange(val);
+                                    if (val && val.trim()) {
+                                      form.clearErrors(`days.${index}.description`);
+                                    }
+                                  }}
+                                  placeholder="Describe the day's activities..."
+                                />
+                              </div>
+                            )}
+                          />
+                        </div>
+                        {(form.formState.errors.days as any)?.[index]?.description && (
+                          <p className="text-sm text-destructive flex items-center gap-1">
+                            <span className="text-xs">●</span> Description is required
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Meal Plan */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-foreground">Meal Plan</Label>
+                        <Input
+                          {...form.register(`days.${index}.mealPlan`)}
+                          placeholder="e.g., Lunch at local restaurant"
+                          className="bg-background border-border"
                         />
                       </div>
 
                       <Separator />
 
+                      {/* Accommodation Section */}
                       <div>
-                        <h5 className="text-sm font-semibold text-foreground mb-4">Extra Details</h5>
-                        <div className="grid md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label className="text-sm text-foreground">Check-in Hotel</Label>
-                            <Input {...form.register(`highlights.${index}.checkInHotel`)} className="bg-background border-border focus:border-primary" />
-                          </div>
-                          <div className="space-y-2">
-                            <Label className="text-sm text-foreground">Room Type</Label>
-                            <Input {...form.register(`highlights.${index}.roomType`)} className="bg-background border-border focus:border-primary" />
-                          </div>
-                          <div className="space-y-2">
-                            <Label className="text-sm text-foreground">Dinner & Overnight Stay</Label>
-                            <Input {...form.register(`highlights.${index}.dinnerOvernight`)} className="bg-background border-border focus:border-primary" />
-                          </div>
-                          <div className="space-y-2">
-                            <Label className="text-sm text-foreground">Hotel Name</Label>
-                            <Input {...form.register(`highlights.${index}.hotelName`)} className="bg-background border-border focus:border-primary" />
-                          </div>
+                        <div className="flex items-center justify-between mb-4">
+                          <Label className="text-sm font-semibold text-foreground">Accommodation Details</Label>
+                          <Controller
+                            control={form.control}
+                            name={`days.${index}.accommodation`}
+                            render={({ field }) => (
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                                <span className="text-sm text-muted-foreground">
+                                  {field.value ? 'Enabled' : 'Disabled'}
+                                </span>
+                              </div>
+                            )}
+                          />
                         </div>
+
+                        {form.watch(`days.${index}.accommodation`) && (
+                          <div className="grid md:grid-cols-3 gap-4 p-4 bg-muted/20 rounded-lg border border-border">
+                            <div className="space-y-2">
+                              <Label className="text-sm text-foreground">Hotel Name</Label>
+                              <Input
+                                {...form.register(`days.${index}.hotelName`)}
+                                placeholder="Hotel name"
+                                className="bg-background border-border"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm text-foreground">Hotel Location</Label>
+                              <Input
+                                {...form.register(`days.${index}.hotelLocation`)}
+                                placeholder="Hotel location"
+                                className="bg-background border-border"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm text-foreground">Room Type</Label>
+                              <Input
+                                {...form.register(`days.${index}.roomType`)}
+                                placeholder="e.g., Deluxe"
+                                className="bg-background border-border"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
+
+                      {/* Destination & Thing To Do IDs - HIDDEN
+                      <Separator />
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <Controller
+                          control={form.control}
+                          name={`days.${index}.destinationIds`}
+                          render={({ field }) => (
+                            <MultiSelectInput
+                              value={field.value}
+                              onChange={field.onChange}
+                              label="Destination IDs"
+                              placeholder="Add destination ID..."
+                            />
+                          )}
+                        />
+                        <Controller
+                          control={form.control}
+                          name={`days.${index}.thingToDoIds`}
+                          render={({ field }) => (
+                            <MultiSelectInput
+                              value={field.value}
+                              onChange={field.onChange}
+                              label="Thing To Do IDs"
+                              placeholder="Add activity ID..."
+                            />
+                          )}
+                        />
+                      </div>
+                      */}
                     </div>
                   </div>
                 ))
@@ -712,17 +1267,15 @@ export default function TourForm() {
                     document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
                     setActiveSection(section.id);
                   }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                    activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                  }`}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    }`}
                 >
-                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                    activeSection === section.id 
-                      ? 'bg-primary-foreground/20 text-primary-foreground' 
-                      : 'bg-muted text-muted-foreground'
-                  }`}>{index + 1}</span>
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
+                    }`}>{index + 1}</span>
                   <span className="flex-1">{section.label}</span>
                   {activeSection === section.id && (
                     <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
@@ -731,7 +1284,7 @@ export default function TourForm() {
               ))}
             </CardContent>
           </Card>
-          
+
           {/* Helper Card */}
           <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
             <CardContent className="pt-4 pb-4">
@@ -740,7 +1293,7 @@ export default function TourForm() {
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">Pro Tip</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Save your draft regularly. Unpublished packages are only visible to admins.
+                    Build detailed day-by-day itineraries with accommodation and activity links for a complete tour experience.
                   </p>
                 </div>
               </div>

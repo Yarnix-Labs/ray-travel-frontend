@@ -1,34 +1,168 @@
-
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bell, Check, Clock, Calendar, MessageSquare, AlertTriangle, Trash2, CheckCircle2, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Bell, Check, Clock, Calendar, MessageSquare, AlertTriangle, Trash2, CheckCircle2, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Star, Lock, CheckCheck } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { cn } from "@/lib/utils";
-import { useNotification, Notification } from "@/admin/context/NotificationContext";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useNotification } from "@/admin/context/NotificationContext";
+import { notificationService, Notification, NotificationStats } from "@/admin/services/notificationService";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function Notifications() {
-    const { notifications, markAllRead, markRead, deleteNotification, unreadCount } = useNotification();
+    const { toast } = useToast();
+    const { 
+        notifications: contextNotifications, 
+        stats: contextStats, 
+        loading: contextLoading,
+        fetchNotifications: fetchContextNotifications,
+        markAllRead: contextMarkAllRead,
+        markRead: contextMarkRead,
+        favorite,
+        unfavorite
+    } = useNotification();
+    
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [stats, setStats] = useState<NotificationStats>({ totalUnread: 0, totalRead: 0 });
     const [searchQuery, setSearchQuery] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
+    const [loading, setLoading] = useState(false);
     
     // Pagination States
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-    const [activeTab, setActiveTab] = useState("all");
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
+    const [hasNextPage, setHasNextPage] = useState(false);
+    const [hasPreviousPage, setHasPreviousPage] = useState(false);
+    const [activeTab, setActiveTab] = useState<"all" | "unread" | "read" | "favorites">("all");
 
-    // Reset pagination when filters change
+    // Sync with context on mount
     useEffect(() => {
-        setCurrentPage(1);
-    }, [searchQuery, typeFilter, activeTab]);
+        fetchContextNotifications();
+    }, [fetchContextNotifications]);
 
-    const getIcon = (type: Notification["type"]) => {
-        switch (type) {
+    // Update local state when context changes
+    useEffect(() => {
+        setNotifications(contextNotifications);
+        setStats(contextStats);
+    }, [contextNotifications, contextStats]);
+
+    const [fetching, setFetching] = useState(false);
+
+    // Fetch notifications with pagination
+    const fetchNotifications = async (page: number = 1, showLoading: boolean = true) => {
+        if (showLoading) {
+            setLoading(true);
+        } else {
+            setFetching(true);
+        }
+        try {
+            let response;
+            if (activeTab === "favorites") {
+                response = await notificationService.getFavorites(page);
+            } else {
+                response = await notificationService.getAll(page);
+            }
+
+            if (response.success) {
+                setNotifications(response.data.items);
+                setStats(response.data.stats);
+                setCurrentPage(response.data.meta.page);
+                setTotalPages(response.data.meta.totalPages);
+                setTotalItems(response.data.meta.total);
+                setHasNextPage(response.data.meta.hasNextPage);
+                setHasPreviousPage(response.data.meta.hasPreviousPage);
+            }
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to fetch notifications",
+                variant: "destructive",
+            });
+        } finally {
+            setLoading(false);
+            setFetching(false);
+        }
+    };
+
+    // Fetch on mount and when tab/page changes
+    useEffect(() => {
+        fetchNotifications(1);
+    }, [activeTab]);
+
+    // Handle page change
+    const handlePageChange = (page: number) => {
+        fetchNotifications(page, false);
+    };
+
+    // Mark all as read
+    const handleMarkAllRead = async () => {
+        try {
+            await contextMarkAllRead();
+            toast({
+                title: "Success",
+                description: "All notifications marked as read",
+            });
+            fetchNotifications(currentPage);
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to mark all as read",
+                variant: "destructive",
+            });
+        }
+    };
+
+    // Mark single as read
+    const handleMarkRead = async (id: number) => {
+        try {
+            await contextMarkRead(id);
+            toast({
+                title: "Success",
+                description: "Notification marked as read",
+            });
+            fetchNotifications(currentPage);
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to mark as read",
+                variant: "destructive",
+            });
+        }
+    };
+
+    // Toggle favorite
+    const handleToggleFavorite = async (id: number, isFavorite: boolean) => {
+        try {
+            if (isFavorite) {
+                await unfavorite(id);
+            } else {
+                await favorite(id);
+            }
+            
+            toast({
+                title: "Success",
+                description: isFavorite ? "Removed from favorites" : "Added to favorites",
+            });
+            fetchNotifications(currentPage);
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to update favorite status",
+                variant: "destructive",
+            });
+        }
+    };
+
+    const getIcon = (type: string) => {
+        switch (type.toLowerCase()) {
+            case "auth": return <Lock className="h-5 w-5 text-blue-500" />;
+            case "success": return <CheckCheck className="h-5 w-5 text-green-500" />;
             case "booking": return <Calendar className="h-5 w-5 text-blue-500" />;
             case "review": return <MessageSquare className="h-5 w-5 text-green-500" />;
             case "alert": return <AlertTriangle className="h-5 w-5 text-amber-500" />;
@@ -36,8 +170,10 @@ export default function Notifications() {
         }
     };
 
-    const getBgColor = (type: Notification["type"]) => {
-        switch (type) {
+    const getBgColor = (type: string) => {
+        switch (type.toLowerCase()) {
+            case "auth": return "bg-blue-500/10";
+            case "success": return "bg-green-500/10";
             case "booking": return "bg-blue-500/10";
             case "review": return "bg-green-500/10";
             case "alert": return "bg-amber-500/10";
@@ -45,26 +181,55 @@ export default function Notifications() {
         }
     };
 
-    const filteredNotifications = useMemo(() => {
-        return notifications.filter(n => {
-            const matchesSearch = n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                n.message.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesType = typeFilter === "all" || n.type === typeFilter;
-            const matchesStatus = activeTab === "all" ? true : 
-                                activeTab === "unread" ? !n.isRead : n.isRead;
-            
-            return matchesSearch && matchesType && matchesStatus;
-        });
-    }, [notifications, searchQuery, typeFilter, activeTab]);
+    const formatDate = (dateString: string) => {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffInMs = now.getTime() - date.getTime();
+        const diffInMins = Math.floor(diffInMs / 60000);
+        const diffInHours = Math.floor(diffInMs / 3600000);
+        const diffInDays = Math.floor(diffInMs / 86400000);
 
-    const paginatedNotifications = useMemo(() => {
-        const start = (currentPage - 1) * pageSize;
-        const end = start + pageSize;
-        return filteredNotifications.slice(start, end);
-    }, [filteredNotifications, currentPage, pageSize]);
+        if (diffInMins < 1) return "Just now";
+        if (diffInMins < 60) return `${diffInMins}m ago`;
+        if (diffInHours < 24) return `${diffInHours}h ago`;
+        if (diffInDays < 7) return `${diffInDays}d ago`;
+        
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    };
+
+    // Filter notifications based on search and type
+    const filteredNotifications = notifications.filter(n => {
+        const matchesSearch = n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            n.message.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesType = typeFilter === "all" || n.type?.toLowerCase() === typeFilter.toLowerCase();
+        const matchesStatus = activeTab === "all" ? true : 
+                            activeTab === "unread" ? !n.isRead : 
+                            activeTab === "read" ? n.isRead :
+                            activeTab === "favorites" ? n.isFavorite : true;
+        
+        return matchesSearch && matchesType && matchesStatus;
+    });
 
     const NotificationList = ({ items }: { items: Notification[] }) => {
-        if (filteredNotifications.length === 0) {
+        if (loading) {
+            return (
+                <div className="flex flex-col items-center justify-center py-16">
+                    <Loader size="lg" />
+                    <p className="text-muted-foreground text-sm mt-4">Loading notifications...</p>
+                </div>
+            );
+        }
+
+        if (fetching) {
+            return (
+                <div className="flex flex-col items-center justify-center py-16">
+                    <Loader size="lg" />
+                    <p className="text-muted-foreground text-sm mt-4">Updating...</p>
+                </div>
+            );
+        }
+
+        if (items.length === 0) {
             return (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                     <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -102,9 +267,9 @@ export default function Notifications() {
                             >
                                 <div className={cn(
                                     "h-10 w-10 rounded-full flex items-center justify-center shrink-0 transition-colors mt-0.5",
-                                    notification.isRead ? "bg-muted" : getBgColor(notification.type)
+                                    notification.isRead ? "bg-muted" : getBgColor(notification.type || "")
                                 )}>
-                                    {getIcon(notification.type)}
+                                    {getIcon(notification.type || "")}
                                 </div>
                                 <div className="flex-1 min-w-0 space-y-1">
                                     <div className="flex items-start justify-between gap-2">
@@ -115,9 +280,12 @@ export default function Notifications() {
                                             {!notification.isRead && (
                                                 <Badge variant="secondary" className="h-5 px-1.5 text-[10px] bg-primary/10 text-primary hover:bg-primary/20">New</Badge>
                                             )}
+                                            {notification.isFavorite && (
+                                                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                                            )}
                                         </div>
                                         <span className="text-xs text-muted-foreground flex items-center gap-1 shrink-0 whitespace-nowrap">
-                                            <Clock className="h-3 w-3" /> {notification.createdAt}
+                                            <Clock className="h-3 w-3" /> {formatDate(notification.createdAt)}
                                         </span>
                                     </div>
                                     <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
@@ -125,26 +293,31 @@ export default function Notifications() {
                                     </p>
                                 </div>
                                 <div className="flex flex-col gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity justify-center">
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className={cn(
+                                            "h-8 w-8 hover:bg-amber-500/10",
+                                            notification.isFavorite ? "text-amber-500" : "text-muted-foreground hover:text-amber-500"
+                                        )}
+                                        onClick={() => handleToggleFavorite(notification.id, notification.isFavorite)} 
+                                        title={notification.isFavorite ? "Remove from favorites" : "Add to favorites"}
+                                        disabled={contextLoading}
+                                    >
+                                        {contextLoading ? <Loader size="sm" /> : <Star className={cn("h-4 w-4", notification.isFavorite && "fill-current")} />}
+                                    </Button>
                                     {!notification.isRead && (
                                         <Button 
                                             variant="ghost" 
                                             size="icon" 
                                             className="h-8 w-8 text-blue-500 hover:bg-blue-500/10 hover:text-blue-600" 
-                                            onClick={() => markRead(notification.id)} 
+                                            onClick={() => handleMarkRead(notification.id)} 
                                             title="Mark as read"
+                                            disabled={contextLoading}
                                         >
-                                            <CheckCircle2 className="h-4 w-4" />
+                                            {contextLoading ? <Loader size="sm" /> : <CheckCircle2 className="h-4 w-4" />}
                                         </Button>
                                     )}
-                                    <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" 
-                                        onClick={() => deleteNotification(notification.id)} 
-                                        title="Delete"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
                                 </div>
                             </div>
                         </motion.div>
@@ -162,18 +335,21 @@ export default function Notifications() {
                     <div>
                         <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
                         <p className="text-muted-foreground mt-1">
-                            Stay updated with booking alerts, system messages, and activities.
+                            Stay updated with your account activities and important updates.
                         </p>
                     </div>
                      <div className="flex gap-2">
-                        {unreadCount > 0 && (
+                        {stats.totalUnread > 0 && (
                             <Button 
-                                onClick={markAllRead} 
+                                onClick={handleMarkAllRead} 
                                 variant="outline"
                                 className="gap-2"
+                                disabled={contextLoading}
                             >
-                                <Check className="w-4 h-4" />
-                                Mark all as read
+                                <ButtonLoader loading={contextLoading}>
+                                    <Check className="w-4 h-4" />
+                                    Mark all as read
+                                </ButtonLoader>
                             </Button>
                         )}
                     </div>
@@ -181,22 +357,29 @@ export default function Notifications() {
 
                 {/* Main Content */}
                 <Card className="border border-border bg-white dark:bg-card shadow-sm">
-                    <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
+                    <Tabs defaultValue="all" className="w-full" onValueChange={(value) => setActiveTab(value as any)}>
                         <div className="p-4 border-b border-border space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <TabsList className="bg-muted/50 p-1 h-10 w-fit">
                                     <TabsTrigger value="all" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
-                                        All Notifications
-                                        <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">{notifications.length}</Badge>
+                                        All
+                                        <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">{totalItems}</Badge>
                                     </TabsTrigger>
                                     <TabsTrigger value="unread" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                                         Unread
-                                        {unreadCount > 0 && (
-                                            <Badge variant="default" className="ml-2 h-5 px-1.5 text-[10px] bg-primary text-primary-foreground">{unreadCount}</Badge>
+                                        {stats.totalUnread > 0 && (
+                                            <Badge variant="default" className="ml-2 h-5 px-1.5 text-[10px] bg-primary text-primary-foreground">{stats.totalUnread}</Badge>
                                         )}
                                     </TabsTrigger>
                                     <TabsTrigger value="read" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                                         Read
+                                        {stats.totalRead > 0 && (
+                                            <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">{stats.totalRead}</Badge>
+                                        )}
+                                    </TabsTrigger>
+                                    <TabsTrigger value="favorites" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                                        <Star className="h-3.5 w-3.5 mr-1" />
+                                        Favorites
                                     </TabsTrigger>
                                 </TabsList>
 
@@ -219,9 +402,10 @@ export default function Notifications() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="all">All Types</SelectItem>
+                                            <SelectItem value="auth">Auth</SelectItem>
+                                            <SelectItem value="success">Success</SelectItem>
                                             <SelectItem value="booking">Bookings</SelectItem>
                                             <SelectItem value="review">Reviews</SelectItem>
-                                            <SelectItem value="system">System</SelectItem>
                                             <SelectItem value="alert">Alerts</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -232,76 +416,62 @@ export default function Notifications() {
                         <CardContent className="p-0">
                             <ScrollArea className="h-[600px] p-4">
                                 <TabsContent value="all" className="mt-0 space-y-4">
-                                    <NotificationList items={paginatedNotifications} />
+                                    <NotificationList items={filteredNotifications} />
                                 </TabsContent>
                                 <TabsContent value="unread" className="mt-0 space-y-4">
-                                    <NotificationList items={paginatedNotifications} />
+                                    <NotificationList items={filteredNotifications} />
                                 </TabsContent>
                                 <TabsContent value="read" className="mt-0 space-y-4">
-                                    <NotificationList items={paginatedNotifications} />
+                                    <NotificationList items={filteredNotifications} />
+                                </TabsContent>
+                                <TabsContent value="favorites" className="mt-0 space-y-4">
+                                    <NotificationList items={filteredNotifications} />
                                 </TabsContent>
                             </ScrollArea>
                             
                             {/* Pagination */}
                             <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
                                 <div className="text-sm text-muted-foreground">
-                                    Showing {Math.min((currentPage - 1) * pageSize + 1, filteredNotifications.length)} to {Math.min(currentPage * pageSize, filteredNotifications.length)} of {filteredNotifications.length} notifications
+                                    Showing page {currentPage} of {totalPages} ({totalItems} total)
                                 </div>
-                                <div className="flex items-center gap-4">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm text-muted-foreground">Rows</span>
-                                        <Select value={String(pageSize)} onValueChange={(val) => { setPageSize(Number(val)); setCurrentPage(1); }}>
-                                            <SelectTrigger className="w-[70px] h-8 bg-background">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="5">5</SelectItem>
-                                                <SelectItem value="10">10</SelectItem>
-                                                <SelectItem value="20">20</SelectItem>
-                                                <SelectItem value="50">50</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-8 w-8"
-                                            onClick={() => setCurrentPage(1)}
-                                            disabled={currentPage === 1}
-                                        >
-                                            <ChevronsLeft className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-8 w-8"
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                            disabled={currentPage === 1}
-                                        >
-                                            <ChevronLeft className="h-4 w-4" />
-                                        </Button>
-                                        <span className="text-sm font-medium w-6 text-center">{currentPage}</span>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-8 w-8"
-                                            onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredNotifications.length / pageSize), p + 1))}
-                                            disabled={currentPage >= Math.ceil(filteredNotifications.length / pageSize)}
-                                        >
-                                            <ChevronRight className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-8 w-8"
-                                            onClick={() => setCurrentPage(Math.ceil(filteredNotifications.length / pageSize))}
-                                            disabled={currentPage >= Math.ceil(filteredNotifications.length / pageSize)}
-                                        >
-                                            <ChevronsRight className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => handlePageChange(1)}
+                                        disabled={!hasPreviousPage || loading}
+                                    >
+                                        <ChevronsLeft className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => handlePageChange(currentPage - 1)}
+                                        disabled={!hasPreviousPage || loading}
+                                    >
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <span className="text-sm font-medium px-3">{currentPage}</span>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => handlePageChange(currentPage + 1)}
+                                        disabled={!hasNextPage || loading}
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => handlePageChange(totalPages)}
+                                        disabled={!hasNextPage || loading}
+                                    >
+                                        <ChevronsRight className="h-4 w-4" />
+                                    </Button>
                                 </div>
                             </div>
                         </CardContent>

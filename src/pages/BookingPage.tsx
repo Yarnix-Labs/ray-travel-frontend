@@ -1,15 +1,24 @@
 import { useState } from "react";
-import { useParams, Navigate, Link } from "react-router-dom";
+import { useParams, Navigate, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getTourPackageBySlug } from "@/lib/data/tourPackages";
 import { Calendar, Users, Mail, Phone, Globe, MessageSquare, User } from "lucide-react";
+import { usePublicTourPackageById, useSendCreateBooking } from "@/hooks/usePublicData";
+import PageLoader from "@/components/PageLoader";
+import { AxiosError } from "axios";
 
 const BookingPage = () => {
-    const { slug } = useParams<{ slug: string }>();
-    const tourPackage = slug ? getTourPackageBySlug(slug) : undefined;
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
 
+    // String ID එක Number එකක් කරන්න
+    const tourPackageId = id ? Number(id) : undefined;
+
+    // ✅ All hooks must be called before any conditional returns
+    const { data: tourPackage, isLoading, error } = usePublicTourPackageById(tourPackageId);
+    
     const [formData, setFormData] = useState({
         arrivalDate: "",
         totalPax: "",
@@ -17,24 +26,246 @@ const BookingPage = () => {
         fullName: "",
         contactNo: "",
         email: "",
-        nationality: "",
+        country: "",
         message: ""
     });
 
-    if (!tourPackage) {
+    const [fieldErrors, setFieldErrors] = useState<{
+        arrivalDate?: string;
+        totalPax?: string;
+        fullName?: string;
+        contactNo?: string;
+        email?: string;
+        country?: string;
+        message?: string;
+    }>({});
+
+    const { mutate, isPending, isSuccess, isError, error: bookingError } = useSendCreateBooking();
+
+    // Conditional returns AFTER all hooks
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-background">
+                <Header />
+                <PageLoader />
+            </div>
+        );
+    }
+
+    if (error || !tourPackage) {
         return <Navigate to="/tour-packages" replace />;
     }
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        console.log("Booking Inquiry Submitted:", formData);
-        // Here you would typically send the data to an API
-        alert("Thank you for your inquiry! We will get back to you soon.");
+    // Validation functions
+    const validateArrivalDate = (date: string): string | undefined => {
+        if (!date.trim()) {
+            return "Arrival date is required";
+        }
+        const selectedDate = new Date(date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (selectedDate < today) {
+            return "Arrival date cannot be in the past";
+        }
+        return undefined;
+    };
+
+    const validateTotalPax = (pax: string): string | undefined => {
+        if (!pax.trim()) {
+            return "Total number of passengers is required";
+        }
+        const numPax = pax === "10+" ? 10 : Number(pax);
+        if (isNaN(numPax) || numPax < 1) {
+            return "Please select a valid number of passengers";
+        }
+        return undefined;
+    };
+
+    const validateFullName = (name: string): string | undefined => {
+        if (!name.trim()) {
+            return "Full name is required";
+        }
+        if (name.trim().length < 2) {
+            return "Full name must be at least 2 characters";
+        }
+        return undefined;
+    };
+
+    const validatePhone = (phone: string): string | undefined => {
+        if (!phone.trim()) {
+            return "Phone number is required";
+        }
+        // Phone must start with + and have country code (at least 2 digits after +)
+        const phoneRegex = /^\+[1-9]\d{1,14}$/;
+        if (!phoneRegex.test(phone.trim())) {
+            return "Phone number must start with + and include country code (e.g., +94771234567)";
+        }
+        return undefined;
+    };
+
+    const validateEmail = (email: string): string | undefined => {
+        if (!email.trim()) {
+            return "Email is required";
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return "Please enter a valid email address (e.g., john@example.com)";
+        }
+        return undefined;
+    };
+
+    const validateCountry = (country: string): string | undefined => {
+        if (!country.trim()) {
+            return "Country is required";
+        }
+        return undefined;
+    };
+
+    const validateMessage = (message: string): string | undefined => {
+        if (!message.trim()) {
+            return "Message is required";
+        }
+        if (message.trim().length < 10) {
+            return "Message must be at least 10 characters";
+        }
+        return undefined;
+    };
+
+    const handleFieldChange = (field: keyof typeof formData, value: string) => {
+        setFormData({ ...formData, [field]: value });
+        // Clear error for this field when user starts typing
+        if (fieldErrors[field]) {
+            setFieldErrors({ ...fieldErrors, [field]: undefined });
+        }
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        handleFieldChange(name as keyof typeof formData, value);
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        // Validate all fields
+        const errors: typeof fieldErrors = {};
+        
+        const arrivalDateError = validateArrivalDate(formData.arrivalDate);
+        if (arrivalDateError) errors.arrivalDate = arrivalDateError;
+
+        const totalPaxError = validateTotalPax(formData.totalPax);
+        if (totalPaxError) errors.totalPax = totalPaxError;
+
+        const fullNameError = validateFullName(formData.fullName);
+        if (fullNameError) errors.fullName = fullNameError;
+
+        const phoneError = validatePhone(formData.contactNo);
+        if (phoneError) errors.contactNo = phoneError;
+
+        const emailError = validateEmail(formData.email);
+        if (emailError) errors.email = emailError;
+
+        const countryError = validateCountry(formData.country);
+        if (countryError) errors.country = countryError;
+
+        const messageError = validateMessage(formData.message);
+        if (messageError) errors.message = messageError;
+
+        // If there are errors, set them and stop submission
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors);
+            return;
+        }
+
+        // Clear any previous errors
+        setFieldErrors({});
+
+        // Prepare payload for API
+        const passengers = formData.totalPax === "10+" ? 10 : Number(formData.totalPax);
+        const fullNameWithTitle = `${formData.title} ${formData.fullName}`.trim();
+
+        // Convert date string to ISO-8601 DateTime format (backend expects full DateTime)
+        // Format: "2026-02-26" -> "2026-02-26T00:00:00.000Z"
+        // Create date at midnight UTC to avoid timezone issues
+        const arrivalDateISO = formData.arrivalDate 
+            ? `${formData.arrivalDate}T00:00:00.000Z`
+            : '';
+
+        const bookingPayload = {
+            tourPackageId: tourPackage.id,
+            name: fullNameWithTitle,
+            country: formData.country,
+            phoneNumber: formData.contactNo.trim(),
+            passengers: passengers,
+            email: formData.email.trim(),
+            whatsapp: formData.contactNo.trim(), // Using same number for WhatsApp
+            clientMessage: formData.message.trim(),
+            arrivalDate: arrivalDateISO,
+        };
+
+        console.log("📤 Sending booking inquiry with payload:", bookingPayload);
+
+        mutate(bookingPayload, {
+            onSuccess: () => {
+                // Reset form and errors
+                setFormData({
+                    arrivalDate: "",
+                    totalPax: "",
+                    title: "Mr.",
+                    fullName: "",
+                    contactNo: "",
+                    email: "",
+                    country: "",
+                    message: ""
+                });
+                setFieldErrors({});
+            },
+            onError: (err) => {
+                console.error("❌ Booking form error:", err);
+            },
+        });
+    };
+
+    // Extract error message from Axios error
+    const getErrorMessage = () => {
+        if (bookingError) {
+            const axiosError = bookingError as AxiosError<{ 
+                message?: string; 
+                error?: string | { 
+                    code?: string; 
+                    fields?: Array<{ field?: string; message?: string; [key: string]: any }> 
+                };
+                [key: string]: any;
+            }>;
+            
+            if (axiosError.response?.data) {
+                const errorData = axiosError.response.data;
+                console.log("🔍 Full error response:", errorData);
+                
+                // Handle validation errors with fields array
+                if (errorData.error && typeof errorData.error === 'object' && errorData.error !== null) {
+                    const errorObj = errorData.error as any;
+                    if (Array.isArray(errorObj.fields) && errorObj.fields.length > 0) {
+                        const fieldErrors = errorObj.fields.map((f: any) => {
+                            const fieldName = f.field || f.path || 'Field';
+                            const fieldMessage = f.message || f.msg || 'Invalid value';
+                            return `${fieldName}: ${fieldMessage}`;
+                        }).join('; ');
+                        return `Validation failed: ${fieldErrors}`;
+                    }
+                }
+                 
+                // Fallback to message or error string
+                return errorData.message || 
+                       (typeof errorData.error === 'string' ? errorData.error : 
+                        (typeof errorData.error === 'object' && errorData.error?.code ? 
+                         `Error ${errorData.error.code}: ${errorData.message || 'Validation failed'}` : 
+                         axiosError.message)) || 
+                       "Failed to submit booking. Please try again.";
+            }
+            return axiosError.message || "Failed to submit booking. Please try again.";
+        }
+        return "";
     };
 
     return (
@@ -95,7 +326,7 @@ const BookingPage = () => {
                             </div>
                             <div>
                                 <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none mb-1">Duration</p>
-                                <p className="text-sm font-bold text-slate-700">{tourPackage.duration}</p>
+                                <p className="text-sm font-bold text-slate-700">{tourPackage.packageDuration}</p>
                             </div>
                         </div>
                         <div className="w-px h-8 bg-slate-200 hidden md:block" />
@@ -115,7 +346,7 @@ const BookingPage = () => {
                             </div>
                             <div>
                                 <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none mb-1">Reference</p>
-                                <p className="text-sm font-bold text-slate-700">{tourPackage.refNo}</p>
+                                <p className="text-sm font-bold text-slate-700">{tourPackage.tourRefNumber}</p>
                             </div>
                         </div>
                     </motion.div>
@@ -138,43 +369,51 @@ const BookingPage = () => {
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <Calendar className="w-4 h-4 text-blue-600" />
-                                            Arrival Date.
+                                            Arrival Date *
                                         </label>
                                         <input
                                             type="date"
                                             name="arrivalDate"
-                                            required
                                             value={formData.arrivalDate}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                                fieldErrors.arrivalDate ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                            }`}
                                         />
+                                        {fieldErrors.arrivalDate && (
+                                            <p className="text-xs text-red-600 mt-1">{fieldErrors.arrivalDate}</p>
+                                        )}
                                     </div>
 
                                     {/* Total Pax */}
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <Users className="w-4 h-4 text-blue-600" />
-                                            Total No Of Pax.
+                                            Total No Of Pax *
                                         </label>
                                         <select
                                             name="totalPax"
-                                            required
                                             value={formData.totalPax}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer"
+                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
+                                                fieldErrors.totalPax ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                            }`}
                                         >
                                             <option value="">--select--</option>
                                             {[1, 2, 3, 4, 5, 6, 7, 8, 9, "10+"].map(num => (
                                                 <option key={num} value={num}>{num}</option>
                                             ))}
                                         </select>
+                                        {fieldErrors.totalPax && (
+                                            <p className="text-xs text-red-600 mt-1">{fieldErrors.totalPax}</p>
+                                        )}
                                     </div>
 
                                     {/* Full Name */}
                                     <div className="space-y-2 md:col-span-1">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <User className="w-4 h-4 text-blue-600" />
-                                            Enter Full Name
+                                            Enter Full Name *
                                         </label>
                                         <div className="flex gap-2">
                                             <select
@@ -188,15 +427,21 @@ const BookingPage = () => {
                                                 <option value="Mrs.">Mrs.</option>
                                                 <option value="Dr.">Dr.</option>
                                             </select>
-                                            <input
-                                                type="text"
-                                                name="fullName"
-                                                placeholder="Name"
-                                                required
-                                                value={formData.fullName}
-                                                onChange={handleChange}
-                                                className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
-                                            />
+                                            <div className="flex-1">
+                                                <input
+                                                    type="text"
+                                                    name="fullName"
+                                                    placeholder="Name"
+                                                    value={formData.fullName}
+                                                    onChange={handleChange}
+                                                    className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                                        fieldErrors.fullName ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                                    }`}
+                                                />
+                                                {fieldErrors.fullName && (
+                                                    <p className="text-xs text-red-600 mt-1">{fieldErrors.fullName}</p>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
 
@@ -204,50 +449,59 @@ const BookingPage = () => {
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <Phone className="w-4 h-4 text-blue-600" />
-                                            Your Contact No.
+                                            Your Contact No. *
                                         </label>
                                         <input
                                             type="tel"
                                             name="contactNo"
-                                            placeholder="Contact No."
-                                            required
+                                            placeholder="Phone Number (e.g., +94771234567)"
                                             value={formData.contactNo}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                                fieldErrors.contactNo ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                            }`}
                                         />
+                                        {fieldErrors.contactNo && (
+                                            <p className="text-xs text-red-600 mt-1">{fieldErrors.contactNo}</p>
+                                        )}
                                     </div>
 
                                     {/* Email */}
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <Mail className="w-4 h-4 text-blue-600" />
-                                            Your Email Address.
+                                            Your Email Address *
                                         </label>
                                         <input
                                             type="email"
                                             name="email"
                                             placeholder="Email Address"
-                                            required
                                             value={formData.email}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                                fieldErrors.email ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                            }`}
                                         />
+                                        {fieldErrors.email && (
+                                            <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
+                                        )}
                                     </div>
 
-                                    {/* Nationality */}
+                                    {/* Country */}
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                             <Globe className="w-4 h-4 text-blue-600" />
-                                            Your Nationality .
+                                            Your Country *
                                         </label>
                                         <select
-                                            name="nationality"
-                                            required
-                                            value={formData.nationality}
+                                            name="country"
+                                            value={formData.country}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer"
+                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
+                                                fieldErrors.country ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                            }`}
                                         >
-                                            <option value="">-- Nationality Or Passport Issued Country --</option>
+                                            <option value="">-- Country Or Passport Issued Country --</option>
                                             <option value="Sri Lankan">Sri Lankan</option>
                                             <option value="British">British</option>
                                             <option value="American">American</option>
@@ -257,6 +511,9 @@ const BookingPage = () => {
                                             <option value="French">French</option>
                                             <option value="Other">Other</option>
                                         </select>
+                                        {fieldErrors.country && (
+                                            <p className="text-xs text-red-600 mt-1">{fieldErrors.country}</p>
+                                        )}
                                     </div>
                                 </div>
 
@@ -264,7 +521,7 @@ const BookingPage = () => {
                                 <div className="space-y-2">
                                     <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                                         <MessageSquare className="w-4 h-4 text-blue-600" />
-                                        Enter your message.
+                                        Enter your message *
                                     </label>
                                     <textarea
                                         name="message"
@@ -272,25 +529,45 @@ const BookingPage = () => {
                                         rows={4}
                                         value={formData.message}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none"
+                                        className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none ${
+                                            fieldErrors.message ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
+                                        }`}
                                     />
+                                    {fieldErrors.message && (
+                                        <p className="text-xs text-red-600 mt-1">{fieldErrors.message}</p>
+                                    )}
                                 </div>
+
+                                {/* Success Message */}
+                                {isSuccess && (
+                                    <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+                                        ✅ Booking inquiry submitted successfully! We'll get back to you soon.
+                                    </div>
+                                )}
+
+                                {/* Backend Error Message */}
+                                {isError && getErrorMessage() && (
+                                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                                        ❌ {getErrorMessage()}
+                                    </div>
+                                )}
 
                                 <div className="flex justify-end pt-4">
                                     <button
                                         type="submit"
-                                        className="group relative inline-flex items-center gap-3 px-8 py-3 bg-[#0ea5e9] text-white rounded-xl font-bold text-base hover:bg-[#0284c7] transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5"
+                                        disabled={isPending}
+                                        className="group relative inline-flex items-center gap-3 px-8 py-3 bg-[#0ea5e9] text-white rounded-xl font-bold text-base hover:bg-[#0284c7] transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                                     >
-                                        Enquire Now »
+                                        {isPending ? "Submitting..." : "Enquire Now »"}
                                     </button>
                                 </div>
                             </form>
                         </div>
                     </motion.div>
                 </div>
-      </section>
+            </section>
 
-      <Footer />
+            <Footer />
         </div>
     );
 };

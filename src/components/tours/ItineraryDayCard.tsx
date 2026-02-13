@@ -2,8 +2,6 @@ import { DayItinerary } from "@/lib/data/tourPackages";
 import { Building2, Utensils, MapPin, Activity, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { destinations } from "@/lib/data/destinations";
-import { thingsToDo } from "@/lib/data/thingsToDo";
 import {
     Dialog,
     DialogContent,
@@ -25,13 +23,23 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
         data: any;
     } | null>(null);
 
-    const relatedDestinations = day.destinationSlugs?.map(slug =>
-        destinations.find(d => d.slug === slug)
-    ).filter(Boolean) || [];
+    // Build title from topic and subTopic
+    const title = day.subTopic 
+        ? `${day.topic} - ${day.subTopic}` 
+        : day.topic;
 
-    const relatedActivities = day.activitySlugs?.map(slug =>
-        thingsToDo.find(a => a.slug === slug)
-    ).filter(Boolean) || [];
+    // Build accommodation text from hotel details
+    const accommodationText = day.accommodation && day.hotelName
+        ? day.hotelLocation
+            ? `${day.hotelName} - ${day.hotelLocation}`
+            : day.hotelName
+        : null;
+
+    // Note: destinations and thingsToDo are now arrays of IDs, not slugs
+    // For now, we'll skip displaying them until we have a way to fetch by ID
+    // TODO: Implement fetching destinations/thingsToDo by ID if needed
+    const relatedDestinations: any[] = [];
+    const relatedActivities: any[] = [];
 
     return (
         <div className="flex gap-3 md:gap-4 relative group">
@@ -57,12 +65,18 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                     <div className="relative z-10 border-b border-slate-50 p-5 flex flex-col md:flex-row md:items-center gap-4 bg-white">
                         <div className="flex items-center gap-3">
                             <span className="bg-red-600 text-white font-bold px-3 py-1 text-sm rounded mx-0 shadow-sm whitespace-nowrap">
-                                Day - {day.day}
+                                Day - {day.dayNumber}
                             </span>
                             <h3 className="text-xl md:text-2xl font-bold text-blue-900 leading-tight">
-                                {day.title}
+                                {title}
                             </h3>
                         </div>
+                        {day.location && (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <MapPin className="w-4 h-4" />
+                                <span className="text-sm">{day.location}</span>
+                            </div>
+                        )}
                     </div>
 
                     {/* Body */}
@@ -78,7 +92,7 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                 <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
                                     {relatedDestinations.map((dest: any) => (
                                         <button
-                                            key={dest.slug}
+                                            key={dest.slug || dest.id}
                                             onClick={() => setSelectedEntity({ type: 'destination', data: dest })}
                                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100"
                                         >
@@ -88,7 +102,7 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                     ))}
                                     {relatedActivities.map((act: any) => (
                                         <button
-                                            key={act.slug}
+                                            key={act.slug || act.id}
                                             onClick={() => setSelectedEntity({ type: 'activity', data: act })}
                                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100"
                                         >
@@ -98,60 +112,43 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                     ))}
                                 </div>
                             )}
-
-                            {day.activities && (
-                                <div className="space-y-4 mt-6">
-                                    {day.activities.map((activity, font_index) => (
-                                        <div key={font_index} className="bg-muted/30 p-4 rounded-lg">
-                                            <h4 className="font-semibold text-blue-900 mb-2">
-                                                {activity.title}
-                                            </h4>
-                                            <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-2">
-                                                {activity.items.map((item, i) => (
-                                                    <li key={i}>{item}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
                         </div>
 
                         <div className="relative h-64 lg:h-auto min-h-[250px] rounded-lg overflow-hidden">
                             <img
                                 src={image}
-                                alt={day.title}
+                                alt={title}
                                 className="absolute inset-0 w-full h-full object-cover rounded-lg hover:scale-105 transition-transform duration-500"
                             />
                         </div>
                     </div>
 
-                    {/* Footer - Accommodation */}
+                    {/* Footer - Accommodation & Meal Plan */}
                     <div className="bg-slate-50 border-t p-4 md:p-6">
                         <div className="flex flex-wrap gap-y-4 gap-x-8">
-                            {day.accommodation && (
-                                <>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                                            <Building2 className="w-4 h-4" />
-                                        </div>
-                                        <div>
-                                            <p className="text-xs text-muted-foreground font-semibold uppercase">Accommodation</p>
-                                            <p className="text-blue-900 font-medium">{day.accommodation}</p>
-                                        </div>
+                            {accommodationText && (
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                                        <Building2 className="w-4 h-4" />
                                     </div>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground font-semibold uppercase">Accommodation</p>
+                                        <p className="text-blue-900 font-medium">{accommodationText}</p>
+                                        
+                                    </div>
+                                </div>
+                            )}
 
-                                    {/* Hardcoded extras for visual match as requested, or can be dynamic if data exists */}
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
-                                            <Utensils className="w-4 h-4" />
-                                        </div>
-                                        <div>
-                                            <p className="text-xs text-muted-foreground font-semibold uppercase">Meal Plan</p>
-                                            <p className="text-blue-900 font-medium">Dinner & Breakfast</p>
-                                        </div>
+                            {day.mealPlan && (
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
+                                        <Utensils className="w-4 h-4" />
                                     </div>
-                                </>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground font-semibold uppercase">Meal Plan</p>
+                                        <p className="text-blue-900 font-medium">{day.mealPlan}</p>
+                                    </div>
+                                </div>
                             )}
                         </div>
                     </div>

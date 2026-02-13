@@ -7,7 +7,9 @@ import { ThemeProvider } from "@/admin/context/ThemeProvider";
 import { NotificationProvider } from "@/admin/context/NotificationContext";
 import { Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
-import { getAdminPath, getAdminBasePath } from "@/admin/utils/adminPaths";
+
+const getAdminBasePath = () => "/admin";
+const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
 
 // Map paths to page titles
 const pageTitles: Record<string, string> = {

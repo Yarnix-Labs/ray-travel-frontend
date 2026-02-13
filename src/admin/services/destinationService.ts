@@ -1,12 +1,103 @@
+import axiosInstance from "@/api";
+import { ApiService, BaseEntity } from "./api";
+import { ENDPOINTS } from "@/api/endpoints";
+import type { Destination } from "@/lib/data/destinations";
 
-import { MockService, BaseEntity } from "./api";
-import { destinations, Destination } from "@/lib/data/destinations";
+export interface AdminDestination extends Destination, BaseEntity {}
 
-export interface AdminDestination extends Destination, BaseEntity { }
+export interface KeyHighlightInput {
+    title: string;
+    description: string;
+}
 
-class DestinationService extends MockService<AdminDestination> {
+export interface DestinationCreatePayload {
+    title: string;
+    content: string;
+    excerpt?: string;
+    coverImage?: string;
+    specificName?: string;
+    bestTime?: string;
+    tourCount?: number;
+    explorerNote?: string;
+    location?: string;
+    images?: string[];
+    tags?: string[];
+    keyHighlights?: KeyHighlightInput[];
+}
+
+export interface DestinationUpdatePayload extends DestinationCreatePayload {}
+
+export interface DestinationStatusPayload {
+    status: "PUBLISHED" | "DRAFT";
+}
+
+export interface DestinationListResponse {
+    items: AdminDestination[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
+class DestinationService extends ApiService<AdminDestination> {
     constructor() {
-        super("ray_admin_destinations", destinations as AdminDestination[]);
+        super(ENDPOINTS.destinations);
+    }
+
+    async create(item: DestinationCreatePayload | Omit<AdminDestination, "id">): Promise<AdminDestination> {
+        const payload = item as DestinationCreatePayload;
+        // Use POST /destinations/create for the new API payload shape
+        if (payload?.title && payload?.content && typeof payload.title === "string") {
+            const { data } = await axiosInstance.post<{ data?: AdminDestination }>(ENDPOINTS.destinationsCreate, payload);
+            return (data as { data?: AdminDestination })?.data ?? (data as AdminDestination);
+        }
+        return super.create(item as Omit<AdminDestination, "id">);
+    }
+
+    async updateDestination(id: string | number, payload: DestinationUpdatePayload): Promise<AdminDestination> {
+        const { data } = await axiosInstance.put<{ data?: AdminDestination }>(ENDPOINTS.destinationsUpdate(id), payload);
+        return (data as { data?: AdminDestination })?.data ?? (data as AdminDestination);
+    }
+
+
+    async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminDestination> {
+        const { data } = await axiosInstance.put<{ data?: AdminDestination }>(
+            ENDPOINTS.destinationsStatus(id),
+            { status }
+        );
+        return (data as { data?: AdminDestination })?.data ?? (data as AdminDestination);
+    }
+
+    async deleteDestination(id: string | number): Promise<void> {
+        await axiosInstance.delete(ENDPOINTS.destinationsDelete(id));
+    }
+
+    async getPublishedList(page: number = 1): Promise<DestinationListResponse> {
+        const { data } = await axiosInstance.get<{ data?: DestinationListResponse }>(
+            `${ENDPOINTS.destinationsPublishedList}?page=${page}`
+        );
+        return (data as { data?: DestinationListResponse })?.data ?? (data as DestinationListResponse);
+    }
+
+    async getDraftsList(page: number = 1): Promise<DestinationListResponse> {
+        const { data } = await axiosInstance.get<{ data?: DestinationListResponse }>(
+            `${ENDPOINTS.destinationsDraftsList}?page=${page}`
+        );
+        return (data as { data?: DestinationListResponse })?.data ?? (data as DestinationListResponse);
+    }
+
+    async getPublishedById(id: string | number): Promise<AdminDestination> {
+        const { data } = await axiosInstance.get<{ data?: AdminDestination }>(ENDPOINTS.destinationsPublishedById(id));
+        return (data as { data?: AdminDestination })?.data ?? (data as AdminDestination);
+    }
+
+    async getDraftById(id: string | number): Promise<AdminDestination> {
+        const { data } = await axiosInstance.get<{ data?: AdminDestination }>(ENDPOINTS.destinationsDraftById(id));
+        return (data as { data?: AdminDestination })?.data ?? (data as AdminDestination);
     }
 }
 

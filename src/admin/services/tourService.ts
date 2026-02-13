@@ -1,15 +1,361 @@
+import axiosInstance from "@/api";
+import { ENDPOINTS } from "@/api/endpoints";
+import type { TourPackage } from "@/lib/data/tourPackages";
+import { BaseEntity } from "./api";
 
-import { MockService, BaseEntity } from "./api";
-import { tourPackages, TourPackage } from "@/lib/data/tourPackages";
-
-// Extend the type to include BaseEntity requirements if needed, 
-// strictly speaking TourPackage has 'id' so it works.
-export interface AdminTourPackage extends TourPackage, BaseEntity { }
-
-class TourService extends MockService<AdminTourPackage> {
-    constructor() {
-        super("ray_admin_tours", tourPackages as AdminTourPackage[]);
-    }
+interface ApiTourDay {
+    dayNumber?: number;
+    location?: string;
+    topic?: string;
+    subTopic?: string;
+    image?: string;
+    description?: string;
+    mealPlan?: string;
+    accommodation?: boolean;
+    hotelName?: string;
+    hotelLocation?: string;
+    roomType?: string;
+    // Backend uses these names in responses
+    destinations?: number[];
+    thingsToDo?: number[];
+    // Normalized names we use in the form
+    destinationIds?: number[];
+    thingToDoIds?: number[];
 }
 
-export const tourService = new TourService();
+export interface AdminTourPackage extends TourPackage, BaseEntity {
+    // Additional fields from API for admin form
+    totalDays?: number;
+    packageDuration?: string;
+    tourRefNumber?: string;
+    shortDescription?: string;
+    description?: string;
+    packageType?: string;
+    extraDetails?: string;
+    tags?: string[];
+    days?: ApiTourDay[];
+}
+
+export interface CreateTourPackageDayPayload {
+    dayNumber: number;
+    location?: string;
+    topic: string;
+    subTopic?: string;
+    image?: string;
+    description: string;
+    mealPlan?: string;
+    accommodation?: boolean;
+    hotelName?: string;
+    hotelLocation?: string;
+    roomType?: string;
+    status?: string;
+    destinationIds?: number[];
+    thingToDoIds?: number[];
+}
+
+export interface CreateTourPackagePayload {
+    name: string;
+    heroImage: string;
+    shortDescription?: string;
+    description: string;
+    price: number;
+    packageType: string;
+    minPeople: number;
+    totalDays: number;
+    packageDuration: string;
+    tourRefNumber: string;
+    extraDetails?: string;
+    includes?: string[];
+    excludes?: string[];
+    tags?: string[];
+    days: CreateTourPackageDayPayload[];
+    status?: 'PUBLISHED' | 'DRAFT';
+}
+
+interface ApiTourPackage {
+    id: string;
+    name: string;
+    heroImage: string;
+    shortDescription?: string;
+    description?: string;
+    price?: number;
+    packageType?: string;
+    minPeople?: number;
+    duration?: number;
+    totalDays?: number;
+    packageDuration?: string;
+    tourRefNumber?: string;
+    extraDetails?: string;
+    includes?: string[];
+    excludes?: string[];
+    tags?: string[];
+    days?: ApiTourDay[];
+    slug?: string;
+    published?: boolean;
+}
+
+export interface TourPackageStatusPayload {
+    status: "PUBLISHED" | "DRAFT";
+}
+
+export interface TourPackageListResponse {
+    items: ApiTourPackage[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
+const toStringArray = (value?: string[] | string) => {
+    if (Array.isArray(value)) {
+        return value.filter(Boolean);
+    }
+    if (!value) {
+        return [];
+    }
+    const stripped = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return stripped
+        .split(/[\n,•]+/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+};
+
+const parseTotalDays = (value?: string | number): number => {
+    if (!value) {
+        return 1;
+    }
+    // Try to extract number from string like "7 days" -> 7
+    const num = parseInt(String(value), 10);
+    return isNaN(num) ? 1 : num;
+};
+
+const generateTourRefNumber = (): string => {
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return `TOUR-${random}`;
+};
+
+const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
+    const itinerary = (item.days ?? []).map((day, index) => ({
+        day: day.dayNumber ?? index + 1,
+        title: day.topic || day.subTopic || `Day ${index + 1}`,
+        location: day.location || "",
+        description: day.description || "",
+        accommodation: day.accommodation ? day.hotelName || "Included" : undefined,
+    }));
+
+    // Map backend day fields to the structure our form expects
+    const normalizedDays =
+        item.days?.map((day) => {
+            const d = day as ApiTourDay;
+            return {
+                ...d,
+                destinationIds: d.destinationIds ?? d.destinations ?? [],
+                thingToDoIds: d.thingToDoIds ?? d.thingsToDo ?? [],
+            };
+        }) ?? [];
+
+    return {
+        id: item.id,
+        slug: item.slug || item.id,
+        name: item.name,
+        duration: item.duration ? String(item.duration) : "",
+        type: item.packageType || "",
+        heroImage: item.heroImage,
+        price: {
+            amount: item.price ?? 0,
+            currency: "USD",
+        },
+        refNo: item.tourRefNumber || item.slug || item.id,
+        category: item.packageType || "",
+        minPeople: item.minPeople ?? 1,
+        published: item.published ?? false,
+        packageDescription: item.description || item.shortDescription || "",
+        includes: item.includes || [],
+        excludes: item.excludes || [],
+        itinerary,
+        // Extra fields useful for the admin form
+        shortDescription: item.shortDescription,
+        description: item.description,
+        packageType: item.packageType,
+        extraDetails: item.extraDetails,
+        tags: item.tags,
+        // Preserve full days structure for editing
+        days: normalizedDays,
+        // Additional fields from API
+        totalDays: item.totalDays,
+        packageDuration: item.packageDuration,
+        tourRefNumber: item.tourRefNumber,
+        vision: {
+            title: "",
+            description: "",
+            image: "",
+        },
+    };
+};
+
+const buildPayload = (data: Partial<AdminTourPackage>): CreateTourPackagePayload => {
+    // Use existing values if available, otherwise compute from other fields
+    const totalDays = data.totalDays ?? parseTotalDays(data.duration);
+    const packageDuration = data.packageDuration || (data.duration ? String(data.duration).trim() : `${totalDays} Days`);
+    // Preserve existing tourRefNumber for updates, generate new one only for creates
+    const tourRefNumber = data.tourRefNumber || generateTourRefNumber();
+    
+    return {
+        name: data.name || "",
+        heroImage: data.heroImage || "",
+        shortDescription: data.packageDescription || data.name,
+        description: data.packageDescription || "",
+        price: typeof data.price === "number" ? data.price : data.price?.amount || 0,
+        packageType: data.type || data.category || "",
+        minPeople: data.minPeople || 1,
+        totalDays,
+        packageDuration,
+        tourRefNumber,
+        extraDetails: "",
+        includes: toStringArray(data.includes),
+        excludes: toStringArray(data.excludes),
+        tags: [],
+        days: (data.itinerary || []).map((day, index) => ({
+            dayNumber: day.day || index + 1,
+            location: day.location || "",
+            topic: day.title || "",
+            subTopic: "",
+            image: data.heroImage || undefined,
+            description: day.description || "",
+            mealPlan: "",
+            accommodation: !!day.accommodation,
+            hotelName: typeof day.accommodation === "string" ? day.accommodation : "",
+            hotelLocation: "",
+            roomType: "",
+            destinationIds: [],
+            thingToDoIds: [],
+        })),
+    };
+};
+
+export const tourService = {
+    async getAll(): Promise<AdminTourPackage[]> {
+        const { data } = await axiosInstance.get<ApiTourPackage[]>(ENDPOINTS.tours);
+        return data.map(normalizeTour);
+    },
+    async getById(id: string): Promise<AdminTourPackage | undefined> {
+        const { data } = await axiosInstance.get<ApiTourPackage>(`${ENDPOINTS.tours}/${id}`);
+        return normalizeTour(data);
+    },
+    async create(payload: CreateTourPackagePayload | Omit<AdminTourPackage, "id">): Promise<AdminTourPackage> {
+        // If payload is already CreateTourPackagePayload, use it directly; otherwise build it
+        const apiPayload = 'days' in payload && Array.isArray(payload.days) && payload.days.length > 0 && 'topic' in payload.days[0]
+            ? payload as CreateTourPackagePayload
+            : buildPayload(payload as Partial<AdminTourPackage>);
+        const { data } = await axiosInstance.post<ApiTourPackage>(ENDPOINTS.tours, apiPayload);
+        return normalizeTour(data);
+    },
+    async update(id: string, updates: Partial<AdminTourPackage>): Promise<AdminTourPackage> {
+        const { data } = await axiosInstance.patch<ApiTourPackage>(
+            `${ENDPOINTS.tours}/${id}`,
+            buildPayload(updates)
+        );
+        return normalizeTour(data);
+    },
+    async updateTourPackage(id: string | number, payload: CreateTourPackagePayload): Promise<AdminTourPackage> {
+        const { data } = await axiosInstance.put<ApiTourPackage>(ENDPOINTS.tourPackagesUpdate(id), payload);
+        return normalizeTour(data);
+    },
+    async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminTourPackage> {
+        const { data } = await axiosInstance.put<ApiTourPackage>(
+            ENDPOINTS.tourPackagesStatus(id),
+            { status }
+        );
+        return normalizeTour(data);
+    },
+    async deleteTourPackage(id: string | number): Promise<void> {
+        await axiosInstance.delete(ENDPOINTS.tourPackagesDelete(id));
+    },
+    async getPublishedList(page: number = 1): Promise<TourPackageListResponse> {
+        const response = await axiosInstance.get(
+            `${ENDPOINTS.tourPackagesPublishedList}?page=${page}`
+        );
+        const data = response.data as {
+            data?: { data?: ApiTourPackage[]; meta?: any } | ApiTourPackage[];
+            meta?: any;
+        };
+        const defaultMeta = {
+            page: 1,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPreviousPage: false,
+        };
+        // Handle API response: { data: { data: [...], meta: {...} } } (double-nested)
+        const inner = data?.data;
+        if (inner && typeof inner === 'object' && !Array.isArray(inner) && Array.isArray(inner.data)) {
+            return {
+                items: inner.data as ApiTourPackage[],
+                meta: inner.meta || defaultMeta,
+            };
+        }
+        // Handle API response: { data: [...], meta: {...} } (single-nested)
+        if (inner && Array.isArray(inner)) {
+            return {
+                items: inner as ApiTourPackage[],
+                meta: data.meta || defaultMeta,
+            };
+        }
+        // Handle direct { items: [...], meta: {...} }
+        return (data as TourPackageListResponse) || { items: [], meta: defaultMeta };
+    },
+    async getDraftsList(page: number = 1): Promise<TourPackageListResponse> {
+        const response = await axiosInstance.get(
+            `${ENDPOINTS.tourPackagesDraftsList}?page=${page}`
+        );
+        const data = response.data as {
+            data?: { data?: ApiTourPackage[]; meta?: any } | ApiTourPackage[];
+            meta?: any;
+        };
+        const defaultMeta = {
+            page: 1,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPreviousPage: false,
+        };
+        // Handle API response: { data: { data: [...], meta: {...} } } (double-nested)
+        const inner = data?.data;
+        if (inner && typeof inner === 'object' && !Array.isArray(inner) && Array.isArray(inner.data)) {
+            return {
+                items: inner.data as ApiTourPackage[],
+                meta: inner.meta || defaultMeta,
+            };
+        }
+        // Handle API response: { data: [...], meta: {...} } (single-nested)
+        if (inner && Array.isArray(inner)) {
+            return {
+                items: inner as ApiTourPackage[],
+                meta: data.meta || defaultMeta,
+            };
+        }
+        // Handle direct { items: [...], meta: {...} }
+        return (data as TourPackageListResponse) || { items: [], meta: defaultMeta };
+    },
+    async getPublishedById(id: string | number): Promise<AdminTourPackage> {
+        const response = await axiosInstance.get(ENDPOINTS.tourPackagesPublishedById(id));
+        const outer = response.data as { data?: ApiTourPackage } | ApiTourPackage;
+        const item = (outer as { data?: ApiTourPackage }).data ?? (outer as ApiTourPackage);
+        return normalizeTour(item);
+    },
+    async getDraftById(id: string | number): Promise<AdminTourPackage> {
+        const response = await axiosInstance.get(ENDPOINTS.tourPackagesDraftById(id));
+        const outer = response.data as { data?: ApiTourPackage } | ApiTourPackage;
+        const item = (outer as { data?: ApiTourPackage }).data ?? (outer as ApiTourPackage);
+        return normalizeTour(item);
+    },
+    async delete(id: string): Promise<void> {
+        await axiosInstance.delete(`${ENDPOINTS.tours}/${id}`);
+    },
+};

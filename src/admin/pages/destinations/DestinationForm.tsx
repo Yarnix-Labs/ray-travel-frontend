@@ -1,248 +1,468 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { 
-  Trash2, Plus, Image, GripVertical, 
-  Save, Eye, Upload, ArrowLeft, MapPin, FileText, Loader2
+import {
+  Trash2, Plus, Image, Save, Eye, Upload, ArrowLeft, MapPin, X
 } from 'lucide-react';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
-import { useParams, useNavigate } from 'react-router-dom';
-import { destinationService } from '@/admin/services/destinationService';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDestinationById, useDestinationMutations } from '@/hooks/useAdminData';
+import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
+import type { DestinationCreatePayload } from '@/admin/services/destinationService';
 
-// Image Upload Component
-const ImageUpload = ({ value, onChange, label = '', className = '' }) => {
+// Tag Input Component
+const TagInput = ({
+  value = [],
+  onChange,
+}: {
+  value: string[];
+  onChange: (tags: string[]) => void;
+}) => {
+  const [inputValue, setInputValue] = useState('');
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag();
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      removeTag(value.length - 1);
+    }
+  };
+
+  const addTag = () => {
+    const trimmed = inputValue.trim();
+    if (trimmed && !value.includes(trimmed)) {
+      onChange([...value, trimmed]);
+      setInputValue('');
+    }
+  };
+
+  const removeTag = (index: number) => {
+    onChange(value.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 p-3 rounded-lg border border-border bg-background min-h-[100px]">
+        {value.map((tag, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="px-3 py-1.5 text-sm flex items-center gap-2 hover:bg-secondary/80"
+          >
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(index)}
+              className="hover:text-destructive transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </Badge>
+        ))}
+        <Input
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={addTag}
+          placeholder={value.length === 0 ? "Type a tag and press Enter or comma..." : "Add more..."}
+          className="flex-1 min-w-[200px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 h-8 px-2"
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Press <kbd className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">Enter</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">,</kbd> to add tags
+      </p>
+    </div>
+  );
+};
+
+// Image upload that stores URL (uses uploadImage API)
+const ImageUpload = ({
+  value,
+  onChange,
+  label = '',
+  className = '',
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  label?: string;
+  className?: string;
+}) => {
   const [preview, setPreview] = useState(value || '');
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = React.useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPreview(value || '');
   }, [value]);
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
-      processFile(file);
-    }
-  };
-
-  const processFile = (file) => {
-    // Validate file size (max 10MB)
+  const processFile = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
-      alert('File size must be less than 10MB');
+      toast.error('File size must be less than 10MB');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target.result);
-      onChange?.(e.target.result);
-    };
-    reader.readAsDataURL(file);
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setPreview(url);
+      onChange(url);
+    } catch {
+      toast.error('Image upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleFileSelect = (e) => {
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file?.type.startsWith('image/')) await processFile(file);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
+    if (file) processFile(file);
   };
 
   return (
     <div className={`space-y-2 ${className}`}>
       {label && <Label className="text-sm font-semibold text-foreground">{label}</Label>}
       <div
-        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-        onDragLeave={() => setIsDragging(false)}
+        onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        onClick={() => !preview && fileInputRef.current?.click()}
-        className={`relative group rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
-          preview 
-            ? 'border-0' 
-            : `border-2 border-dashed p-6 ${isDragging 
-                ? 'border-primary bg-primary/5 scale-[1.01]' 
-                : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
-              }`
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
+        className={`relative rounded-lg overflow-hidden transition-all border-2 border-dashed p-6 cursor-pointer ${
+          preview ? 'border-0' : 'border-border bg-muted/20 hover:border-primary/50'
         }`}
       >
         {preview ? (
           <div className="relative">
-            <img 
-              src={preview} 
-              alt="Preview" 
-              className="w-full h-48 object-cover rounded-lg transition-transform duration-300 group-hover:scale-[1.02]" 
-            />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 rounded-lg flex items-center justify-center">
-              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-                  className="p-2.5 bg-white text-foreground rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
-                >
-                  <Upload className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setPreview(''); onChange?.(''); }}
-                  className="p-2.5 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors shadow-lg"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+            <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded-lg" />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 rounded-lg flex items-center justify-center gap-2 opacity-0 hover:opacity-100 transition-opacity">
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
+                className="p-2.5 bg-white rounded-lg shadow-lg"
+              >
+                <Upload className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setPreview(''); onChange(''); }}
+                className="p-2.5 bg-destructive text-white rounded-lg"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
-              <Image className="w-6 h-6 text-primary" />
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1">
-              {isDragging ? 'Drop your image here' : 'Click to upload or drag & drop'}
-            </p>
-            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (max. 10MB)</p>
+            {isUploading ? (
+              <>
+                <Loader size="lg" className="mb-3" />
+                <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
+                <p className="text-xs text-muted-foreground">Please wait</p>
+              </>
+            ) : (
+              <>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                  <Image className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">
+                  Click to upload or drag & drop
+                </p>
+                <p className="text-xs text-muted-foreground">PNG, JPG or GIF (max 10MB)</p>
+              </>
+            )}
           </div>
         )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleFileSelect}
-          className="hidden"
-        />
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" />
       </div>
     </div>
   );
 };
 
+type KeyHighlightInput = {
+  title: string;
+  description: string;
+};
+
+type FormValues = {
+  title: string;
+  content: string;
+  excerpt: string;
+  coverImage: string;
+  specificName: string;
+  bestTime: string;
+  tourCount: number;
+  explorerNote: string;
+  location: string;
+  images: string[];
+  tags: string[];
+  keyHighlights: KeyHighlightInput[];
+};
+
+const defaultValues: FormValues = {
+  title: '',
+  content: '',
+  excerpt: '',
+  coverImage: '',
+  specificName: '',
+  bestTime: '',
+  tourCount: 0,
+  explorerNote: '',
+  location: '',
+  images: [],
+  tags: [],
+  keyHighlights: [],
+};
+
 export default function DestinationForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id && id !== 'new');
-  
+
   const [activeSection, setActiveSection] = useState('basic');
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<number, boolean>>({});
-  const [loading, setLoading] = useState(isEditMode);
-  const [saving, setSaving] = useState(false);
+  const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
+
+  // Determine if destination is published or draft from URL params or default to published
+  const statusParam = searchParams.get('status');
+  const isPublished = statusParam === 'draft' ? false : true;
   
-  const form = useForm({
-    defaultValues: {
-      title: '',
-      heroImage: '',
-      headerTitle: '',
-      headerImage: '',
-      contentBlocks: []
-    }
-  });
+  // Use the correct endpoint based on status
+  const { data: destination, isLoading: loading, error: destinationError } = useDestinationById(id, isPublished);
+  
+  const { createMutation, updateMutation, updateStatusMutation } = useDestinationMutations();
+  const saving = createMutation.isPending || updateMutation.isPending || updateStatusMutation.isPending;
 
-  const { fields: contentFields, append: appendContent, remove: removeContent, move: moveContent } = useFieldArray({
+  const form = useForm<FormValues>({ defaultValues });
+
+  const { fields: highlightFields, append: appendHighlight, remove: removeHighlight } = useFieldArray({
     control: form.control,
-    name: 'contentBlocks'
+    name: 'keyHighlights',
   });
 
-  // Load existing data for edit mode
   useEffect(() => {
-    if (isEditMode && id) {
-      setLoading(true);
-      const destination = destinationService.getById(id);
-      if (destination) {
-        form.reset({
-          title: destination.name || '',
-          heroImage: destination.image || '',
-          headerTitle: destination.headerTitle || '',
-          headerImage: destination.headerImage || '',
-          contentBlocks: destination.contentBlocks || []
-        });
-      } else {
-        toast.error('Destination not found');
-        navigate('/admin/destinations');
-      }
-      setLoading(false);
+    if (destination && isEditMode) {
+      console.log('Loading destination data:', destination);
+      const dest = destination as {
+        title?: string;
+        name?: string;
+        content?: string;
+        excerpt?: string;
+        description?: string;
+        coverImage?: string;
+        image?: string;
+        specificName?: string;
+        bestTimeToVisit?: string;
+        bestTime?: string;
+        tours?: number;
+        tourCount?: number;
+        explorerNote?: string;
+        location?: string | { lat?: number; lng?: number };
+        gallery?: string[];
+        images?: string[];
+        highlights?: string[];
+        tags?: string[];
+        keyHighlights?: Array<{ title: string; description: string }>;
+      };
+      
+      const rawLocation = dest.location;
+      const locationValue = typeof rawLocation === 'string' ? rawLocation : '';
+
+      const formData = {
+        title: dest.title || dest.name || '',
+        content: dest.content || '',
+        excerpt: dest.excerpt || dest.description || '',
+        coverImage: dest.coverImage || dest.image || '',
+        specificName: dest.specificName || '',
+        bestTime: dest.bestTime || dest.bestTimeToVisit || '',
+        tourCount: dest.tourCount || dest.tours || 0,
+        explorerNote: dest.explorerNote || '',
+        location: locationValue,
+        images: dest.images || dest.gallery || [],
+        tags: dest.tags || dest.highlights || [],
+        keyHighlights: dest.keyHighlights || [],
+      };
+      
+      console.log('Form data being set:', formData);
+      form.reset(formData);
     }
-  }, [id, isEditMode]);
+  }, [destination, isEditMode, form]);
 
   const sections = [
-    { id: 'basic', label: 'Basic Info' },
-    { id: 'header', label: 'Header Section' },
-    { id: 'content', label: 'Content Blocks' }
+    { id: 'basic', label: 'Basic & location' },
+    { id: 'content', label: 'Content' },
+    { id: 'media', label: 'Cover & gallery' },
+    { id: 'tags', label: 'Tags' },
+    { id: 'highlights', label: 'Key highlights' },
   ];
 
-  // Scroll-based navigation detection
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + 150;
-      let currentSection = sections[0].id;
-      
-      for (const section of sections) {
-        const element = document.getElementById(section.id);
-        if (element) {
-          const { offsetTop } = element;
-          if (scrollPosition >= offsetTop) {
-            currentSection = section.id;
-          }
+  const buildPayload = (data: FormValues): DestinationCreatePayload => {
+    const payload: DestinationCreatePayload = {
+      title: data.title.trim(),
+      content: data.content || '<p></p>',
+    };
+
+    if (data.excerpt?.trim()) payload.excerpt = data.excerpt.trim();
+    if (data.coverImage?.trim()) payload.coverImage = data.coverImage.trim();
+    if (data.specificName?.trim()) payload.specificName = data.specificName.trim();
+    if (data.bestTime?.trim()) payload.bestTime = data.bestTime.trim();
+    if (typeof data.tourCount === 'number' && data.tourCount >= 0) payload.tourCount = data.tourCount;
+    if (data.explorerNote?.trim()) payload.explorerNote = data.explorerNote.trim();
+    if (data.location?.trim()) payload.location = data.location.trim();
+
+    const images = (data.images || []).filter(Boolean);
+    if (images.length > 0) payload.images = images;
+
+    const tags = (data.tags || []).filter(Boolean);
+    if (tags.length > 0) payload.tags = tags;
+
+    const keyHighlights = (data.keyHighlights || [])
+      .filter((h) => h?.title?.trim())
+      .map((h) => ({ title: h.title.trim(), description: (h.description || '').trim() }));
+    if (keyHighlights.length > 0) payload.keyHighlights = keyHighlights;
+
+    return payload;
+  };
+
+  const onSubmit = async (data: FormValues, status: "PUBLISHED" | "DRAFT" = "PUBLISHED") => {
+    if (!data.title.trim()) {
+      toast.error('Title is required.');
+      return;
+    }
+    if (data.title.trim().length < 3) {
+      toast.error('Title must be at least 3 characters.');
+      return;
+    }
+    if (!data.content || data.content.trim().length < 10) {
+      toast.error('Content is required and must be at least 10 characters.');
+      return;
+    }
+    const payload = buildPayload(data);
+    if (isEditMode && id) {
+      updateMutation.mutate(
+        { id, data: payload as unknown as Record<string, unknown> },
+        {
+          onSuccess: () => {
+            // Update status after updating destination
+            updateStatusMutation.mutate(
+              { id, status },
+              {
+                onSuccess: () => {
+                  toast.success(`Destination ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
+                  navigate('/admin/destinations');
+                },
+                onError: () => {
+                  toast.success('Destination updated, but failed to update status.');
+                  navigate('/admin/destinations');
+                },
+              }
+            );
+          },
+          onError: () => toast.error('Failed to update destination.'),
         }
-      }
-      
-      setActiveSection(currentSection);
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  const toggleBlock = (index: number) => {
-    setExpandedBlocks(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }));
-  };
-
-  const addContentBlock = () => {
-    const newIndex = contentFields.length;
-    appendContent({ title: '', image: '', description: '' });
-    setExpandedBlocks(prev => ({ ...prev, [newIndex]: true }));
-  };
-
-  const onSubmit = async (data) => {
-    setSaving(true);
-    try {
-      const payload = {
-        name: data.title,
-        image: data.heroImage,
-        headerTitle: data.headerTitle,
-        headerImage: data.headerImage,
-        contentBlocks: data.contentBlocks
-      };
-
-      if (isEditMode && id) {
-        destinationService.update(id, payload);
-        toast.success('Destination updated successfully');
-      } else {
-        destinationService.create(payload);
-        toast.success('Destination created successfully');
-      }
-      navigate('/admin/destinations');
-    } catch (error) {
-      toast.error('Failed to save destination');
-    } finally {
-      setSaving(false);
+      );
+    } else {
+      createMutation.mutate(payload as unknown as Parameters<typeof createMutation.mutate>[0], {
+        onSuccess: (response) => {
+          // Extract ID from response - handle different response structures
+          const destinationId = 
+            (response as { id?: string | number })?.id || 
+            (response as unknown as { data?: { id?: string | number } })?.data?.id ||
+            (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
+          
+          if (destinationId && status === "DRAFT") {
+            // Update status to DRAFT after creation
+            updateStatusMutation.mutate(
+              { id: String(destinationId), status: "DRAFT" },
+              {
+                onSuccess: () => {
+                  toast.success('Destination saved as draft.');
+                  navigate('/admin/destinations');
+                },
+                onError: () => {
+                  toast.success('Destination created, but failed to set as draft.');
+                  navigate('/admin/destinations');
+                },
+              }
+            );
+          } else if (status === "PUBLISHED") {
+            toast.success('Destination created and published.');
+            navigate('/admin/destinations');
+          } else {
+            toast.success('Destination created.');
+            navigate('/admin/destinations');
+          }
+        },
+        onError: () => toast.error('Failed to create destination.'),
+      });
     }
   };
 
-  if (loading) {
+  const addGalleryImage = async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('File size must be less than 10MB');
+        return;
+      }
+      setUploadingGalleryImage(true);
+      try {
+        const url = await uploadImage(file);
+        form.setValue('images', [...form.getValues('images'), url]);
+        toast.success('Image uploaded successfully');
+      } catch {
+        toast.error('Image upload failed.');
+      } finally {
+        setUploadingGalleryImage(false);
+      }
+    };
+    input.click();
+  };
+
+  const removeGalleryImage = (index: number) => {
+    const list = form.getValues('images').filter((_, i) => i !== index);
+    form.setValue('images', list);
+  };
+
+  const tagsValue = form.watch('tags') || [];
+
+  if (loading && isEditMode) {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader />
           <span>Loading destination...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if failed to load
+  if (isEditMode && !loading && !destination && destinationError) {
+    return (
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-destructive font-medium">Failed to load destination</p>
+          <p className="text-sm text-muted-foreground">
+            {isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.
+          </p>
+          <Button onClick={() => navigate('/admin/destinations')} variant="outline">
+            Back to Destinations
+          </Button>
         </div>
       </div>
     );
@@ -253,269 +473,303 @@ export default function DestinationForm() {
   return (
     <div className="min-h-screen bg-muted/50">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
-        {/* Main Form */}
         <div className="flex-1 space-y-6 pb-48">
-          {/* Page Header with Back Button and Actions */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <Button 
-                variant="outline" 
-                size="icon"
-                onClick={() => navigate('/admin/destinations')}
-                className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
-              >
+              <Button variant="outline" size="icon" onClick={() => navigate('/admin/destinations')} className="h-10 w-10 rounded-lg">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
                 <h1 className="text-2xl font-bold text-foreground">
                   {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
                 </h1>
-                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
-                  {isEditMode ? 'Editing existing destination' : 'Draft Mode - Fill in the details below'}
+                <p className="text-sm text-muted-foreground mt-1">
+                  {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
                 </p>
               </div>
             </div>
             <div className="flex gap-3">
               <Button 
-                variant="outline" 
-                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
                 disabled={saving}
               >
-                <Save className="w-4 h-4" /> Save Draft
-              </Button>
-              <Button 
-                onClick={form.handleSubmit(onSubmit)} 
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
-                disabled={saving}
-              >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Destination</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Destination'}
+                </ButtonLoader>
               </Button>
             </div>
           </div>
 
-          {/* Section 1: Basic Information */}
+          {/* Basic & location */}
           <Card id="basic" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</span>
-                Basic Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Destination Title <span className="text-destructive">*</span></Label>
-                <Input
-                  {...form.register('title')}
-                  placeholder="e.g., Kandy - The Hill Capital of Sri Lanka"
-                  className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <ImageUpload
-                label="Hero Image *"
-                value={form.watch('heroImage')}
-                onChange={(val) => form.setValue('heroImage', val)}
-              />
-            </CardContent>
-          </Card>
-
-          {/* Section 2: Header Section */}
-          <Card id="header" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</span>
-                Destination Header Section
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Section Title</Label>
-                <Input
-                  {...form.register('headerTitle')}
-                  placeholder="e.g., Explore Kandy"
-                  className="h-11 bg-background border-border focus:border-primary"
-                />
-                <p className="text-xs text-muted-foreground">This title appears at the top of your destination page</p>
-              </div>
-              <ImageUpload
-                label="Header Image"
-                value={form.watch('headerImage')}
-                onChange={(val) => form.setValue('headerImage', val)}
-              />
-            </CardContent>
-          </Card>
-
-          {/* Section 3: Content Blocks */}
-          <Card id="content" className="border border-border bg-card shadow-sm">
-            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-bold flex items-center gap-3">
-                <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">3</span>
-                Destination Content
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'description', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Plus className="w-4 h-4" /> Add Description Block
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => appendContent({ type: 'image', content: '' })}
-                  className="gap-2 border-border hover:bg-muted"
-                >
-                  <Image className="w-4 h-4" /> Add Image
-                </Button>
-              </div>
+              <CardTitle className="text-lg font-bold">Basic & location</CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              {contentFields.length === 0 ? (
-                <div className="text-center py-12 border-2 border-dashed border-border rounded-lg bg-muted/20">
-                  <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-muted flex items-center justify-center">
-                    <MapPin className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <p className="text-muted-foreground mb-4">No content blocks yet. Add descriptions and images to showcase this destination.</p>
-                  <div className="flex gap-3 justify-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'description', content: '' })}
-                      className="gap-2"
-                    >
-                      <Plus className="w-4 h-4" /> Add Description
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => appendContent({ type: 'image', content: '' })}
-                      className="gap-2"
-                    >
-                      <Image className="w-4 h-4" /> Add Image
-                    </Button>
-                  </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
+                <Input 
+                  {...form.register('title', { required: 'Title is required' })} 
+                  placeholder="e.g. Anuradhapura" 
+                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.title 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
+                />
+                {form.formState.errors.title && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.title.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
+                <Textarea 
+                  {...form.register('excerpt', { required: 'Excerpt is required' })} 
+                  placeholder="Short description" 
+                  className={`min-h-[80px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.excerpt 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
+                />
+                {form.formState.errors.excerpt && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.excerpt.message}
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Specific name</Label>
+                  <Input {...form.register('specificName')} placeholder="specificName" className="h-11" />
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {contentFields.map((field, index) => (
-                    <div 
-                      key={field.id}
-                      className="border border-border rounded-lg bg-card shadow-sm overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-top-2"
-                    >
-                      {/* Block Header */}
-                      <div className="flex items-center justify-between p-3 bg-muted/30 border-b border-border">
-                        <div className="flex items-center gap-3">
-                          <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
-                          <span className="text-sm font-medium text-muted-foreground">
-                            {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                              <span className="flex items-center gap-2">
-                                <Image className="w-4 h-4" /> Image Block
-                              </span>
-                            ) : (
-                              <span className="flex items-center gap-2">
-                                <MapPin className="w-4 h-4" /> Description Block
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeContent(index)}
-                          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                <div className="space-y-2">
+                  <Label>Best time to visit</Label>
+                  <Input {...form.register('bestTime')} placeholder="e.g. Dec–Mar" className="h-11" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Tour count</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    {...form.register('tourCount', { valueAsNumber: true })}
+                    className="h-11"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Location</Label>
+                  <Input {...form.register('location')} placeholder="e.g. Central Province" className="h-11" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Explorer note</Label>
+                <Textarea 
+                  {...form.register('explorerNote')} 
+                  placeholder="Explorer note" 
+                  className="min-h-[80px] resize-y"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Content */}
+          <Card id="content" className={`border-2 bg-card shadow-sm ${
+            form.formState.errors.content 
+              ? 'border-destructive' 
+              : 'border-border'
+          }`}>
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold">Content</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Detailed content <span className="text-destructive">*</span></Label>
+                <div className="w-full max-w-full overflow-hidden">
+                  <style>{`
+                    .content-editor-wrapper .ProseMirror {
+                      word-wrap: break-word !important;
+                      overflow-wrap: break-word !important;
+                      word-break: break-word !important;
+                      white-space: pre-wrap !important;
+                      max-width: 100% !important;
+                    }
+                    .content-editor-wrapper .ProseMirror p,
+                    .content-editor-wrapper .ProseMirror div,
+                    .content-editor-wrapper .ProseMirror span {
+                      word-wrap: break-word !important;
+                      overflow-wrap: break-word !important;
+                      word-break: break-word !important;
+                      max-width: 100% !important;
+                    }
+                  `}</style>
+                  <Controller
+                    control={form.control}
+                    name="content"
+                    rules={{ 
+                      required: 'Content is required',
+                      minLength: { value: 10, message: 'Content must be at least 10 characters' }
+                    }}
+                    render={({ field }) => (
+                      <div className="content-editor-wrapper">
+                        <TiptapEditor 
+                          value={field.value} 
+                          onChange={(val) => {
+                            field.onChange(val);
+                            if (val?.trim() && val.trim().length >= 10) {
+                              form.clearErrors('content');
+                            }
+                          }} 
+                          placeholder="Enter detailed content here..." 
+                        />
                       </div>
-                      
-                      {/* Block Content */}
-                      <div className="p-4">
-                        {form.watch(`contentBlocks.${index}.type`) === 'image' ? (
-                          <ImageUpload
-                            value={form.watch(`contentBlocks.${index}.content`)}
-                            onChange={(val) => form.setValue(`contentBlocks.${index}.content`, val)}
-                          />
-                        ) : (
-                          <Controller
-                            control={form.control}
-                            name={`contentBlocks.${index}.content`}
-                            render={({ field }) => (
-                              <TiptapEditor
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="Write content about this destination..."
-                              />
-                            )}
-                          />
-                        )}
-                      </div>
+                    )}
+                  />
+                </div>
+                {form.formState.errors.content && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Cover & gallery */}
+          <Card id="media" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold">Cover & gallery</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Cover Image <span className="text-destructive">*</span></Label>
+                <div className={`border-2 rounded-lg overflow-hidden ${
+                  form.formState.errors.coverImage 
+                    ? 'border-destructive' 
+                    : 'border-border'
+                }`}>
+                  <ImageUpload
+                    label=""
+                    value={form.watch('coverImage')}
+                    onChange={(url) => {
+                      form.setValue('coverImage', url, { shouldValidate: true });
+                      if (url?.trim()) {
+                        form.clearErrors('coverImage');
+                      }
+                    }}
+                  />
+                </div>
+                {form.formState.errors.coverImage && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> Cover image is required
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label>Gallery images</Label>
+                <div className="flex flex-wrap gap-3">
+                  {(form.watch('images') || []).map((url, index) => (
+                    <div key={index} className="relative w-24 h-24 rounded-lg overflow-hidden border border-border">
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeGalleryImage(index)}
+                        className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
                     </div>
                   ))}
+                  <button
+                    type="button"
+                    onClick={addGalleryImage}
+                    disabled={uploadingGalleryImage}
+                    className="w-24 h-24 rounded-lg border-2 border-dashed border-border bg-muted/20 flex items-center justify-center hover:border-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {uploadingGalleryImage ? (
+                      <Loader size="default" />
+                    ) : (
+                      <Plus className="w-6 h-6 text-muted-foreground" />
+                    )}
+                  </button>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Tags */}
+          <Card id="tags" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4">
+              <CardTitle className="text-lg font-bold">Tags</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <Controller
+                control={form.control}
+                name="tags"
+                render={({ field }) => (
+                  <TagInput
+                    value={field.value || []}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Key highlights */}
+          <Card id="highlights" className="border border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-bold">Key highlights</CardTitle>
+              <Button type="button" variant="outline" size="sm" onClick={() => appendHighlight({ title: '', description: '' })} className="gap-2">
+                <Plus className="w-4 h-4" /> Add
+              </Button>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              {highlightFields.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No highlights yet. Click Add to add one.</p>
+              ) : (
+                highlightFields.map((field, index) => (
+                  <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
+                    <div className="flex-1 space-y-3">
+                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10" />
+                      <Textarea 
+                        {...form.register(`keyHighlights.${index}.description`)} 
+                        placeholder="Description" 
+                        className="min-h-[60px] resize-y"
+                      />
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar Navigation */}
+        {/* Sidebar */}
         <div className="hidden lg:block w-64 sticky top-24 h-fit">
           <Card className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-3">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quick Navigation</CardTitle>
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sections</CardTitle>
             </CardHeader>
             <CardContent className="p-3 space-y-1">
-              {sections.map((section, index) => (
+              {sections.map((section) => (
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
-                    setActiveSection(section.id);
-                  }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${
-                    activeSection === section.id
-                      ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
-                  }`}
+                  onClick={(e) => { e.preventDefault(); document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' }); setActiveSection(section.id); }}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${activeSection === section.id ? 'bg-primary text-primary-foreground font-medium' : 'text-muted-foreground hover:bg-muted'}`}
                 >
-                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${
-                    activeSection === section.id 
-                      ? 'bg-primary-foreground/20 text-primary-foreground' 
-                      : 'bg-muted text-muted-foreground'
-                  }`}>{index + 1}</span>
-                  <span className="flex-1">{section.label}</span>
-                  {activeSection === section.id && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
-                  )}
+                  <MapPin className="w-4 h-4" />
+                  {section.label}
                 </a>
               ))}
-            </CardContent>
-          </Card>
-          
-          {/* Helper Card */}
-          <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
-            <CardContent className="pt-4 pb-4">
-              <div className="flex items-start gap-3">
-                <span className="text-lg">💡</span>
-                <div>
-                  <p className="text-sm font-semibold text-foreground mb-1">Pro Tip</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Add rich content blocks to make your destination pages engaging and informative.
-                  </p>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>

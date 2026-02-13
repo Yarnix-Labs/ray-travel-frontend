@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
-import { AdminAuthProvider } from "./admin/context/AdminAuth";
+import { AdminProviders } from "./admin/context/AdminProviders";
 import ScrollToTop from "./components/ScrollToTop";
 import PageLoader from "./components/PageLoader";
 
@@ -27,6 +27,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Admin layout & pages — lazy-loaded
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const AdminLogin = lazy(() => import("./admin/pages/Login"));
+const ResetPassword = lazy(() => import("./admin/pages/ResetPassword"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
 const TourList = lazy(() => import("./admin/pages/tours/TourList"));
 const TourForm = lazy(() => import("./admin/pages/tours/TourForm"));
@@ -44,9 +45,17 @@ const Settings = lazy(() => import("./admin/pages/Settings"));
 const Notifications = lazy(() => import("./admin/pages/Notifications"));
 const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/ContactMessages"));
 const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
-const SupportDesk = lazy(() => import("./admin/pages/SupportDesk"));
+// const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 // Redirect component for handling /admin/* on subdomain
 const AdminRedirect = () => {
@@ -71,100 +80,102 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
-          <AdminAuthProvider>
+          <AdminProviders>
             <Suspense fallback={<PageLoader />}>
               <Routes>
 
-              {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
-              {isAdminSubdomain && (
-                <>
-                  <Route path="/login" element={<AdminLogin />} />
-                  <Route path="/admin/*" element={<AdminRedirect />} />
+                {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
+                {isAdminSubdomain && (
+                  <>
+                    <Route path="/login" element={<AdminLogin />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    <Route path="/admin/*" element={<AdminRedirect />} />
 
-                  <Route path="/" element={<AdminLayout />}>
-                    <Route index element={<Dashboard />} />
+                    <Route path="/" element={<AdminLayout />}>
+                      <Route index element={<Dashboard />} />
 
-                    <Route path="tours" element={<TourList />} />
-                    <Route path="tours/new" element={<TourForm />} />
-                    <Route path="tours/:id" element={<TourForm />} />
+                      <Route path="tours" element={<TourList />} />
+                      <Route path="tours/new" element={<TourForm />} />
+                      <Route path="tours/:id" element={<TourForm />} />
 
-                    <Route path="things-to-do" element={<ThingsToDoList />} />
-                    <Route path="things-to-do/new" element={<ThingsToDoForm />} />
-                    <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
-                    <Route path="destinations" element={<DestinationList />} />
-                    <Route path="destinations/new" element={<DestinationForm />} />
-                    <Route path="destinations/:id" element={<DestinationForm />} />
-                    <Route path="blog" element={<BlogPosts />} />
-                    <Route path="blog/new" element={<BlogPostForm />} />
-                    <Route path="blog/:id" element={<BlogPostForm />} />
-                    <Route path="media" element={<MediaLibrary />} />
-                    <Route path="reviews" element={<CustomerReviews />} />
-                    <Route path="reviews/new" element={<CustomerReviewForm />} />
-                    <Route path="reviews/:id" element={<CustomerReviewForm />} />
-                    <Route path="messages" element={<ContactMessages />} />
-                    <Route path="bookings" element={<BookingInquiries />} />
-                    <Route path="support" element={<SupportDesk />} />
-                    <Route path="profile" element={<Profile />} />
-                    <Route path="settings" element={<Settings />} />
-                    <Route path="notifications" element={<Notifications />} />
-                  </Route>
-                </>
-              )}
+                      <Route path="things-to-do" element={<ThingsToDoList />} />
+                      <Route path="things-to-do/new" element={<ThingsToDoForm />} />
+                      <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
+                      <Route path="destinations" element={<DestinationList />} />
+                      <Route path="destinations/new" element={<DestinationForm />} />
+                      <Route path="destinations/:id" element={<DestinationForm />} />
+                      <Route path="blog" element={<BlogPosts />} />
+                      <Route path="blog/new" element={<BlogPostForm />} />
+                      <Route path="blog/:id" element={<BlogPostForm />} />
+                      <Route path="media" element={<MediaLibrary />} />
+                      <Route path="reviews" element={<CustomerReviews />} />
+                      <Route path="reviews/new" element={<CustomerReviewForm />} />
+                      <Route path="reviews/:id" element={<CustomerReviewForm />} />
+                      <Route path="messages" element={<ContactMessages />} />
+                      <Route path="bookings" element={<BookingInquiries />} />
+<!--                       <Route path="support" element={<SupportDesk />} /> -->
+                      <Route path="profile" element={<Profile />} />
+                      <Route path="settings" element={<Settings />} />
+                      <Route path="notifications" element={<Notifications />} />
+                    </Route>
+                  </>
+                )}
 
-              {/* 🌍 MAIN DOMAIN + LOCALHOST */}
-              {!isAdminSubdomain && (
-                <>
-                  {/* User-facing routes */}
-                  <Route path="/" element={<Index />} />
-                  <Route path="/tour-packages" element={<TourPackages />} />
-                  <Route path="/book/:slug" element={<BookingPage />} />
-                  <Route path="/things-to-do" element={<ThingsToDo />} />
-                  <Route path="/destinations" element={<Destinations />} />
-                  <Route path="/destinations/:slug" element={<DestinationDetail />} />
-                  <Route path="/tour-packages/:slug" element={<TourPackageDetail />} />
-                  <Route path="/things-to-do/:slug" element={<ThingToDoDetail />} />
-                  <Route path="/about" element={<AboutUs />} />
-                  <Route path="/contact" element={<ContactUs />} />
-                  <Route path="/blog" element={<Blog />} />
-                  <Route path="/blog/:slug" element={<BlogPostDetail />} />
+                {/* 🌍 MAIN DOMAIN + LOCALHOST */}
+                {!isAdminSubdomain && (
+                  <>
+                    {/* User-facing routes */}
+                    <Route path="/" element={<Index />} />
+                    <Route path="/tour-packages" element={<TourPackages />} />
+                    <Route path="/book/:id" element={<BookingPage />} />
+                    <Route path="/things-to-do" element={<ThingsToDo />} />
+                    <Route path="/destinations" element={<Destinations />} />
+                    <Route path="/destinations/:id" element={<DestinationDetail />} />
+                    <Route path="/tour-packages/:id" element={<TourPackageDetail />} />
+                    <Route path="/things-to-do/:id" element={<ThingToDoDetail />} />
+                    <Route path="/about" element={<AboutUs />} />
+                    <Route path="/contact" element={<ContactUs />} />
+                    <Route path="/blog" element={<Blog />} />
+                    <Route path="/blog/:id" element={<BlogPostDetail />} />
 
-                  {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
-                  <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route path="/admin" element={<AdminLayout />}>
-                    <Route index element={<Dashboard />} />
+                    {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    <Route path="/admin" element={<AdminLayout />}>
+                      <Route index element={<Dashboard />} />
 
-                    <Route path="tours" element={<TourList />} />
-                    <Route path="tours/new" element={<TourForm />} />
-                    <Route path="tours/:id" element={<TourForm />} />
+                      <Route path="tours" element={<TourList />} />
+                      <Route path="tours/new" element={<TourForm />} />
+                      <Route path="tours/:id" element={<TourForm />} />
 
-                    <Route path="things-to-do" element={<ThingsToDoList />} />
-                    <Route path="things-to-do/new" element={<ThingsToDoForm />} />
-                    <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
-                    <Route path="destinations" element={<DestinationList />} />
-                    <Route path="destinations/new" element={<DestinationForm />} />
-                    <Route path="destinations/:id" element={<DestinationForm />} />
-                    <Route path="blog" element={<BlogPosts />} />
-                    <Route path="blog/new" element={<BlogPostForm />} />
-                    <Route path="blog/:id" element={<BlogPostForm />} />
-                    <Route path="media" element={<MediaLibrary />} />
-                    <Route path="reviews" element={<CustomerReviews />} />
-                    <Route path="reviews/new" element={<CustomerReviewForm />} />
-                    <Route path="reviews/:id" element={<CustomerReviewForm />} />
-                    <Route path="messages" element={<ContactMessages />} />
-                    <Route path="bookings" element={<BookingInquiries />} />
-                    <Route path="support" element={<SupportDesk />} />
-                    <Route path="profile" element={<Profile />} />
-                    <Route path="settings" element={<Settings />} />
-                    <Route path="notifications" element={<Notifications />} />
-                  </Route>
+                      <Route path="things-to-do" element={<ThingsToDoList />} />
+                      <Route path="things-to-do/new" element={<ThingsToDoForm />} />
+                      <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
+                      <Route path="destinations" element={<DestinationList />} />
+                      <Route path="destinations/new" element={<DestinationForm />} />
+                      <Route path="destinations/:id" element={<DestinationForm />} />
+                      <Route path="blog" element={<BlogPosts />} />
+                      <Route path="blog/new" element={<BlogPostForm />} />
+                      <Route path="blog/:id" element={<BlogPostForm />} />
+                      <Route path="media" element={<MediaLibrary />} />
+                      <Route path="reviews" element={<CustomerReviews />} />
+                      <Route path="reviews/new" element={<CustomerReviewForm />} />
+                      <Route path="reviews/:id" element={<CustomerReviewForm />} />
+                      <Route path="messages" element={<ContactMessages />} />
+                      <Route path="bookings" element={<BookingInquiries />} />
+<!--                       <Route path="support" element={<SupportDesk />} /> -->
+                      <Route path="profile" element={<Profile />} />
+                      <Route path="settings" element={<Settings />} />
+                      <Route path="notifications" element={<Notifications />} />
+                    </Route>
 
-                  <Route path="*" element={<NotFound />} />
-                </>
-              )}
+                    <Route path="*" element={<NotFound />} />
+                  </>
+                )}
 
               </Routes>
             </Suspense>
-          </AdminAuthProvider>
+          </AdminProviders>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

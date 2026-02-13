@@ -6,36 +6,59 @@
 import {
     useQuery,
     UseQueryResult,
+    UseMutationResult,
+    useMutation
 } from "@tanstack/react-query";
 import {
-    getPublicTours,
-    getPublicTourBySlug,
-    getPublicDestinations,
-    getPublicDestinationBySlug,
-    getPublicBlogs,
-    getPublicBlogBySlug,
-    getPublicThingsToDo,
     getPublicDestinationsList,
     getPublicDestinationById,
-    getPublicThingToDoBySlug,
+    getPublicThingsToDoList,
+    getPublicThingToDoById,
+    getPublicBlogsList,
+    getPublicBlogsById,
+    sendContactMessage,
+    createBooking,
+    getPublicTourPacakgesList,
+    getPublicTourPackageById 
 } from "@/api/services/public";
 
+import type { ContactMessage ,ContactMessageResponse } from "@/lib/data/contactus";
+import type { CreateBooking ,CreateBookingResponse } from "@/lib/data/booking";
 
-// --- Tours ---
-export function usePublicTours(): UseQueryResult<Awaited<ReturnType<typeof getPublicTours>>> {
+
+
+
+
+
+// TourPackage
+
+export function usePublicTourPackagesList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicTourPacakgesList>>> {
     return useQuery({
-        queryKey: ["public", "tours"],
-        queryFn: getPublicTours,
+        queryKey: ["public", "tourpackages", "list", page],
+        queryFn: () => getPublicTourPacakgesList(page),
     });
 }
 
-export function usePublicTourBySlug(slug: string | undefined) {
+
+export function usePublicTourPackageById(
+    id: number | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicTourPackageById>>> {
     return useQuery({
-        queryKey: ["public", "tours", slug],
-        queryFn: () => (slug ? getPublicTourBySlug(slug) : Promise.resolve(undefined)),
-        enabled: !!slug,
+        queryKey: ["public", "tourpackages", "detail", id],
+        queryFn: () => {
+            if (!id) {
+                return Promise.resolve(null);
+            }
+            return getPublicTourPackageById(id);
+        },
+        enabled: !!id,  // Only run when ID exists
+        staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
+        retry: 2,  // Retry failed requests twice
     });
 }
+
+
+
 
 // --- Destinations ---
 
@@ -65,49 +88,106 @@ export function usePublicDestinationsList(page: number = 1): UseQueryResult<Awai
     });
 }
 
-export function usePublicDestinations(): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinations>>> {
-    return useQuery({
-        queryKey: ["public", "destinations"],
-        queryFn: getPublicDestinations,
-    });
-}
 
-export function usePublicDestinationBySlug(slug: string | undefined) {
-    return useQuery({
-        queryKey: ["public", "destinations", slug],
-        queryFn: () => (slug ? getPublicDestinationBySlug(slug) : Promise.resolve(undefined)),
-        enabled: !!slug,
-    });
-}
 
-// --- Blogs ---
-export function usePublicBlogs(): UseQueryResult<Awaited<ReturnType<typeof getPublicBlogs>>> {
-    return useQuery({
-        queryKey: ["public", "blogs"],
-        queryFn: getPublicBlogs,
-    });
-}
 
-export function usePublicBlogBySlug(slug: string | undefined) {
-    return useQuery({
-        queryKey: ["public", "blogs", slug],
-        queryFn: () => (slug ? getPublicBlogBySlug(slug) : Promise.resolve(undefined)),
-        enabled: !!slug,
-    });
-}
 
 // --- Things to do ---
-export function usePublicThingsToDo(): UseQueryResult<Awaited<ReturnType<typeof getPublicThingsToDo>>> {
+
+
+export function usePublicThingsToDoList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicThingsToDoList>>> {
     return useQuery({
-        queryKey: ["public", "thingsToDo"],
-        queryFn: getPublicThingsToDo,
+        queryKey: ["public", "thingsToDo", "list", page],
+        queryFn: () => getPublicThingsToDoList(page),
     });
 }
 
-export function usePublicThingToDoBySlug(slug: string | undefined) {
+// ✅ By ID (published endpoint)
+export function usePublicThingToDoById(
+    id: number | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicThingToDoById>>> {
     return useQuery({
-        queryKey: ["public", "thingsToDo", slug],
-        queryFn: () => (slug ? getPublicThingToDoBySlug(slug) : Promise.resolve(undefined)),
-        enabled: !!slug,
+        queryKey: ["public", "thingsToDo", "detail", id],
+        queryFn: () => {
+            if (!id) {
+                return Promise.resolve(null);
+            }
+            return getPublicThingToDoById(id);
+        },
+        enabled: !!id,  // Only run when ID exists
+        staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
+        retry: 2,  // Retry failed requests twice
     });
 }
+
+
+
+
+
+// --- Blogs ---
+
+
+export function usePublicBlogsList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicBlogsList>>> {
+    return useQuery({
+        queryKey: ["public", "blogs", "list", page],
+        queryFn: () => getPublicBlogsList(page),
+    });
+}
+
+
+export function usePublicBlogPostById(
+    id: number | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicBlogsById>>> {
+    return useQuery({
+        queryKey: ["public", "blogs", "detail", id],
+        queryFn: () => {
+            if (!id) {
+                return Promise.resolve(null);
+            }
+            return getPublicBlogsById(id);
+        },
+        enabled: !!id,  // Only run when ID exists
+        staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
+        retry: 2,  // Retry failed requests twice
+    });
+}
+
+
+
+
+
+export function useSendContactMessage(): UseMutationResult<
+  ContactMessageResponse,
+  Error,
+  Omit<ContactMessage, 'id' | 'createdAt' | 'status'>
+> {
+  return useMutation({
+    mutationFn: sendContactMessage,
+    onSuccess: (data) => {
+      console.log("✅ Contact message sent successfully:", data);
+    },
+    onError: (error) => {
+      console.error("❌ Failed to send contact message:", error);
+    },
+  });
+}
+
+
+export function useSendCreateBooking(): UseMutationResult<
+  CreateBookingResponse,
+  Error,
+  Omit<CreateBooking, 'id' | 'createdAt'>
+> {
+  return useMutation({
+    mutationFn: createBooking,
+    onSuccess: (data) => {
+      console.log("✅ Booking created successfully:", data);
+    },
+    onError: (error) => {
+      console.error("❌ Failed to create booking:", error);
+    },
+  });
+}
+
+
+

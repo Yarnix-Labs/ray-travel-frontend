@@ -16,13 +16,6 @@ const Destinations = () => {
     const destinations = data?.items || [];
     // const meta = data.meta;
 
- console.log("🔍 Destinations Hook State:", {
-        isLoading,
-        error,
-        data: destinations,
-        dataLength: destinations?.length,
-    });
-
 
     if (isLoading) {
         return (
@@ -105,7 +98,7 @@ const Destinations = () => {
                                             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
                                                 <div className="flex items-center gap-1">
                                                     <Calendar className="w-4 h-4 text-primary" />
-                                                    <span>Best Time: {dest.title}</span>
+                                                    <span>Best Time: {dest.bestTime}</span>
                                                 </div>
                                             </div>
                                             <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
@@ -117,14 +110,14 @@ const Destinations = () => {
                                             <div className="flex items-center justify-between mt-auto pt-4 border-t">
                                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                     <MapPin className="w-4 h-4 text-primary" />
-                                                    <span>{dest.title}+ Tours</span>
+                                                    <span>{dest.tourCount}+ Tours</span>
                                                 </div>
                                                <Link to={`/destinations/${dest.id}`}>
                                                     <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary-foreground">
                                                         See More
                                                         <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
                                                     </Button>
-                                                </Link>
+                                                </Link> 
                                             </div>
                                         </CardContent>
                                     </Card>

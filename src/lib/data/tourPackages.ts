@@ -1,38 +1,42 @@
 export interface DayItinerary {
-  day: number;
-  title: string;
+  id: number;
+  dayNumber: number;
   location: string;
+  topic: string;
+  subTopic?: string;
+  image?: string;
   description?: string;
-  accommodation?: string;
-  activities?: {
-    title: string;
-    items: string[];
-  }[];
-  destinationSlugs?: string[];
-  activitySlugs?: string[];
+  mealPlan?: string;
+  accommodation: boolean;
+  hotelName?: string;
+  hotelLocation?: string;
+  roomType?: string;
+  destinations?: number[];
+  thingsToDo?: number[];
 }
 
 export interface TourPackage {
-  id: string;
-  slug: string;
+  id: number;
   name: string;
-  duration: string;
-  type: string;
+  tourRefNumber: string;
+  slug: string;
   heroImage: string;
-  price: {
-    amount: number;
-    currency: string;
-    discountedAmount?: number;
-  };
-  refNo: string;
-  category: string;
+  shortDescription: string;
+  description: string;
+  price: number;
+  packageType: string;
   minPeople: number;
-  published: boolean;
-  packageDescription?: string;
+  totalDays: number;
+  packageDuration: string;
+  extraDetails?: string;
   includes?: string[];
   excludes?: string[];
-  itinerary: DayItinerary[];
-  vision: {
+  tags?: string[];
+  status: string;
+  days: DayItinerary[];
+  // Legacy fields for backward compatibility (optional)
+  packageDescription?: string;
+  vision?: {
     title: string;
     description: string;
     image: string;

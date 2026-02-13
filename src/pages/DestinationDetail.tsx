@@ -33,7 +33,7 @@ const DestinationDetail = () => {
     if (error || !destination) {
         return <Navigate to="/destinations" replace />;
     }
-    
+
     return (
         <div className="min-h-screen bg-background text-foreground">
             <Header />
@@ -88,28 +88,17 @@ const DestinationDetail = () => {
                                     {destination.title}
                                 </h2>
 
-                                {/* {destination.title ? (
-                                    <div className="space-y-12">
-                                        {destination.aboutDetailed.map((section, idx) => (
-                                            <div key={idx} className="relative pl-8 border-l-2 border-primary/20">
-                                                {section.title && (
-                                                    <h3 className="text-2xl font-bold mb-4 text-foreground/90">{section.title}</h3>
-                                                )}
-                                                <div className="space-y-4">
-                                                    {section.content.map((para, pIdx) => (
-                                                        <p key={pIdx} className="text-muted-foreground leading-relaxed text-lg">
-                                                            {para}
-                                                        </p>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
+                                {destination.content ? (
+                                    <div className="relative pl-8 border-l-2 border-primary/20">
+                                        <div className="text-muted-foreground leading-relaxed text-lg"
+                                            dangerouslySetInnerHTML={{ __html: destination.content }}
+                                        /> 
                                     </div>
                                 ) : (
                                     <p className="text-muted-foreground leading-relaxed text-xl">
-                                        {destination.title}
+                                        No content available
                                     </p>
-                                )} */}
+                                )}
                             </motion.div>
 
                             {/* Highlights Section */}
@@ -118,26 +107,31 @@ const DestinationDetail = () => {
                                     <span className="w-12 h-1 bg-primary rounded-full" />
                                     Key Highlights
                                 </h3>
-                                {/* <div className="grid md:grid-cols-2 gap-6">
-                                    {destination.highlights.map((highlight, idx) => (
-                                        <motion.div
-                                            key={idx}
-                                            initial={{ opacity: 0, x: -20 }}
-                                            whileInView={{ opacity: 1, x: 0 }}
-                                            viewport={{ once: true }}
-                                            transition={{ delay: idx * 0.1 }}
-                                            className="flex items-start gap-4 p-8 rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group"
-                                        >
-                                            <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                                <CheckCircle2 className="w-6 h-6" />
-                                            </div>
-                                            <div>
-                                                <h4 className="font-bold text-xl mb-2">{highlight}</h4>
-                                                <p className="text-muted-foreground">One of the most remarkable features that makes {destination.title} a must-visit location.</p>
-                                            </div>
-                                        </motion.div>
-                                    ))}
-                                </div> */}
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    {destination.keyHighlights && destination.keyHighlights.length > 0 ? (
+                                        destination.keyHighlights.map((highlight, idx) => (
+                                            <motion.div
+                                                key={idx}
+                                                initial={{ opacity: 0, x: -20 }}
+                                                whileInView={{ opacity: 1, x: 0 }}
+                                                viewport={{ once: true }}
+                                                transition={{ delay: idx * 0.1 }}
+                                                className="flex items-start gap-4 p-8 rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group"
+                                            >
+                                                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                                    <CheckCircle2 className="w-6 h-6" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-bold text-xl mb-2">{highlight.title}</h4>
+                                                    <p className="text-muted-foreground">{highlight.description}</p>
+                                                </div>
+                                            </motion.div>
+                                        ))
+                                    ) : (
+                                        <p className="text-muted-foreground col-span-2">No highlights available.</p>
+                                    )}
+
+                                </div>
                             </div>
 
                             {/* Image Gallery */}
@@ -229,7 +223,8 @@ const DestinationDetail = () => {
                                     <Sun className="w-10 h-10 text-primary mb-5 animate-pulse" />
                                     <h4 className="text-primary hero-title-script text-3xl mb-3">Explorer's Note</h4>
                                     <p className="text-base leading-relaxed italic text-muted-foreground font-medium">
-                                        "Sri Lanka is best experienced slowly. Don't rush; let the rhythm of the island guide your soul. {destination.title} holds secrets that only reveal themselves to the patient traveler."
+                                        {destination.explorerNote}
+                                        {/* "Sri Lanka is best experienced slowly. Don't rush; let the rhythm of the island guide your soul. {destination.title} holds secrets that only reveal themselves to the patient traveler." */}
                                     </p>
                                 </div>
                             </div>

@@ -5,23 +5,28 @@
 export const ENDPOINTS = {
     authLogin: "/auth/login",
     authRefresh: "/auth/refresh",
-    tours: "/tours",
-    tourBySlug: (slug: string) => `/tours/by-slug/${slug}`,
-    tourById: (id: string) => `/tours/${id}`,
+
+    tours: "/tours-packages",
+    tourPackagesList: (page: number = 1) => `/tour-packages/package/summary/?page=${page}`,
+    tourPackageById: (id: string) => `/tour-packages/${id}`,
 
     destinations: "/destinations",
-    destinationBySlug: (slug: string) => `/destinations/by-slug/${slug}`,
     destinationById: (id: string) => `/destinations/published/${id}`,
     destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
-    
+
 
     blogs: "/blogs",
-    blogBySlug: (slug: string) => `/blogs/by-slug/${slug}`,
-    blogById: (id: string) => `/blogs/${id}`,
+    blogById: (id: string) => `/blogs/published/${id}`,
+    blogList: (page: number = 1) => `/blogs/summary/list?page=${page}`,
 
     thingsToDo: "/things-to-do",
-    thingToDoBySlug: (slug: string) => `/things-to-do/by-slug/${slug}`,
-    thingToDoById: (id: string) => `/things-to-do/${id}`,
+    thingToDoById: (id: string) => `/things-to-do/published/${id}`,
+    thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
+
+
+    contactMessage: "/contact/message",
+
+    createBooking: "/bookings",
 
     // Optional future endpoints
     // bookingInquiries: "/booking-inquiries",

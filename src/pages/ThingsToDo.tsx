@@ -2,13 +2,31 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { thingsToDo } from "@/lib/data/thingsToDo";
+import { usePublicThingsToDoList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Clock, ArrowRight, Activity } from "lucide-react";
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import PageLoader from "@/components/PageLoader";
 
 const ThingsToDo = () => {
+
+    const { data, isLoading, error } = usePublicThingsToDoList();
+
+    // Extract items from nested structure
+    const thingsToDo = data?.items || [];
+    // const meta = data.meta;
+
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-background">
+                <Header />
+                <PageLoader />
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-background">
             <Header />
@@ -74,7 +92,7 @@ const ThingsToDo = () => {
                                             <div className="absolute top-4 left-4">
                                                 <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
                                                     <Activity className="w-4 h-4" />
-                                                    Activity
+                                                    {activity.purpose}
                                                 </span>
                                             </div>
                                         </div>
@@ -89,10 +107,10 @@ const ThingsToDo = () => {
                                                 {activity.title}
                                             </h3>
                                             <p className="text-muted-foreground mb-4 flex-1 line-clamp-3">
-                                                {activity.tagline || activity.description}
+                                                {activity.excerpt}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-4 border-t">
-                                                <Link to={`/things-to-do/${activity.slug}`} className="w-full">
+                                                <Link to={`/things-to-do/${activity.id}`} className="w-full">
                                                     <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between">
                                                         Explore Experience
                                                         <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />

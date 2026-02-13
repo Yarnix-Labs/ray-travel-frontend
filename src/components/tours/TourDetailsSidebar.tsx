@@ -17,7 +17,7 @@ export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => 
                         </div>
                         <div>
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Tour Ref No:</p>
-                            <p className="font-bold text-foreground">{packageData.refNo}</p>
+                            <p className="font-bold text-foreground">{packageData.tourRefNumber || (packageData as any).refNo}</p>
                         </div>
                     </div>
 
@@ -27,7 +27,7 @@ export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => 
                         </div>
                         <div>
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Type:</p>
-                            <p className="font-bold text-foreground">{packageData.category}</p>
+                            <p className="font-bold text-foreground">{packageData.packageType || (packageData as any).category}</p>
                         </div>
                     </div>
 
@@ -37,7 +37,7 @@ export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => 
                         </div>
                         <div>
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Duration:</p>
-                            <p className="font-bold text-foreground">{packageData.duration} / {parseInt(packageData.duration) + 1} Days</p>
+                            <p className="font-bold text-foreground">{packageData.packageDuration || `${packageData.totalDays} Days`}</p>
                         </div>
                     </div>
 

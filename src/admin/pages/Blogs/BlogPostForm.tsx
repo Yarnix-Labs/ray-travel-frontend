@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/select";
 import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, ArrowLeft, FileText, Loader2, Calendar, User, Tag, X, Clock
+  Save, Eye, Upload, ArrowLeft, FileText, Calendar, User, Tag, X, Clock
 } from 'lucide-react';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -87,7 +88,7 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }: { value: s
           <div className="flex flex-col items-center justify-center py-6 text-center">
             {isUploading ? (
               <>
-                <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                <Loader size="lg" className="mb-3" />
                 <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
                 <p className="text-xs text-muted-foreground">Please wait</p>
               </>
@@ -451,7 +452,7 @@ export default function BlogPostForm() {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader />
           <span>Loading blog post...</span>
         </div>
       </div>
@@ -499,11 +500,9 @@ export default function BlogPostForm() {
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Post</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Post
+                </ButtonLoader>
               </Button>
             </div>
           </div>

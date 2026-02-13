@@ -22,6 +22,7 @@ import {
     FileText, Calendar, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight, Globe, Layers, User
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
@@ -295,7 +296,7 @@ export default function BlogPosts() {
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-2 text-sm text-foreground">
                                                 <User className="w-3.5 h-3.5 text-muted-foreground" />
-                                                {item.author}
+                                                {(item as { authorName?: string; author?: string }).authorName || (item as { author?: string }).author || "Unknown"}
                                             </div>
                                         </td>
                                         {/* Status Column */}
@@ -308,6 +309,11 @@ export default function BlogPosts() {
                                                         className="data-[state=checked]:bg-green-500"
                                                         disabled={statusUpdatingId === item.id}
                                                     />
+                                                    {statusUpdatingId === item.id && (
+                                                        <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-md">
+                                                            <Loader size="sm" />
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <Badge
                                                     variant="secondary"
@@ -361,8 +367,11 @@ export default function BlogPosts() {
                                                                 size="icon"
                                                                 className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                                                 onClick={() => setDeleteId(item.id)}
+                                                                disabled={deleteMutation.isPending && deleteId === item.id}
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
+                                                                <ButtonLoader loading={deleteMutation.isPending && deleteId === item.id}>
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </ButtonLoader>
                                                             </Button>
                                                         </TooltipTrigger>
                                                         <TooltipContent>Delete</TooltipContent>

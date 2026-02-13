@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, X, ArrowLeft, Loader2
+  Save, Eye, Upload, X, ArrowLeft
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
@@ -18,6 +18,7 @@ import { useTourById, useTourMutations } from '@/hooks/useAdminData';
 import { uploadImage } from '@/api/services/storage';
 import { toast } from 'sonner';
 import type { CreateTourPackagePayload } from '@/admin/services/tourService';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 
 // Image Upload Component
 const ImageUpload = ({ value, onChange, label, className = '' }) => {
@@ -108,7 +109,7 @@ const ImageUpload = ({ value, onChange, label, className = '' }) => {
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3 group-hover:bg-primary/20 transition-colors">
               {isUploading ? (
-                <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                <Loader size="lg" />
               ) : (
                 <Image className="w-6 h-6 text-primary" />
               )}
@@ -512,7 +513,7 @@ export default function TourForm() {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader size="lg" />
           <span>Loading tour package...</span>
         </div>
       </div>
@@ -577,11 +578,9 @@ export default function TourForm() {
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Package</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Package
+                </ButtonLoader>
               </Button>
             </div>
           </div>

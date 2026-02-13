@@ -43,7 +43,6 @@ import {
     Send,
     Archive,
     MessageSquare,
-    Loader2,
     FileText
 } from "lucide-react";
 import { toast } from "sonner";
@@ -397,7 +396,7 @@ export default function ContactMessages() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoading && messages.length === 0 ? (
+                            {isLoading ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="h-48">
                                         <div className="flex justify-center">

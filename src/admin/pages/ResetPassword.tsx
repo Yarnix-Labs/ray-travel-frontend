@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Lock, KeyRound, Eye, EyeOff, CheckCircle, AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { Lock, KeyRound, Eye, EyeOff, CheckCircle, AlertCircle, ShieldCheck } from "lucide-react";
+import { ButtonLoader } from "@/admin/components/ui/Loader";
 
 export default function ResetPassword() {
     const [searchParams] = useSearchParams();
@@ -230,14 +231,9 @@ export default function ResetPassword() {
                                         color: 'white'
                                     }}
                                 >
-                                    {loading ? (
-                                        <>
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                            Resetting Password...
-                                        </>
-                                    ) : (
-                                        "Reset Password"
-                                    )}
+                                    <ButtonLoader loading={loading}>
+                                    Reset Password
+                                </ButtonLoader>
                                 </Button>
                             </CardFooter>
                         </form>

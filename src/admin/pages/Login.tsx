@@ -4,7 +4,8 @@ import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Lock, User, KeyRound, Eye, EyeOff, ArrowLeft, Mail, CheckCircle, Loader2 } from "lucide-react";
+import { Lock, User, KeyRound, Eye, EyeOff, ArrowLeft, Mail, CheckCircle } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 
 const AdminLogin = () => {
     const [email, setEmail] = useState("");
@@ -182,10 +183,9 @@ const AdminLogin = () => {
                                         color: 'white'
                                     }}
                                 >
-                                    {loading ? (
-                                        <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                                    ) : null}
-                                    Sign In
+                                    <ButtonLoader loading={loading}>
+                                        Sign In
+                                    </ButtonLoader>
                                 </Button>
                             </CardFooter>
                         </form>
@@ -247,10 +247,9 @@ const AdminLogin = () => {
                                             color: 'white'
                                         }}
                                     >
-                                        {loading ? (
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : null}
-                                        Send Reset Link
+                                        <ButtonLoader loading={loading}>
+                                            Send Reset Link
+                                        </ButtonLoader>
                                     </Button>
                                     <Button 
                                         type="button"
@@ -289,7 +288,7 @@ const AdminLogin = () => {
                                         >
                                             {loading ? (
                                                 <span className="flex items-center justify-center gap-2">
-                                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                                    <Loader size="sm" />
                                                     Resending...
                                                 </span>
                                             ) : "Resend reset link"}

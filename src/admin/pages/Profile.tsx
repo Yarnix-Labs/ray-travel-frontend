@@ -29,13 +29,14 @@ import { useState, useRef, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { profileService, UserProfile } from "@/admin/services/profileService";
 import { useUser } from "@/admin/context/UserContext";
+import { useUserProfile, useProfileMutations } from "@/hooks/useAdminData";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Profile() {
-  const [loading, setLoading] = useState(false);
-  const [fetchingUser, setFetchingUser] = useState(true);
-  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const { data: profileResponse, isLoading, isFetching } = useUserProfile();
+  const { updateMutation, uploadImageMutation, changePasswordMutation } = useProfileMutations();
+  const userData = profileResponse?.data ?? null;
 
-  const [userData, setUserData] = useState<UserProfile | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [avatarPreview, setAvatarPreview] = useState<string>(""); // preview only
@@ -58,163 +59,111 @@ export default function Profile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Fetch user data
+  // Sync form data when userData loads
   useEffect(() => {
-    fetchUserData();
-  }, []);
-
-  const fetchUserData = async () => {
-    setFetchingUser(true);
-    try {
-      const response = await profileService.getMe();
-
-      if (response.success) {
-        const user = response.data;
-        setUserData(user);
-        setFirstName(user.firstName);
-        setLastName(user.lastName);
-        setEmail(user.email);
-        setPhone(user.phone);
-        setAvatarPreview(user.avatar);
-        // Update global context
-        updateUser(user);
-      }
-    } catch (error) {
-      console.error("Error fetching user data:", error);
-      toast.error("Failed to load user profile");
-    } finally {
-      setFetchingUser(false);
+    if (userData) {
+      setFirstName(userData.firstName);
+      setLastName(userData.lastName);
+      setEmail(userData.email);
+      setPhone(userData.phone);
+      setAvatarPreview(userData.avatar);
+      updateUser(userData);
     }
-  };
+  }, [userData, updateUser]);
 
   const handleUpdateProfile = async () => {
-    setLoading(true);
-    try {
-        const payload: any = {
-            firstName,
-            lastName,
-            phoneNumber: phone,
-        };
+    const payload: any = {
+      firstName,
+      lastName,
+      phoneNumber: phone,
+    };
 
-        // Supabase URL use කරනවා
-        if (avatarUrl) {
-            payload.avatar = avatarUrl;
-        }
+    if (avatarUrl) {
+      payload.avatar = avatarUrl;
+    }
 
-        await profileService.updateProfile(payload);
-        toast.success("Profile updated successfully");
-    } catch {
+    updateMutation.mutate(payload, {
+      onError: () => {
         toast.error("Update failed");
-    } finally {
-        setLoading(false);
-    }
-};
+      },
+    });
+  };
 
 
- const handleChangePassword = async () => {
-    setUpdatingPassword(true);
-    
-    // frontend validation
-    if (!currentPassword || !newPassword || !confirmPassword) {
-        toast.error("All password fields are required");
-        setUpdatingPassword(false);
+const handleChangePassword = async () => {
+  // frontend validation
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    toast.error("All password fields are required");
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    toast.error("New password and confirm password do not match");
+    return;
+  }
+
+  const payload = {
+    currentPassword: currentPassword.trim(),
+    newPassword: newPassword.trim(),
+    confirmPassword: confirmPassword.trim(),
+  };
+
+  changePasswordMutation.mutate(payload, {
+    onSuccess: () => {
+      // Clear password fields after success
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    },
+    onError: (error: any) => {
+      const errorData = error.response?.data;
+
+      // Handle field-specific validation errors (VAL001)
+      if (errorData?.error?.code === "VAL001" && errorData?.error?.fields?.length > 0) {
+        const fieldErrors = errorData.error.fields.map((f: any) => `${f.field}: ${f.message}`).join("\n");
+        toast.error(fieldErrors);
         return;
-    }
+      }
 
-    if (newPassword !== confirmPassword) {
-        toast.error("New password and confirm password do not match");
-        setUpdatingPassword(false);
-        return;
-    }
+      const errorMessage =
+        errorData?.message ||
+        errorData?.error?.message ||
+        error.message ||
+        "Password change failed";
 
-    try {
-        const payload = {
-            currentPassword: currentPassword.trim(),
-            newPassword: newPassword.trim(),
-            confirmPassword: confirmPassword.trim(),
-        };
-
-        const response = await profileService.changePassword(payload);
-
-        if (response.success) {
-            toast.success("Password changed successfully");
-            // Clear password fields after success
-            setCurrentPassword("");
-            setNewPassword("");
-            setConfirmPassword("");
-        }
-    } catch (error: any) {
-        const errorData = error.response?.data;
-
-        // Handle field-specific validation errors (VAL001)
-        if (errorData?.error?.code === "VAL001" && errorData?.error?.fields?.length > 0) {
-            const fieldErrors = errorData.error.fields.map((f: any) => `${f.field}: ${f.message}`).join("\n");
-            toast.error(fieldErrors);
-            return;
-        }
-
-        const errorMessage =
-            errorData?.message ||
-            errorData?.error?.message ||
-            error.message ||
-            "Password change failed";
-
-        toast.error(errorMessage);
-    } finally {
-        setUpdatingPassword(false);
-    }
+      toast.error(errorMessage);
+    },
+  });
 };
 
 
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
-) => {
-
+  ) => {
     const file = e.target.files?.[0];
-
     if (!file) return;
 
     // preview for UI
     const reader = new FileReader();
-
     reader.onloadend = () => {
-
-        setAvatarPreview(reader.result as string);
-
+      setAvatarPreview(reader.result as string);
     };
-
     reader.readAsDataURL(file);
 
     // upload to Supabase via backend API
-    setLoading(true);
-    try {
-
-        const response =
-            await profileService.uploadProfileImage(file);
-
-        if (response.success) {
-
-            const uploadedUrl = response.data.url;
-
-            // save Supabase URL
-            setAvatarUrl(uploadedUrl);
-
-            // Update global context for TopBar
-            updateAvatar(uploadedUrl);
-
-            toast.success("Image uploaded successfully");
-
-        }
-
-    } catch (error) {
-
+    uploadImageMutation.mutate(file, {
+      onSuccess: (response) => {
+        const uploadedUrl = response.data.url;
+        // save Supabase URL
+        setAvatarUrl(uploadedUrl);
+        // Update global context for TopBar
+        updateAvatar(uploadedUrl);
+      },
+      onError: () => {
         toast.error("Image upload failed");
-
-    } finally {
-        setLoading(false);
-    }
-
-};
+      },
+    });
+  };
 
   const getRoleDisplay = (role: string) => {
     switch (role) {
@@ -244,17 +193,124 @@ export default function Profile() {
     fileInputRef.current?.click();
   };
 
-  if (fetchingUser) {
+  // Skeleton loading state for initial load
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-muted/40 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader size="xl" />
-          <span className="text-lg text-muted-foreground">Loading profile...</span>
+      <div className="min-h-screen bg-muted/40 pb-20">
+        <div className="p-6 max-w-7xl mx-auto space-y-8">
+          <AdminPageHeader
+            heading="My Profile"
+            description="Manage your account settings and preferences."
+            className="pb-0 border-none"
+          />
+          <div className="grid gap-8 md:grid-cols-12 items-start">
+            {/* Sidebar Skeleton */}
+            <div className="md:col-span-4 lg:col-span-4 space-y-6">
+              <Card className="overflow-hidden border-border/60 shadow-lg">
+                <div className="h-40 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 relative overflow-hidden">
+                  <Skeleton className="absolute inset-0" />
+                </div>
+                <CardContent className="pt-0 relative px-6 pb-8">
+                  <div className="flex flex-col items-center -mt-16 mb-6">
+                    <Skeleton className="h-32 w-32 rounded-full border-4 border-background" />
+                    <div className="text-center space-y-2 mt-4 w-full">
+                      <Skeleton className="h-8 w-48 mx-auto" />
+                      <Skeleton className="h-5 w-32 mx-auto" />
+                      <Skeleton className="h-6 w-20 mx-auto" />
+                    </div>
+                  </div>
+                  <Separator className="my-6 opacity-50" />
+                  <div className="space-y-5">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="flex items-center gap-4">
+                        <Skeleton className="h-10 w-10 rounded-lg" />
+                        <div className="space-y-1 flex-1">
+                          <Skeleton className="h-3 w-24" />
+                          <Skeleton className="h-4 w-full" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            {/* Main Content Skeleton */}
+            <div className="md:col-span-8 lg:col-span-8 space-y-8">
+              <Card className="border-border/60 shadow-sm overflow-hidden">
+                <CardHeader className="border-b bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-lg" />
+                    <div className="space-y-1">
+                      <Skeleton className="h-6 w-48" />
+                      <Skeleton className="h-4 w-64" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-8 space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
+                  <Skeleton className="h-11 w-32" />
+                </CardFooter>
+              </Card>
+              <Card className="border-border/60 shadow-sm overflow-hidden">
+                <CardHeader className="border-b bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-lg" />
+                    <div className="space-y-1">
+                      <Skeleton className="h-6 w-40" />
+                      <Skeleton className="h-4 w-56" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-8 space-y-6">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-11 w-full max-w-md" />
+                  </div>
+                  <Separator className="my-2" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-11 w-full" />
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
+                  <Skeleton className="h-11 w-36" />
+                </CardFooter>
+              </Card>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
+  // Error state when no user data
   if (!userData) {
     return (
       <div className="min-h-screen bg-muted/40 flex items-center justify-center">
@@ -262,14 +318,23 @@ export default function Profile() {
           <p className="text-lg text-muted-foreground">
             Failed to load profile
           </p>
-          <Button onClick={fetchUserData}>Retry</Button>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-20">
+    <div className="min-h-screen bg-muted/40 pb-20 relative">
+      {/* Overlay loader for subsequent data fetching */}
+      {isFetching && (
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <Loader size="lg" />
+            <p className="text-sm text-muted-foreground">Updating...</p>
+          </div>
+        </div>
+      )}
       <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
         <AdminPageHeader
           heading="My Profile"
@@ -298,8 +363,8 @@ export default function Profile() {
                       </AvatarFallback>
                     </Avatar>
                     {/* Upload Overlay with Loader - always visible during upload */}
-                    <div className={`absolute inset-0 bg-black/50 rounded-full transition-all duration-300 flex items-center justify-center backdrop-blur-[2px] ${loading ? 'opacity-100' : 'opacity-0 group-hover/avatar:opacity-100'}`}>
-                      {loading ? (
+                    <div className={`absolute inset-0 bg-black/50 rounded-full transition-all duration-300 flex items-center justify-center backdrop-blur-[2px] ${uploadImageMutation.isPending ? 'opacity-100' : 'opacity-0 group-hover/avatar:opacity-100'}`}>
+                      {uploadImageMutation.isPending ? (
                         <div className="flex flex-col items-center gap-2">
                           <Loader size="lg" className="text-white" />
                           <span className="text-white text-xs font-medium">Uploading...</span>
@@ -314,7 +379,7 @@ export default function Profile() {
                       className="hidden"
                       accept="image/*"
                       onChange={handleImageUpload}
-                      disabled={loading}
+                      disabled={uploadImageMutation.isPending}
                     />
                   </div>
                   <div className="text-center space-y-2 mt-4">
@@ -472,10 +537,10 @@ export default function Profile() {
               <CardFooter className="justify-end border-t bg-muted/30 px-8 py-5">
                 <Button
                   onClick={handleUpdateProfile}
-                  disabled={loading}
+                  disabled={updateMutation.isPending}
                   className="gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
                 >
-                  <ButtonLoader loading={loading}>
+                  <ButtonLoader loading={updateMutation.isPending}>
                     <Save className="h-4 w-4" />
                     Save Changes
                   </ButtonLoader>
@@ -581,10 +646,10 @@ export default function Profile() {
                 <Button
                   variant="outline"
                   onClick={handleChangePassword}
-                  disabled={updatingPassword}
+                  disabled={changePasswordMutation.isPending}
                   className="gap-2 border-primary/20 hover:border-primary hover:bg-primary/5 hover:text-primary transition-all"
                 >
-                  <ButtonLoader loading={updatingPassword}>
+                  <ButtonLoader loading={changePasswordMutation.isPending}>
                     Change Password
                   </ButtonLoader>
                 </Button>

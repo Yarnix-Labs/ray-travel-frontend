@@ -6,6 +6,7 @@ import { blogService } from "@/admin/services/blogService";
 import { thingsToDoService } from "@/admin/services/thingsToDoService";
 import { galleryService } from "@/admin/services/galleryService";
 import { reviewService, type ReviewStatus } from "@/admin/services/reviewService";
+import { profileService } from "@/admin/services/profileService";
 import { toast } from "sonner";
 
 // --- Tours ---
@@ -466,4 +467,42 @@ export const useReviewMutations = () => {
     });
 
     return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
+};
+
+// --- Profile ---
+export const useUserProfile = () => {
+    return useQuery({
+        queryKey: ["userProfile"],
+        queryFn: () => profileService.getMe(),
+    });
+};
+
+export const useProfileMutations = () => {
+    const queryClient = useQueryClient();
+
+    const updateMutation = useMutation({
+        mutationFn: (data: any) => profileService.updateProfile(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["userProfile"] });
+            toast.success("Profile updated successfully");
+        },
+    });
+
+    const uploadImageMutation = useMutation({
+        mutationFn: (file: File) => profileService.uploadProfileImage(file),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["userProfile"] });
+            toast.success("Profile image uploaded successfully");
+        },
+    });
+
+    const changePasswordMutation = useMutation({
+        mutationFn: (payload: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+            profileService.changePassword(payload),
+        onSuccess: () => {
+            toast.success("Password changed successfully");
+        },
+    });
+
+    return { updateMutation, uploadImageMutation, changePasswordMutation };
 };

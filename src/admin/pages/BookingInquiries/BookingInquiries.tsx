@@ -79,9 +79,15 @@ export default function BookingInquiries() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [inquiryToDelete, setInquiryToDelete] = useState<number | null>(null);
 
-    const loadInquiries = async (page: number) => {
+    const [isFetching, setIsFetching] = useState(false);
+
+    const loadInquiries = async (page: number, showLoading: boolean = true) => {
         try {
-            setIsLoading(true);
+            if (showLoading) {
+                setIsLoading(true);
+            } else {
+                setIsFetching(true);
+            }
             const response = await bookingService.getAll(page);
             setInquiries(response.data.items);
             setMeta(response.data.meta);
@@ -90,11 +96,18 @@ export default function BookingInquiries() {
             toast.error("Failed to load booking inquiries");
         } finally {
             setIsLoading(false);
+            setIsFetching(false);
         }
     };
 
     useEffect(() => {
-        loadInquiries(currentPage);
+        loadInquiries(currentPage, true);
+    }, []);
+
+    useEffect(() => {
+        if (currentPage > 1 || inquiries.length > 0) {
+            loadInquiries(currentPage, false);
+        }
     }, [currentPage]);
 
     // Filter Logic
@@ -248,12 +261,12 @@ export default function BookingInquiries() {
                         variant="outline" 
                         size="icon"
                         onClick={async () => {
-                            await loadInquiries(currentPage);
+                            await loadInquiries(currentPage, false);
                             toast.success("Refreshed");
                         }}
-                        disabled={isLoading}
+                        disabled={isLoading || isFetching}
                     >
-                        <RefreshCcw className="h-4 w-4" />
+                        <RefreshCcw className={cn("h-4 w-4", (isLoading || isFetching) && "animate-spin")} />
                     </Button>
                 </div>
             </AdminPageHeader>
@@ -312,7 +325,16 @@ export default function BookingInquiries() {
                 </Card>
             </div>
 
-            <Card className="border-none shadow-sm bg-card">
+            <Card className="border-none shadow-sm bg-card relative">
+                {/* Inline loader for subsequent data fetching */}
+                {isFetching && (
+                    <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-3">
+                            <Loader size="lg" />
+                            <p className="text-sm text-muted-foreground">Updating...</p>
+                        </div>
+                    </div>
+                )}
                 <div className="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -327,7 +349,7 @@ export default function BookingInquiries() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoading && inquiries.length === 0 ? (
+                            {isLoading ? (
                                 <TableRow>
                                     <TableCell colSpan={7} className="h-48">
                                         <div className="flex justify-center">

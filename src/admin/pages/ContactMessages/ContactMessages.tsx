@@ -77,9 +77,15 @@ export default function ContactMessages() {
         replied: 0
     });
 
+    const [isFetching, setIsFetching] = useState(false);
+
     // Fetch messages
-    const fetchMessages = async (page: number = 1) => {
-        setIsLoading(true);
+    const fetchMessages = async (page: number = 1, showLoading: boolean = true) => {
+        if (showLoading) {
+            setIsLoading(true);
+        } else {
+            setIsFetching(true);
+        }
         try {
             let response;
             
@@ -102,6 +108,7 @@ export default function ContactMessages() {
             toast.error("Failed to load messages");
         } finally {
             setIsLoading(false);
+            setIsFetching(false);
         }
     };
 
@@ -136,7 +143,7 @@ export default function ContactMessages() {
     // Reload when filter changes
     useEffect(() => {
         setCurrentPage(1);
-        fetchMessages(1);
+        fetchMessages(1, true);
     }, [filter]);
 
     // Filter messages by search query (client-side)
@@ -270,13 +277,13 @@ export default function ContactMessages() {
 
     const handlePreviousPage = () => {
         if (hasPreviousPage) {
-            fetchMessages(currentPage - 1);
+            fetchMessages(currentPage - 1, false);
         }
     };
 
     const handleNextPage = () => {
         if (hasNextPage) {
-            fetchMessages(currentPage + 1);
+            fetchMessages(currentPage + 1, false);
         }
     };
 
@@ -334,9 +341,9 @@ export default function ContactMessages() {
                         variant="outline" 
                         size="icon"
                         onClick={handleRefresh}
-                        disabled={isLoading}
+                        disabled={isLoading || isFetching}
                     >
-                        <RefreshCcw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+                        <RefreshCcw className={cn("h-4 w-4", (isLoading || isFetching) && "animate-spin")} />
                     </Button>
                 </div>
             </AdminPageHeader>
@@ -382,7 +389,16 @@ export default function ContactMessages() {
                 </Card>
             </div>
 
-            <Card className="border-none shadow-sm bg-card">
+            <Card className="border-none shadow-sm bg-card relative">
+                {/* Inline loader for subsequent data fetching */}
+                {isFetching && (
+                    <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-3">
+                            <Loader size="lg" />
+                            <p className="text-sm text-muted-foreground">Updating...</p>
+                        </div>
+                    </div>
+                )}
                 <div className="rounded-md border">
                     <Table>
                         <TableHeader>

@@ -46,10 +46,11 @@ export default function MediaLibrary() {
     const [editTitle, setEditTitle] = useState("");
     const [editDescription, setEditDescription] = useState("");
 
-    const { data: publishedData, isLoading: loadingPublished } = usePublishedGallery(currentPage, viewMode === "published");
-    const { data: unpublishedData, isLoading: loadingUnpublished } = useUnpublishedGallery(currentPage, viewMode === "unpublished");
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedGallery(currentPage, viewMode === "published");
+    const { data: unpublishedData, isLoading: loadingUnpublished, isFetching: fetchingUnpublished } = useUnpublishedGallery(currentPage, viewMode === "unpublished");
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingUnpublished;
+    const isFetching = viewMode === "published" ? fetchingPublished : fetchingUnpublished;
     const currentData = viewMode === "published" ? publishedData : unpublishedData;
     const galleryItems = currentData?.data?.items ?? [];
     const paginationMeta = currentData?.data?.meta;
@@ -359,157 +360,172 @@ export default function MediaLibrary() {
                         </div>
                     </div>
 
-                    <div className="flex-1 p-6 bg-muted/10">
+                    <div className="flex-1 p-6 bg-muted/10 relative">
+                        {/* Skeleton loading for first load */}
                         {isLoading ? (
-                            <div className="h-full flex items-center justify-center text-muted-foreground">
-                                <Loader />
-                                <span className="ml-2">Loading images...</span>
-                            </div>
-                        ) : filteredItems.length > 0 ? (
-                            <>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-6 mb-6">
-                                    {/* Drag Drop Area */}
-                                    <div 
-                                        onClick={() => setIsUploadOpen(true)}
-                                        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                                        onDragLeave={() => setIsDragging(false)}
-                                        onDrop={handleDrop}
-                                        className={`border-2 border-dashed rounded-xl flex flex-col items-center justify-center aspect-square cursor-pointer transition-all duration-200 group ${
-                                            isDragging 
-                                                ? 'border-primary bg-primary/5' 
-                                                : 'border-border bg-white dark:bg-card hover:border-primary/50 hover:bg-muted/50'
-                                        }`}
-                                    >
-                                        <div className="p-3 rounded-full bg-muted group-hover:bg-primary/10 transition-colors mb-3">
-                                            <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                                        </div>
-                                        <p className="text-sm font-medium text-foreground">Upload New</p>
-                                        <p className="text-xs text-muted-foreground mt-1">or drag & drop</p>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-6">
+                                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
+                                    <div key={i} className="aspect-square rounded-xl">
+                                        <Skeleton className="h-full w-full rounded-xl" />
                                     </div>
-
-                                    {filteredItems.map((item) => (
-                                        <div 
-                                            key={item.id} 
-                                            className="group relative bg-white dark:bg-card rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer"
-                                            onClick={async () => {
-                                                setSelectedItem(item);
-                                                setIsDetailLoading(true);
-                                                try {
-                                                    const res = item.published
-                                                        ? await galleryService.getById(item.id)
-                                                        : await galleryService.getInactiveById(item.id);
-                                                    const full = res.data;
-                                                    const updated: MediaItem = {
-                                                        id: full.id,
-                                                        src: full.imageUrl,
-                                                        title: full.title,
-                                                        description: full.description || "",
-                                                        type: "image",
-                                                        published: full.isActive ?? item.published,
-                                                    };
-                                                    setSelectedItem(updated);
-                                                    setEditTitle(updated.title);
-                                                    setEditDescription(updated.description);
-                                                } catch (error) {
-                                                    console.error("Failed to load image details:", error);
-                                                    toast.error("Failed to load image details.");
-                                                } finally {
-                                                    setIsDetailLoading(false);
-                                                }
-                                            }}
-                                        >
-                                            <div className="aspect-square relative overflow-hidden bg-muted">
-                                                <img
-                                                    src={item.src}
-                                                    alt={item.title}
-                                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                                    loading="lazy"
-                                                />
-                                                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-3 pb-3 pt-6 flex flex-col gap-1">
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span
-                                                            className={`text-xs font-medium px-2 py-0.5 rounded-full border border-white/10 ${
-                                                                item.published
-                                                                    ? "bg-emerald-500/80 text-white"
-                                                                    : "bg-red-500/80 text-white"
-                                                            }`}
-                                                        >
-                                                            {item.published ? "Published" : "Unpublished"}
-                                                        </span>
-                                                        {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && (
-                                                            <Loader size="sm" />
-                                                        )}
-                                                    </div>
-                                                    <p className="text-sm font-semibold text-white truncate" title={item.title}>
-                                                        {item.title}
-                                                    </p>
-                                                    {!!item.description && (
-                                                        <p className="text-[11px] text-white/80 line-clamp-2">
-                                                            {item.description}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {/* Pagination */}
-                                {paginationMeta && (
-                                    <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
-                                        <div className="text-sm text-muted-foreground">
-                                            Showing {Math.min((currentPage - 1) * paginationMeta.limit + 1, paginationMeta.total)} to {Math.min(currentPage * paginationMeta.limit, paginationMeta.total)} of {paginationMeta.total} records
-                                        </div>
-                                        <div className="flex items-center gap-4">
-                                            {/* Page Info */}
-                                            <div className="text-sm font-medium">
-                                                Page {currentPage} of {paginationMeta.totalPages || 1}
-                                            </div>
-
-                                            {/* Navigation Buttons */}
-                                            <div className="flex items-center gap-1">
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                    onClick={() => setCurrentPage(1)}
-                                                    disabled={!paginationMeta.hasPreviousPage}
-                                                >
-                                                    <ChevronsLeft className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                                    disabled={!paginationMeta.hasPreviousPage}
-                                                >
-                                                    <ChevronLeft className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                    onClick={() => setCurrentPage(p => p + 1)}
-                                                    disabled={!paginationMeta.hasNextPage}
-                                                >
-                                                    <ChevronRight className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                    onClick={() => setCurrentPage(paginationMeta.totalPages)}
-                                                    disabled={!paginationMeta.hasNextPage}
-                                                >
-                                                    <ChevronsRight className="h-4 w-4" />
-                                                </Button>
-                                            </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <>
+                                {/* Inline loader for subsequent data fetching */}
+                                {isFetching && (
+                                    <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                                        <div className="flex flex-col items-center gap-3">
+                                            <Loader size="lg" />
+                                            <p className="text-sm text-muted-foreground">Updating...</p>
                                         </div>
                                     </div>
                                 )}
-                            </>
-                        ) : (
+                                {filteredItems.length > 0 ? (
+                                    <>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-6 mb-6">
+                                            {/* Drag Drop Area */}
+                                            <div
+                                                onClick={() => setIsUploadOpen(true)}
+                                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                                onDragLeave={() => setIsDragging(false)}
+                                                onDrop={handleDrop}
+                                                className={`border-2 border-dashed rounded-xl flex flex-col items-center justify-center aspect-square cursor-pointer transition-all duration-200 group ${
+                                                    isDragging
+                                                        ? 'border-primary bg-primary/5'
+                                                        : 'border-border bg-white dark:bg-card hover:border-primary/50 hover:bg-muted/50'
+                                                }`}
+                                            >
+                                                <div className="p-3 rounded-full bg-muted group-hover:bg-primary/10 transition-colors mb-3">
+                                                    <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                                                </div>
+                                                <p className="text-sm font-medium text-foreground">Upload New</p>
+                                                <p className="text-xs text-muted-foreground mt-1">or drag & drop</p>
+                                            </div>
+
+                                            {filteredItems.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="group relative bg-white dark:bg-card rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer"
+                                                    onClick={async () => {
+                                                        setSelectedItem(item);
+                                                        setIsDetailLoading(true);
+                                                        try {
+                                                            const res = item.published
+                                                                ? await galleryService.getById(item.id)
+                                                                : await galleryService.getInactiveById(item.id);
+                                                            const full = res.data;
+                                                            const updated: MediaItem = {
+                                                                id: full.id,
+                                                                src: full.imageUrl,
+                                                                title: full.title,
+                                                                description: full.description || "",
+                                                                type: "image",
+                                                                published: full.isActive ?? item.published,
+                                                            };
+                                                            setSelectedItem(updated);
+                                                            setEditTitle(updated.title);
+                                                            setEditDescription(updated.description);
+                                                        } catch (error) {
+                                                            console.error("Failed to load image details:", error);
+                                                            toast.error("Failed to load image details.");
+                                                        } finally {
+                                                            setIsDetailLoading(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <div className="aspect-square relative overflow-hidden bg-muted">
+                                                        <img
+                                                            src={item.src}
+                                                            alt={item.title}
+                                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                                            loading="lazy"
+                                                        />
+                                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-3 pb-3 pt-6 flex flex-col gap-1">
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span
+                                                                    className={`text-xs font-medium px-2 py-0.5 rounded-full border border-white/10 ${
+                                                                        item.published
+                                                                            ? "bg-emerald-500/80 text-white"
+                                                                            : "bg-red-500/80 text-white"
+                                                                    }`}
+                                                                >
+                                                                    {item.published ? "Published" : "Unpublished"}
+                                                                </span>
+                                                                {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && (
+                                                                    <Loader size="sm" />
+                                                                )}
+                                                            </div>
+                                                            <p className="text-sm font-semibold text-white truncate" title={item.title}>
+                                                                {item.title}
+                                                            </p>
+                                                            {!!item.description && (
+                                                                <p className="text-[11px] text-white/80 line-clamp-2">
+                                                                    {item.description}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Pagination */}
+                                        {paginationMeta && (
+                                            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                                                <div className="text-sm text-muted-foreground">
+                                                    Showing {Math.min((currentPage - 1) * paginationMeta.limit + 1, paginationMeta.total)} to {Math.min(currentPage * paginationMeta.limit, paginationMeta.total)} of {paginationMeta.total} records
+                                                </div>
+                                                <div className="flex items-center gap-4">
+                                                    {/* Page Info */}
+                                                    <div className="text-sm font-medium">
+                                                        Page {currentPage} of {paginationMeta.totalPages || 1}
+                                                    </div>
+
+                                                    {/* Navigation Buttons */}
+                                                    <div className="flex items-center gap-1">
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="h-8 w-8"
+                                                            onClick={() => setCurrentPage(1)}
+                                                            disabled={!paginationMeta.hasPreviousPage}
+                                                        >
+                                                            <ChevronsLeft className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="h-8 w-8"
+                                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                                            disabled={!paginationMeta.hasPreviousPage}
+                                                        >
+                                                            <ChevronLeft className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="h-8 w-8"
+                                                            onClick={() => setCurrentPage(p => p + 1)}
+                                                            disabled={!paginationMeta.hasNextPage}
+                                                        >
+                                                            <ChevronRight className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="h-8 w-8"
+                                                            onClick={() => setCurrentPage(paginationMeta.totalPages)}
+                                                            disabled={!paginationMeta.hasNextPage}
+                                                        >
+                                                            <ChevronsRight className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
                             <div className="h-full flex flex-col items-center justify-center text-muted-foreground">
                                 <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
                                     <Search className="w-8 h-8 opacity-50" />
@@ -518,6 +534,8 @@ export default function MediaLibrary() {
                                 <p className="text-sm">{searchQuery ? "Try adjusting your search terms" : "Get started by uploading your first image"}</p>
                             </div>
                         )}
+                    </>
+                )}
                     </div>
                 </div>
 

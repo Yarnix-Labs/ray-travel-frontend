@@ -52,9 +52,15 @@ export default function Notifications() {
         setStats(contextStats);
     }, [contextNotifications, contextStats]);
 
+    const [fetching, setFetching] = useState(false);
+
     // Fetch notifications with pagination
-    const fetchNotifications = async (page: number = 1) => {
-        setLoading(true);
+    const fetchNotifications = async (page: number = 1, showLoading: boolean = true) => {
+        if (showLoading) {
+            setLoading(true);
+        } else {
+            setFetching(true);
+        }
         try {
             let response;
             if (activeTab === "favorites") {
@@ -80,6 +86,7 @@ export default function Notifications() {
             });
         } finally {
             setLoading(false);
+            setFetching(false);
         }
     };
 
@@ -90,7 +97,7 @@ export default function Notifications() {
 
     // Handle page change
     const handlePageChange = (page: number) => {
-        fetchNotifications(page);
+        fetchNotifications(page, false);
     };
 
     // Mark all as read
@@ -209,6 +216,15 @@ export default function Notifications() {
                 <div className="flex flex-col items-center justify-center py-16">
                     <Loader size="lg" />
                     <p className="text-muted-foreground text-sm mt-4">Loading notifications...</p>
+                </div>
+            );
+        }
+
+        if (fetching) {
+            return (
+                <div className="flex flex-col items-center justify-center py-16">
+                    <Loader size="lg" />
+                    <p className="text-muted-foreground text-sm mt-4">Updating...</p>
                 </div>
             );
         }

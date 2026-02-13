@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { toast } from "sonner";
 import { notificationService, Notification, NotificationStats } from "@/admin/services/notificationService";
 
@@ -36,6 +36,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             setLoading(false);
         }
     }, []);
+
+    // Auto-fetch notifications every 5 seconds
+    useEffect(() => {
+        fetchNotifications();
+        
+        const interval = setInterval(() => {
+            fetchNotifications();
+        }, 5000); // 5 seconds
+        
+        return () => clearInterval(interval);
+    }, [fetchNotifications]);
 
     const markAllRead = useCallback(async () => {
         try {

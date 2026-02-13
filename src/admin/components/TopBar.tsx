@@ -71,7 +71,7 @@ export function TopBar({ pageTitle }: TopBarProps) {
             
             <div className="flex items-center gap-2">
                 {/* Notifications Dropdown */}
-                <DropdownMenu>
+                <DropdownMenu onOpenChange={(open) => open && fetchNotifications()}>
                     <DropdownMenuTrigger asChild>
                         <div className="relative cursor-pointer">
                             <Button

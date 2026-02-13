@@ -19,11 +19,11 @@ import {
   Key,
   Camera,
   Save,
-  Loader2,
   Calendar,
   Eye,
   EyeOff,
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -88,79 +88,62 @@ export default function Profile() {
   };
 
   const handleUpdateProfile = async () => {
-
+    setLoading(true);
     try {
-
         const payload: any = {
-
             firstName,
             lastName,
             phoneNumber: phone,
-
         };
 
         // Supabase URL use කරනවා
         if (avatarUrl) {
-
             payload.avatar = avatarUrl;
-
         }
 
         await profileService.updateProfile(payload);
-
         toast.success("Profile updated successfully");
-
     } catch {
-
         toast.error("Update failed");
-
+    } finally {
+        setLoading(false);
     }
-
 };
 
 
  const handleChangePassword = async () => {
-
+    setUpdatingPassword(true);
+    
     // frontend validation
     if (!currentPassword || !newPassword || !confirmPassword) {
-
         toast.error("All password fields are required");
-
+        setUpdatingPassword(false);
         return;
-
     }
 
     if (newPassword !== confirmPassword) {
-
         toast.error("New password and confirm password do not match");
-
+        setUpdatingPassword(false);
         return;
-
     }
 
     try {
-
         const payload = {
-
             currentPassword: currentPassword.trim(),
-
             newPassword: newPassword.trim(),
-
             confirmPassword: confirmPassword.trim(),
-
         };
 
-        const response =
-            await profileService.changePassword(payload);
+        const response = await profileService.changePassword(payload);
 
         if (response.success) {
-
             toast.success("Password changed successfully");
-
+            // Clear password fields after success
+            setCurrentPassword("");
+            setNewPassword("");
+            setConfirmPassword("");
         }
-
     } catch (error: any) {
-
         const errorData = error.response?.data;
 
         // Handle field-specific validation errors (VAL001)
@@ -177,9 +160,9 @@ export default function Profile() {
             "Password change failed";
 
         toast.error(errorMessage);
-
+    } finally {
+        setUpdatingPassword(false);
     }
-
 };
 
 
@@ -203,6 +186,7 @@ export default function Profile() {
     reader.readAsDataURL(file);
 
     // upload to Supabase via backend API
+    setLoading(true);
     try {
 
         const response =
@@ -226,6 +210,8 @@ export default function Profile() {
 
         toast.error("Image upload failed");
 
+    } finally {
+        setLoading(false);
     }
 
 };
@@ -261,9 +247,9 @@ export default function Profile() {
   if (fetchingUser) {
     return (
       <div className="min-h-screen bg-muted/40 flex items-center justify-center">
-        <div className="flex items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <span className="text-lg">Loading profile...</span>
+        <div className="flex flex-col items-center gap-4">
+          <Loader size="xl" />
+          <span className="text-lg text-muted-foreground">Loading profile...</span>
         </div>
       </div>
     );
@@ -311,8 +297,16 @@ export default function Profile() {
                         {getInitials()}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 flex items-center justify-center backdrop-blur-[2px]">
-                      <Camera className="text-white w-8 h-8 drop-shadow-lg" />
+                    {/* Upload Overlay with Loader - always visible during upload */}
+                    <div className={`absolute inset-0 bg-black/50 rounded-full transition-all duration-300 flex items-center justify-center backdrop-blur-[2px] ${loading ? 'opacity-100' : 'opacity-0 group-hover/avatar:opacity-100'}`}>
+                      {loading ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <Loader size="lg" className="text-white" />
+                          <span className="text-white text-xs font-medium">Uploading...</span>
+                        </div>
+                      ) : (
+                        <Camera className="text-white w-8 h-8 drop-shadow-lg" />
+                      )}
                     </div>
                     <input
                       type="file"
@@ -320,6 +314,7 @@ export default function Profile() {
                       className="hidden"
                       accept="image/*"
                       onChange={handleImageUpload}
+                      disabled={loading}
                     />
                   </div>
                   <div className="text-center space-y-2 mt-4">
@@ -480,17 +475,10 @@ export default function Profile() {
                   disabled={loading}
                   className="gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4" />
-                      Save Changes
-                    </>
-                  )}
+                  <ButtonLoader loading={loading}>
+                    <Save className="h-4 w-4" />
+                    Save Changes
+                  </ButtonLoader>
                 </Button>
               </CardFooter>
             </Card>
@@ -594,16 +582,11 @@ export default function Profile() {
                   variant="outline"
                   onClick={handleChangePassword}
                   disabled={updatingPassword}
-                  className="hover:bg-background gap-2"
+                  className="gap-2 border-primary/20 hover:border-primary hover:bg-primary/5 hover:text-primary transition-all"
                 >
-                  {updatingPassword ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Updating...
-                    </>
-                  ) : (
-                    "Change Password"
-                  )}
+                  <ButtonLoader loading={updatingPassword}>
+                    Change Password
+                  </ButtonLoader>
                 </Button>
               </CardFooter>
             </Card>

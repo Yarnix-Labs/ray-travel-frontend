@@ -20,8 +20,9 @@ import {
 import {
     Edit, Trash2, Eye, RefreshCcw, Plus, Search,
     MapPin, Map, ChevronLeft, ChevronRight,
-    ChevronsLeft, ChevronsRight, Globe, Loader2
+    ChevronsLeft, ChevronsRight, Globe
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
@@ -132,7 +133,7 @@ export default function DestinationList() {
             {deleteMutation.isPending && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
                     <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-                        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                        <Loader size="xl" />
                         <p className="text-lg font-semibold text-foreground">Deleting destination...</p>
                         <p className="text-sm text-muted-foreground">Please wait</p>
                     </div>
@@ -319,7 +320,7 @@ export default function DestinationList() {
                                                     />
                                                     {statusUpdatingId === item.id && (
                                                         <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-md">
-                                                            <Loader2 className="w-3 h-3 animate-spin text-primary" />
+                                                            <Loader size="sm" />
                                                         </div>
                                                     )}
                                                 </div>
@@ -377,11 +378,9 @@ export default function DestinationList() {
                                                                 onClick={() => setDeleteId(item.id)}
                                                                 disabled={deleteMutation.isPending && deleteId === item.id}
                                                             >
-                                                                {deleteMutation.isPending && deleteId === item.id ? (
-                                                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                                                ) : (
+                                                                <ButtonLoader loading={deleteMutation.isPending && deleteId === item.id}>
                                                                     <Trash2 className="h-4 w-4" />
-                                                                )}
+                                                                </ButtonLoader>
                                                             </Button>
                                                         </TooltipTrigger>
                                                         <TooltipContent>Delete</TooltipContent>

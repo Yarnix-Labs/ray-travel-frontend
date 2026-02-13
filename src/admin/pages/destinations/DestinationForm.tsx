@@ -6,8 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Trash2, Plus, Image, Save, Eye, Upload, ArrowLeft, MapPin, Loader2, X
+  Trash2, Plus, Image, Save, Eye, Upload, ArrowLeft, MapPin, X
 } from 'lucide-react';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -165,7 +166,7 @@ const ImageUpload = ({
           <div className="flex flex-col items-center justify-center py-6 text-center">
             {isUploading ? (
               <>
-                <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                <Loader size="lg" className="mb-3" />
                 <p className="text-sm font-medium text-foreground mb-1">Uploading image...</p>
                 <p className="text-xs text-muted-foreground">Please wait</p>
               </>
@@ -443,7 +444,7 @@ export default function DestinationForm() {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader />
           <span>Loading destination...</span>
         </div>
       </div>
@@ -494,14 +495,18 @@ export default function DestinationForm() {
                 className="gap-2 h-10 px-5" 
                 disabled={saving}
               >
-                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Save className="w-4 h-4" /> Save as Draft</>}
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save as Draft
+                </ButtonLoader>
               </Button>
               <Button 
                 onClick={form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))} 
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
                 disabled={saving}
               >
-                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Destination</>}
+                <ButtonLoader loading={saving}>
+                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Destination
+                </ButtonLoader>
               </Button>
             </div>
           </div>
@@ -633,7 +638,7 @@ export default function DestinationForm() {
                     className="w-24 h-24 rounded-lg border-2 border-dashed border-border bg-muted/20 flex items-center justify-center hover:border-primary/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {uploadingGalleryImage ? (
-                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                      <Loader size="default" />
                     ) : (
                       <Plus className="w-6 h-6 text-muted-foreground" />
                     )}

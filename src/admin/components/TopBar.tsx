@@ -1,6 +1,8 @@
 import { Bell, Moon, Sun, User, LogOut, Settings, MessageSquare, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Loader } from "@/admin/components/ui/Loader";
 import { useTheme } from "@/admin/context/ThemeProvider";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     DropdownMenu,
@@ -15,7 +17,7 @@ import { useNotification } from "@/admin/context/NotificationContext";
 import { useUser } from "@/admin/context/UserContext";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 interface TopBarProps {
     pageTitle: string;
@@ -24,9 +26,32 @@ interface TopBarProps {
 export function TopBar({ pageTitle }: TopBarProps) {
     const { theme, toggleTheme } = useTheme();
     const { logout } = useAdminAuth();
-    const { notifications, unreadCount, markAllRead, fetchNotifications } = useNotification();
+    const { notifications, unreadCount, markAllRead, fetchNotifications, loading: notificationsLoading } = useNotification();
     const { avatarUrl, userName, userEmail, fetchUser } = useUser();
     const navigate = useNavigate();
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
+
+    const handleLogout = async () => {
+        if (isLoggingOut) return;
+        setIsLoggingOut(true);
+        try {
+            toast.success(`Goodbye ${userName}! Come back soon.`);
+            await logout();
+        } finally {
+            setIsLoggingOut(false);
+        }
+    };
+
+    const handleMarkAllRead = async () => {
+        if (isMarkingAllRead || unreadCount === 0) return;
+        setIsMarkingAllRead(true);
+        try {
+            await markAllRead();
+        } finally {
+            setIsMarkingAllRead(false);
+        }
+    };
 
     useEffect(() => {
         fetchUser();
@@ -72,7 +97,12 @@ export function TopBar({ pageTitle }: TopBarProps) {
                             <span className="text-xs font-normal text-muted-foreground">{unreadCount} unread</span>
                         </DropdownMenuLabel>
                         <div className="max-h-[300px] overflow-y-auto">
-                            {notifications.length > 0 ? (
+                            {notificationsLoading ? (
+                                <div className="p-8 flex flex-col items-center justify-center gap-3">
+                                    <Loader size="lg" />
+                                    <span className="text-sm text-muted-foreground">Loading notifications...</span>
+                                </div>
+                            ) : notifications.length > 0 ? (
                                 notifications.slice(0, 5).map((notification) => (
                                     <DropdownMenuItem 
                                         key={notification.id}
@@ -113,10 +143,14 @@ export function TopBar({ pageTitle }: TopBarProps) {
                                 variant="ghost" 
                                 size="sm" 
                                 className="flex-1 text-xs h-8 text-muted-foreground hover:text-primary"
-                                onClick={markAllRead}
-                                disabled={unreadCount === 0}
+                                onClick={handleMarkAllRead}
+                                disabled={unreadCount === 0 || isMarkingAllRead}
                             >
-                                Mark all as read
+                                {isMarkingAllRead ? (
+                                    <Loader size="sm" />
+                                ) : (
+                                    "Mark all as read"
+                                )}
                             </Button>
                             <Button 
                                 variant="ghost" 
@@ -212,11 +246,16 @@ export function TopBar({ pageTitle }: TopBarProps) {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator className="my-2" />
                         <DropdownMenuItem 
-                            onClick={logout} 
-                            className="rounded-lg py-2.5 px-3 cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/20 transition-colors font-medium"
+                            onClick={handleLogout}
+                            disabled={isLoggingOut}
+                            className="rounded-lg py-2.5 px-3 cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/20 transition-colors font-medium disabled:opacity-50"
                         >
-                            <LogOut className="mr-3 h-4 w-4" />
-                            <span>Log out</span>
+                            {isLoggingOut ? (
+                                <Loader size="sm" className="mr-3" />
+                            ) : (
+                                <LogOut className="mr-3 h-4 w-4" />
+                            )}
+                            <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

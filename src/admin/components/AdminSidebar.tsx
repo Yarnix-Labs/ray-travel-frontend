@@ -27,6 +27,9 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useAdminAuth } from "@/admin/context/AdminAuth";
+import { useUser } from "@/admin/context/UserContext";
+import { Loader } from "@/admin/components/ui/Loader";
+import { toast } from "sonner";
 import rayLogo from "@/assets/images/ray_logo.png";
 
 const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
@@ -47,6 +50,7 @@ const menuItems = [
 export function AdminSidebar() {
     const location = useLocation();
     const { logout } = useAdminAuth();
+    const { userName } = useUser();
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     const handleLogout = async () => {
@@ -55,6 +59,7 @@ export function AdminSidebar() {
         }
         setIsLoggingOut(true);
         try {
+            toast.success(`Goodbye ${userName}! Come back soon.`);
             await logout();
         } finally {
             setIsLoggingOut(false);
@@ -129,11 +134,11 @@ export function AdminSidebar() {
                             className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 transition-all duration-200 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium"
                         >
                             {isLoggingOut ? (
-                                <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                <Loader size="sm" />
                             ) : (
                                 <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-105" />
                             )}
-                            <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                            <span className="group-data-[collapsible=icon]:hidden">{isLoggingOut ? "Logging out..." : "Logout"}</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

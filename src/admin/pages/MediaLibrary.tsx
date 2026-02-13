@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -7,9 +8,10 @@ import { Switch } from "@/components/ui/switch";
 import { 
     Upload, Image as ImageIcon, X, Download, Trash2, 
     Search, Plus, FileImage, 
-    CheckCircle2, HardDrive, Loader2, ChevronLeft, ChevronRight,
+    CheckCircle2, HardDrive, ChevronLeft, ChevronRight,
     ChevronsLeft, ChevronsRight
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -259,7 +261,7 @@ export default function MediaLibrary() {
             {deleteMutation.isPending && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
                     <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
-                        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                        <Loader size="xl" />
                         <p className="text-lg font-semibold text-foreground">Deleting media...</p>
                         <p className="text-sm text-muted-foreground">Please wait</p>
                     </div>
@@ -360,8 +362,8 @@ export default function MediaLibrary() {
                     <div className="flex-1 p-6 bg-muted/10">
                         {isLoading ? (
                             <div className="h-full flex items-center justify-center text-muted-foreground">
-                                <Loader2 className="w-6 h-6 mr-2 animate-spin" />
-                                <span>Loading images...</span>
+                                <Loader />
+                                <span className="ml-2">Loading images...</span>
                             </div>
                         ) : filteredItems.length > 0 ? (
                             <>
@@ -435,7 +437,7 @@ export default function MediaLibrary() {
                                                             {item.published ? "Published" : "Unpublished"}
                                                         </span>
                                                         {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && (
-                                                            <Loader2 className="w-4 h-4 text-white animate-spin" />
+                                                            <Loader size="sm" />
                                                         )}
                                                     </div>
                                                     <p className="text-sm font-semibold text-white truncate" title={item.title}>
@@ -521,14 +523,14 @@ export default function MediaLibrary() {
 
                 {/* Media Details Dialog */}
                 <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
-                    <DialogContent className="max-w-4xl max-h-[90vh] p-0 overflow-hidden gap-0 bg-background border-border">
-                        <div className="grid grid-cols-1 md:grid-cols-3 h-full">
+                    <DialogContent className="max-w-5xl max-h-[95vh] p-0 overflow-hidden gap-0 bg-background border-border">
+                        <div className="grid grid-cols-1 lg:grid-cols-5 h-full max-h-[95vh]">
                             {/* Preview Area */}
-                            <div className="md:col-span-2 bg-black/95 flex items-center justify-center relative p-8">
+                            <div className="lg:col-span-3 bg-black/95 flex items-center justify-center relative min-h-[300px] lg:min-h-[600px]">
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="absolute right-4 top-4 text-white/70 hover:text-white hover:bg-white/10 rounded-full"
+                                    className="absolute right-4 top-4 text-white/70 hover:text-white hover:bg-white/10 rounded-full z-10"
                                     onClick={() => setSelectedItem(null)}
                                 >
                                     <X className="h-5 w-5" />
@@ -537,96 +539,104 @@ export default function MediaLibrary() {
                                     <img
                                         src={selectedItem.src}
                                         alt={selectedItem.title}
-                                        className="max-w-full max-h-full object-contain shadow-2xl"
+                                        className="max-w-full max-h-full object-contain"
                                     />
                                 )}
                             </div>
 
                             {/* Info Sidebar */}
-                            <div className="border-l border-border bg-card p-6 flex flex-col h-full">
-                                <div className="flex-1 space-y-6 overflow-y-auto pr-1">
+                            <div className="lg:col-span-2 border-l border-border bg-card flex flex-col max-h-[95vh]">
+                                {/* Scrollable Content */}
+                                <div className="flex-1 overflow-y-auto p-6">
                                     {isDetailLoading ? (
                                         <div className="flex items-center justify-center py-8">
-                                            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                                            <Loader />
                                         </div>
                                     ) : (
-                                        <>
+                                        <div className="space-y-6">
+                                            {/* Title Section */}
                                             <div className="space-y-2">
-                                                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Title</Label>
+                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Title</Label>
                                                 <Input
                                                     value={editTitle}
                                                     onChange={(e) => setEditTitle(e.target.value)}
-                                                    className="h-9"
+                                                    placeholder="Enter media title"
+                                                    className="h-10"
                                                 />
                                             </div>
 
-                                            <div className="space-y-4">
-                                                <div className="space-y-4 pt-4 border-t border-border">
-                                                    <div className="flex items-center justify-between">
-                                                        <Label className="text-sm font-medium text-muted-foreground">Visibility</Label>
-                                                        <div className="flex items-center gap-2">
-                                                            <span
-                                                                className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                                                    selectedItem?.published
-                                                                        ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
-                                                                        : "bg-red-500/10 text-red-600 border border-red-500/30"
-                                                                }`}
-                                                            >
-                                                                {selectedItem?.published ? 'Published' : 'Unpublished'}
-                                                            </span>
-                                                            <Switch 
-                                                                checked={selectedItem?.published}
-                                                                disabled={updateStatusMutation.isPending && updateStatusMutation.variables?.id === selectedItem?.id}
-                                                                onCheckedChange={(checked) => selectedItem && handleTogglePublish(selectedItem.id, !checked)}
-                                                            />
-                                                            {updateStatusMutation.isPending && updateStatusMutation.variables?.id === selectedItem?.id && (
-                                                                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    
-                                                    <div className="space-y-2">
-                                                        <Label className="text-xs text-muted-foreground uppercase tracking-wider">Description</Label>
-                                                        <Input
-                                                            value={editDescription}
-                                                            onChange={(e) => setEditDescription(e.target.value)}
-                                                            placeholder="Add a short description"
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                                <div className="space-y-2">
-                                                    <Label className="text-sm">Direct Link</Label>
-                                                    <div className="flex gap-2">
-                                                        <Input
-                                                            readOnly
-                                                            value={selectedItem?.src ?? ""}
-                                                            className="h-9 bg-muted/50 font-mono text-xs"
-                                                        />
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="h-9 w-9 shrink-0"
-                                                            onClick={() => {
-                                                                if (selectedItem?.src) {
-                                                                    navigator.clipboard.writeText(selectedItem.src).then(
-                                                                        () => toast.success("Link copied!"),
-                                                                        () => toast.error("Failed to copy link.")
-                                                                    );
-                                                                }
-                                                            }}
+                                            {/* Visibility Section */}
+                                            <div className="space-y-3 pt-4 border-t border-border">
+                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Visibility</Label>
+                                                <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                                                    <div className="flex items-center gap-2">
+                                                        <span
+                                                            className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                                                                selectedItem?.published
+                                                                    ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                                                    : "bg-red-500/10 text-red-600 border border-red-500/20"
+                                                            }`}
                                                         >
-                                                            <span className="sr-only">Copy</span>
-                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                                                        </Button>
+                                                            {selectedItem?.published ? 'Published' : 'Unpublished'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <Switch 
+                                                            checked={selectedItem?.published}
+                                                            disabled={updateStatusMutation.isPending && updateStatusMutation.variables?.id === selectedItem?.id}
+                                                            onCheckedChange={(checked) => selectedItem && handleTogglePublish(selectedItem.id, !checked)}
+                                                        />
+                                                        {updateStatusMutation.isPending && updateStatusMutation.variables?.id === selectedItem?.id && (
+                                                            <Loader size="sm" />
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
-                                        </>
+                                            
+                                            {/* Description Section */}
+                                            <div className="space-y-2">
+                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</Label>
+                                                <Textarea
+                                                    value={editDescription}
+                                                    onChange={(e) => setEditDescription(e.target.value)}
+                                                    placeholder="Add a description for this media..."
+                                                    className="min-h-[100px] resize-none"
+                                                />
+                                            </div>
+
+                                            {/* Direct Link Section */}
+                                            <div className="space-y-2">
+                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Direct Link</Label>
+                                                <div className="flex gap-2">
+                                                    <Input
+                                                        readOnly
+                                                        value={selectedItem?.src ?? ""}
+                                                        className="h-10 bg-muted/50 font-mono text-xs flex-1"
+                                                    />
+                                                    <Button
+                                                        variant="outline"
+                                                        size="icon"
+                                                        className="h-10 w-10 shrink-0"
+                                                        onClick={() => {
+                                                            if (selectedItem?.src) {
+                                                                navigator.clipboard.writeText(selectedItem.src).then(
+                                                                    () => toast.success("Link copied!"),
+                                                                    () => toast.error("Failed to copy link.")
+                                                                );
+                                                            }
+                                                        }}
+                                                    >
+                                                        <span className="sr-only">Copy</span>
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
 
-                                <div className="pt-6 border-t border-border space-y-3">
+                                {/* Action Buttons - Fixed at bottom */}
+                                <div className="p-6 border-t border-border bg-card space-y-3 shrink-0">
                                     <Button
                                         className="w-full gap-2"
                                         variant="outline"
@@ -639,13 +649,9 @@ export default function MediaLibrary() {
                                         onClick={handleUpdateDetails}
                                         disabled={isUpdating || !selectedItem || updateMutation.isPending}
                                     >
-                                        {isUpdating || updateMutation.isPending ? (
-                                            <span className="flex items-center gap-2">
-                                                <Loader2 className="w-4 h-4 animate-spin" /> Saving...
-                                            </span>
-                                        ) : (
-                                            "Save Changes"
-                                        )}
+                                        <ButtonLoader loading={isUpdating || updateMutation.isPending}>
+                                            Save Changes
+                                        </ButtonLoader>
                                     </Button>
                                     <Button 
                                         className="w-full gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30" 
@@ -653,15 +659,9 @@ export default function MediaLibrary() {
                                         onClick={() => selectedItem && handleDelete(selectedItem.id)}
                                         disabled={deleteMutation.isPending}
                                     >
-                                        {deleteMutation.isPending ? (
-                                            <span className="flex items-center gap-2">
-                                                <Loader2 className="w-4 h-4 animate-spin" /> Deleting...
-                                            </span>
-                                        ) : (
-                                            <>
-                                                <Trash2 className="h-4 w-4" /> Delete Asset
-                                            </>
-                                        )}
+                                        <ButtonLoader loading={deleteMutation.isPending}>
+                                            <Trash2 className="h-4 w-4" /> Delete Asset
+                                        </ButtonLoader>
                                     </Button>
                                 </div>
                             </div>
@@ -782,13 +782,9 @@ export default function MediaLibrary() {
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setIsUploadOpen(false)}>Cancel</Button>
                             <Button onClick={handleUpload} disabled={isUploading || createMutation.isPending}>
-                                {isUploading || createMutation.isPending ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...
-                                    </>
-                                ) : (
-                                    "Upload"
-                                )}
+                                <ButtonLoader loading={isUploading || createMutation.isPending}>
+                                    Upload
+                                </ButtonLoader>
                             </Button>
                         </DialogFooter>
                     </DialogContent>

@@ -8,23 +8,30 @@ export interface DetailedSection {
   content: string[];
 }
 
-export interface Destination {
-  id: string;
-  slug: string;
-  name: string;
-  subtitle?: string;
+export interface KeyHighlight {
+  title: string;
   description: string;
-  aboutDetailed?: DetailedSection[];
-  quickFacts?: QuickFact[];
-  image: string;
-  gallery?: string[];
-  tours?: number;
-  highlights: string[];
-  bestTimeToVisit: string;
-  location?: {
-    lat: number;
-    lng: number;
-  };
+} 
+
+export interface Destination {
+  id: number;
+  title: string;              // API: title
+  slug: string;
+  excerpt: string;            // API: excerpt
+  content: string;
+  coverImage: string;         // API: coverImage
+  images: string[];
+  tags: string[];
+  location: string;           // API: location
+  status: "PUBLISHED" | "DRAFT";
+  publishedAt: string;
+  bestTime: string;            // API: bestTime
+  tourCount: string
+  views: number;
+  keyHighlights: KeyHighlight[] | null;         // API: keyHighlights
+  explorerNote: string;          // API: explorerNote
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const destinations: Destination[] = [];

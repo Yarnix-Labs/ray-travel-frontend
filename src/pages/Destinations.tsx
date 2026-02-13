@@ -2,7 +2,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { usePublicDestinations } from "@/hooks/usePublicData";
+import { usePublicDestinationsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPin, Calendar } from "lucide-react";
@@ -10,7 +10,12 @@ import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
 import PageLoader from "@/components/PageLoader";
 
 const Destinations = () => {
-    const { data: destinations = [], isLoading, error } = usePublicDestinations();
+    const { data, isLoading, error } = usePublicDestinationsList();
+
+    // Extract items from nested structure
+    const destinations = data?.items || [];
+    // const meta = data.meta;
+
 
     if (isLoading) {
         return (
@@ -79,13 +84,13 @@ const Destinations = () => {
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <div className="relative overflow-hidden">
                                             <img
-                                                src={dest.image}
-                                                alt={dest.name}
+                                                src={dest.coverImage}
+                                                alt={dest.title}
                                                 className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                                             />
                                             <div className="absolute top-4 left-4">
                                                 <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-                                                    {dest.subtitle}
+                                                    {dest.title}
                                                 </span>
                                             </div>
                                         </div>
@@ -93,26 +98,26 @@ const Destinations = () => {
                                             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
                                                 <div className="flex items-center gap-1">
                                                     <Calendar className="w-4 h-4 text-primary" />
-                                                    <span>Best Time: {dest.bestTimeToVisit}</span>
+                                                    <span>Best Time: {dest.bestTime}</span>
                                                 </div>
                                             </div>
                                             <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
-                                                {dest.name}
+                                                {dest.title}
                                             </h3>
                                             <p className="text-muted-foreground mb-4 flex-1 line-clamp-3">
-                                                {dest.description}
+                                                {dest.excerpt}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-4 border-t">
                                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                     <MapPin className="w-4 h-4 text-primary" />
-                                                    <span>{dest.tours}+ Tours</span>
+                                                    <span>{dest.tourCount}+ Tours</span>
                                                 </div>
-                                                <Link to={`/destinations/${dest.slug}`}>
+                                               <Link to={`/destinations/${dest.id}`}>
                                                     <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary-foreground">
                                                         See More
                                                         <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
                                                     </Button>
-                                                </Link>
+                                                </Link> 
                                             </div>
                                         </CardContent>
                                     </Card>

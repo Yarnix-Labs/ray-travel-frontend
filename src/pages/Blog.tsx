@@ -2,13 +2,31 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { blogPosts } from "@/lib/data/blogPosts";
+import { usePublicBlogsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, User, Clock, ArrowRight } from "lucide-react";
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import PageLoader from "@/components/PageLoader";
 
 const Blog = () => {
+
+  const { data, isLoading, error } = usePublicBlogsList();
+
+  // Extract items from nested structure
+  const blogPosts = data?.items || [];
+  // const meta = data.meta;
+
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <PageLoader />
+      </div>
+    );
+  } 
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -67,13 +85,13 @@ const Blog = () => {
                   <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                     <div className="relative overflow-hidden">
                       <img
-                        src={post.image}
+                        src={post.coverImage}
                         alt={post.title}
                         className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                       />
                       <div className="absolute top-4 left-4">
                         <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-                          {post.category}
+                          {post.slug}
                         </span>
                       </div>
                     </div>
@@ -81,11 +99,17 @@ const Blog = () => {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
                         <div className="flex items-center gap-1">
                           <Calendar className="w-4 h-4" />
-                          <span>{post.date}</span>
+                          <span>
+                            {new Date(post.publishedAt).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric'
+                            })}
+                          </span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Clock className="w-4 h-4" />
-                          <span>{post.readTime}</span>
+                          <span>{post.readingTime}</span>
                         </div>
                       </div>
                       <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
@@ -97,9 +121,9 @@ const Blog = () => {
                       <div className="flex items-center justify-between mt-auto pt-4 border-t">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <User className="w-4 h-4" />
-                          <span>{post.author}</span>
+                          <span>{post.authorName}</span>
                         </div>
-                        <Link to={`/blog/${post.slug}`}>
+                        <Link to={`/blog/${post.id}`}>
                           <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary">
                             Read More
                             <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />

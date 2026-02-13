@@ -4,11 +4,17 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/images/sigiriyaDestination.jpg";
-import { usePublicTours } from "@/hooks/usePublicData";
+import { usePublicTourPackagesList } from "@/hooks/usePublicData";
 import PageLoader from "@/components/PageLoader";
 
 const TourPackages = () => {
-    const { data: tourPackages = [], isLoading, error } = usePublicTours();
+    const { data, isLoading, error } = usePublicTourPackagesList();
+
+
+    // Extract items from nested structure
+    const tourPackages = data?.items || [];
+    // const meta = data.meta;
+
 
     if (isLoading) {
         return (
@@ -18,6 +24,8 @@ const TourPackages = () => {
             </div>
         );
     }
+
+
 
     if (error) {
         return (
@@ -76,7 +84,7 @@ const TourPackages = () => {
                                 transition={{ duration: 0.5, delay: index * 0.1 }}
                             >
                                 <Link
-                                    to={`/tour-packages/${tour.slug}`}
+                                    to={`/tour-packages/${tour.id}`}
                                     className="group block bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 border border-border/50 h-full flex flex-col"
                                 >
                                     <div className="relative aspect-[4/3] bg-muted overflow-hidden">
@@ -91,17 +99,17 @@ const TourPackages = () => {
                                     <div className="p-6 flex flex-col flex-grow">
                                         <div className="flex justify-between items-start mb-2">
                                             <span className="inline-block px-3 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
-                                                {tour.duration}
+                                                {tour.totalDays} Days
                                             </span>
                                             <span className="text-lg font-bold text-primary">
-                                                ${tour.price?.amount || 0}
+                                                ${tour.price|| 0}
                                             </span>
                                         </div>
                                         <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">
                                             {tour.name}
                                         </h3>
                                         <p className="text-muted-foreground text-sm line-clamp-3 mb-4 flex-grow">
-                                            {tour.packageDescription}
+                                            {tour.shortDescription}
                                         </p>
                                         <div className="flex items-center text-primary font-medium text-sm group-hover:translate-x-1 transition-transform mt-auto">
                                             View Itinerary <ArrowRight className="w-4 h-4 ml-1" />

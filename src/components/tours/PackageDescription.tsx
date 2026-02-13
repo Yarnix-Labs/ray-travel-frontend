@@ -6,16 +6,19 @@ interface PackageDescriptionProps {
 }
 
 export const PackageDescription = ({ packageData }: PackageDescriptionProps) => {
+    // Use description or packageDescription (for backward compatibility)
+    const description = packageData.description || packageData.packageDescription;
+    
     return (
         <div className="mb-16">
-            {packageData.packageDescription && (
+            {description && (
                 <>
                     <h2 className="text-3xl font-bold text-foreground mb-6">
                         Package Description
                     </h2>
                     <div className="bg-white rounded-xl shadow-sm border p-6 md:p-8 mb-12">
                         <div className="prose prose-lg max-w-none text-muted-foreground leading-relaxed whitespace-pre-line">
-                            {packageData.packageDescription}
+                            {description}
                         </div>
                     </div>
                 </>

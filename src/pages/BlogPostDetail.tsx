@@ -1,24 +1,36 @@
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
-import { getBlogPostBySlug, blogPosts } from "@/lib/data/blogPosts";
+import { usePublicBlogPostById } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
+import PageLoader from "@/components/PageLoader";
 
 const BlogPostDetail = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const post = slug ? getBlogPostBySlug(slug) : undefined;
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
-  if (!post) {
-    return <Navigate to="/blog" replace />;
+  // String ID එක Number එකක් කරන්න
+  const blogId = id ? Number(id) : undefined;
+
+  // ✅ Hook එක use කරනවා
+  const { data: post, isLoading, error } = usePublicBlogPostById(blogId);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <PageLoader />
+      </div>
+    );
+
   }
 
-  // Get related posts (excluding current post)
-  const relatedPosts = blogPosts
-    .filter(p => p.id !== post.id)
-    .slice(0, 3);
+  if (error || !post) {
+    return <Navigate to="/destinations" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -28,7 +40,7 @@ const BlogPostDetail = () => {
       <section className="relative h-[60vh] min-h-[500px] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src={post.image}
+            src={post.coverImage}
             alt={post.title}
             className="w-full h-full object-cover"
           />
@@ -42,7 +54,7 @@ const BlogPostDetail = () => {
             transition={{ duration: 0.6 }}
           >
             <span className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium">
-              {post.category}
+              {post.title}
             </span>
           </motion.div>
           <motion.h1
@@ -61,15 +73,15 @@ const BlogPostDetail = () => {
           >
             <div className="flex items-center gap-2">
               <User className="w-5 h-5" />
-              <span>{post.author}</span>
+              <span>{post.title}</span>
             </div>
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5" />
-              <span>{post.date}</span>
+              <span>{post.title}</span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
-              <span>{post.readTime}</span>
+              <span>{post.title}</span>
             </div>
           </motion.div>
         </div>
@@ -99,23 +111,15 @@ const BlogPostDetail = () => {
             <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
               {post.excerpt}
             </p>
-            {post.content.map((paragraph, index) => (
-              <motion.p
-                key={index}
-                className="text-foreground/90 mb-6 leading-relaxed text-lg"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 * index }}
-              >
-                {paragraph}
-              </motion.p>
-            ))}
+            <div className="text-foreground/90 leading-relaxed text-lg">
+              {post.content}
+            </div>
           </motion.div>
         </div>
       </section>
 
       {/* Related Posts */}
-      {relatedPosts.length > 0 && (
+      {/* {relatedPosts.length > 0 && (
         <section className="py-16 bg-muted/30">
           <div className="container mx-auto max-w-6xl px-4">
             <motion.div
@@ -171,7 +175,7 @@ const BlogPostDetail = () => {
             </div>
           </div>
         </section>
-      )}
+      )} */}
 
       <Footer />
     </div>

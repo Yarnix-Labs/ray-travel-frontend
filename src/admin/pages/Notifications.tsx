@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Bell, Check, Clock, Calendar, MessageSquare, AlertTriangle, Trash2, CheckCircle2, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Star, Lock, CheckCheck } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
@@ -206,10 +207,8 @@ export default function Notifications() {
         if (loading) {
             return (
                 <div className="flex flex-col items-center justify-center py-16">
-                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4 animate-pulse">
-                        <Bell className="w-8 h-8 text-muted-foreground/50" />
-                    </div>
-                    <p className="text-muted-foreground text-sm">Loading notifications...</p>
+                    <Loader size="lg" />
+                    <p className="text-muted-foreground text-sm mt-4">Loading notifications...</p>
                 </div>
             );
         }
@@ -287,8 +286,9 @@ export default function Notifications() {
                                         )}
                                         onClick={() => handleToggleFavorite(notification.id, notification.isFavorite)} 
                                         title={notification.isFavorite ? "Remove from favorites" : "Add to favorites"}
+                                        disabled={contextLoading}
                                     >
-                                        <Star className={cn("h-4 w-4", notification.isFavorite && "fill-current")} />
+                                        {contextLoading ? <Loader size="sm" /> : <Star className={cn("h-4 w-4", notification.isFavorite && "fill-current")} />}
                                     </Button>
                                     {!notification.isRead && (
                                         <Button 
@@ -297,8 +297,9 @@ export default function Notifications() {
                                             className="h-8 w-8 text-blue-500 hover:bg-blue-500/10 hover:text-blue-600" 
                                             onClick={() => handleMarkRead(notification.id)} 
                                             title="Mark as read"
+                                            disabled={contextLoading}
                                         >
-                                            <CheckCircle2 className="h-4 w-4" />
+                                            {contextLoading ? <Loader size="sm" /> : <CheckCircle2 className="h-4 w-4" />}
                                         </Button>
                                     )}
                                 </div>
@@ -327,9 +328,12 @@ export default function Notifications() {
                                 onClick={handleMarkAllRead} 
                                 variant="outline"
                                 className="gap-2"
+                                disabled={contextLoading}
                             >
-                                <Check className="w-4 h-4" />
-                                Mark all as read
+                                <ButtonLoader loading={contextLoading}>
+                                    <Check className="w-4 h-4" />
+                                    Mark all as read
+                                </ButtonLoader>
                             </Button>
                         )}
                     </div>

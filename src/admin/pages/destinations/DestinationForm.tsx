@@ -490,22 +490,12 @@ export default function DestinationForm() {
             </div>
             <div className="flex gap-3">
               <Button 
-                onClick={form.handleSubmit((data) => onSubmit(data, "DRAFT"))} 
-                variant="outline"
-                className="gap-2 h-10 px-5" 
-                disabled={saving}
-              >
-                <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> Save as Draft
-                </ButtonLoader>
-              </Button>
-              <Button 
-                onClick={form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))} 
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Destination
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Destination'}
                 </ButtonLoader>
               </Button>
             </div>
@@ -518,16 +508,38 @@ export default function DestinationForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="space-y-2">
-                <Label>Title <span className="text-destructive">*</span></Label>
-                <Input {...form.register('title')} placeholder="e.g. Anuradhapura" className="h-11" />
+                <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
+                <Input 
+                  {...form.register('title', { required: 'Title is required' })} 
+                  placeholder="e.g. Anuradhapura" 
+                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.title 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
+                />
+                {form.formState.errors.title && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.title.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
-                <Label>Short description (excerpt)</Label>
+                <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
                 <Textarea 
-                  {...form.register('excerpt')} 
+                  {...form.register('excerpt', { required: 'Excerpt is required' })} 
                   placeholder="Short description" 
-                  className="min-h-[80px] resize-y"
+                  className={`min-h-[80px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.excerpt 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
                 />
+                {form.formState.errors.excerpt && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {form.formState.errors.excerpt.message}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -611,11 +623,30 @@ export default function DestinationForm() {
               <CardTitle className="text-lg font-bold">Cover & gallery</CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              <ImageUpload
-                label="Cover image *"
-                value={form.watch('coverImage')}
-                onChange={(url) => form.setValue('coverImage', url)}
-              />
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Cover Image <span className="text-destructive">*</span></Label>
+                <div className={`border-2 rounded-lg overflow-hidden ${
+                  form.formState.errors.coverImage 
+                    ? 'border-destructive' 
+                    : 'border-border'
+                }`}>
+                  <ImageUpload
+                    label=""
+                    value={form.watch('coverImage')}
+                    onChange={(url) => {
+                      form.setValue('coverImage', url, { shouldValidate: true });
+                      if (url?.trim()) {
+                        form.clearErrors('coverImage');
+                      }
+                    }}
+                  />
+                </div>
+                {form.formState.errors.coverImage && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> Cover image is required
+                  </p>
+                )}
+              </div>
               <div className="space-y-2">
                 <Label>Gallery images</Label>
                 <div className="flex flex-wrap gap-3">

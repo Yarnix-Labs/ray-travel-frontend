@@ -494,22 +494,12 @@ export default function ThingsToDoForm() {
             </div>
             <div className="flex gap-3">
               <Button 
-                onClick={form.handleSubmit((data) => onSubmit(data, "DRAFT"))} 
-                variant="outline"
-                className="gap-2 h-10 px-5" 
-                disabled={saving}
-              >
-                <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> Save as Draft
-                </ButtonLoader>
-              </Button>
-              <Button 
-                onClick={form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))} 
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update & Publish' : 'Publish'} Activity
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Activity'}
                 </ButtonLoader>
               </Button>
             </div>
@@ -527,28 +517,51 @@ export default function ThingsToDoForm() {
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
                 <Input
-                  {...form.register('title')}
+                  {...form.register('title', { required: 'Title is required' })}
                   placeholder="e.g., Sigiriya Rock Climbing Adventure"
-                  className="h-12 text-base bg-background border-border focus:border-primary focus:ring-1 focus:ring-primary"
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                    form.formState.errors.title 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
                 />
+                {form.formState.errors.title && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.title.message)}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
                 <Textarea
-                  {...form.register('excerpt')}
+                  {...form.register('excerpt', { required: 'Excerpt is required' })}
                   placeholder="A brief summary of the activity (1-2 sentences)"
-                  className="min-h-[80px] bg-background border-border focus:border-primary resize-none"
+                  className={`min-h-[80px] bg-background border-2 focus:ring-1 focus:ring-primary resize-none ${
+                    form.formState.errors.excerpt 
+                      ? 'border-destructive focus:border-destructive' 
+                      : 'border-border focus:border-primary'
+                  }`}
                 />
+                {form.formState.errors.excerpt && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.excerpt.message)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">Short description shown in preview cards</p>
               </div>
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
-                <div className="border border-border rounded-lg overflow-hidden bg-background">
+                <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                  form.formState.errors.content 
+                    ? 'border-destructive' 
+                    : 'border-border'
+                }`}>
                   <Controller
                     control={form.control}
                     name="content"
+                    rules={{ required: 'Content is required' }}
                     render={({ field }) => (
                       <div className="max-h-[400px] overflow-y-auto">
                         <TiptapEditor
@@ -560,14 +573,38 @@ export default function ThingsToDoForm() {
                     )}
                   />
                 </div>
+                {form.formState.errors.content && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">Full description and details about the activity</p>
               </div>
 
-              <ImageUpload
-                label="Cover Image *"
-                value={form.watch('coverImage')}
-                onChange={(val) => form.setValue('coverImage', val)}
-              />
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-foreground">Cover Image <span className="text-destructive">*</span></Label>
+                <div className={`border-2 rounded-lg overflow-hidden ${
+                  form.formState.errors.coverImage 
+                    ? 'border-destructive' 
+                    : 'border-border'
+                }`}>
+                  <ImageUpload
+                    label=""
+                    value={form.watch('coverImage')}
+                    onChange={(val) => {
+                      form.setValue('coverImage', val, { shouldValidate: true });
+                      if (val?.trim()) {
+                        form.clearErrors('coverImage');
+                      }
+                    }}
+                  />
+                </div>
+                {form.formState.errors.coverImage && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> Cover image is required
+                  </p>
+                )}
+              </div>
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Tags</Label>

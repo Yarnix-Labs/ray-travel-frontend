@@ -595,33 +595,12 @@ export default function TourForm() {
             <div className="flex gap-3">
               <Button
                 type="button"
-                variant="outline"
-                className="gap-2 h-10 px-4 border-border bg-white hover:bg-muted hover:border-primary/50 hover:shadow-sm transition-all duration-200"
-                disabled={saving}
-                onClick={() => {
-                  console.log('Save Draft button clicked');
-                  console.log('saving:', saving);
-                  console.log('form.formState.isValid:', form.formState.isValid);
-                  console.log('form.formState.errors:', form.formState.errors);
-                  form.handleSubmit((data) => onSubmit(data, 'DRAFT'))();
-                }}
-              >
-                <Save className="w-4 h-4" /> Save Draft
-              </Button>
-              <Button
-                type="button"
-                onClick={() => {
-                  console.log('Publish/Update button clicked');
-                  console.log('saving:', saving);
-                  console.log('form.formState.isValid:', form.formState.isValid);
-                  console.log('form.formState.errors:', JSON.stringify(form.formState.errors, null, 2));
-                  form.handleSubmit((data) => onSubmit(data, 'PUBLISHED'))();
-                }}
+                onClick={() => form.handleSubmit((data) => onSubmit(data, 'DRAFT'))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Eye className="w-4 h-4" /> {isEditMode ? 'Update' : 'Publish'} Package
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Package'}
                 </ButtonLoader>
               </Button>
             </div>

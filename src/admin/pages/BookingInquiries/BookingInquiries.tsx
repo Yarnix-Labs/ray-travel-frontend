@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminPageHeader } from "@/admin/components/ui/PageHeader";
+import { Loader, OverlayLoader, ButtonLoader } from "@/admin/components/ui/Loader";
+import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +71,11 @@ export default function BookingInquiries() {
     const [currentPage, setCurrentPage] = useState(1);
     const [meta, setMeta] = useState<BookingMeta | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [isSavingNote, setIsSavingNote] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [inquiryToDelete, setInquiryToDelete] = useState<number | null>(null);
 
     const loadInquiries = async (page: number) => {
         try {
@@ -106,19 +113,27 @@ export default function BookingInquiries() {
         setNoteText(inq.adminNote || "");
     };
 
-    const handleDelete = async (id: number) => {
-        if (!confirm("Are you sure you want to delete this inquiry? This cannot be undone.")) {
-            return;
-        }
+    const handleDeleteClick = (id: number) => {
+        setInquiryToDelete(id);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!inquiryToDelete) return;
 
         try {
-            await bookingService.delete(id);
+            setIsDeleting(true);
+            await bookingService.delete(inquiryToDelete);
             toast.success("Inquiry deleted successfully");
-            if (selectedInquiry?.id === id) setIsSheetOpen(false);
+            if (selectedInquiry?.id === inquiryToDelete) setIsSheetOpen(false);
             await loadInquiries(currentPage);
         } catch (error) {
             console.error(error);
             toast.error("Failed to delete inquiry");
+        } finally {
+            setIsDeleting(false);
+            setDeleteDialogOpen(false);
+            setInquiryToDelete(null);
         }
     };
 
@@ -126,6 +141,7 @@ export default function BookingInquiries() {
         if (!selectedInquiry) return;
 
         try {
+            setIsUpdatingStatus(true);
             await bookingService.updateStatus(selectedInquiry.id, { 
                 status: newStatus,
             });
@@ -140,6 +156,8 @@ export default function BookingInquiries() {
         } catch (error) {
             console.error(error);
             toast.error("Failed to update status");
+        } finally {
+            setIsUpdatingStatus(false);
         }
     };
 
@@ -147,6 +165,7 @@ export default function BookingInquiries() {
         if (!selectedInquiry) return;
 
         try {
+            setIsSavingNote(true);
             await bookingService.updateAdminNote(selectedInquiry.id, {
                 adminNote: noteText,
             });
@@ -161,6 +180,8 @@ export default function BookingInquiries() {
         } catch (error) {
             console.error(error);
             toast.error("Failed to save admin note");
+        } finally {
+            setIsSavingNote(false);
         }
     };
 
@@ -306,8 +327,10 @@ export default function BookingInquiries() {
                         <TableBody>
                             {isLoading && inquiries.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center">
-                                        Loading inquiries...
+                                    <TableCell colSpan={7} className="h-48">
+                                        <div className="flex justify-center">
+                                            <Loader size="lg" />
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ) : filteredInquiries.length === 0 ? (
@@ -437,9 +460,14 @@ export default function BookingInquiries() {
                                         <Select 
                                             value={selectedInquiry.status} 
                                             onValueChange={(val: InquiryStatus) => handleStatusChange(val)}
+                                            disabled={isUpdatingStatus}
                                         >
                                             <SelectTrigger className="w-[140px]">
-                                                <SelectValue />
+                                                {isUpdatingStatus ? (
+                                                    <Loader size="sm" />
+                                                ) : (
+                                                    <SelectValue />
+                                                )}
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="NEW">New</SelectItem>
@@ -507,8 +535,10 @@ export default function BookingInquiries() {
                                         />
                                     </div>
                                     <div className="flex justify-end">
-                                        <Button onClick={handleSaveNote} variant="secondary" className="gap-2">
-                                            <StickyNote className="w-4 h-4" /> Save Note
+                                        <Button onClick={handleSaveNote} variant="secondary" className="gap-2" disabled={isSavingNote}>
+                                            <ButtonLoader loading={isSavingNote}>
+                                                <StickyNote className="w-4 h-4" /> Save Note
+                                            </ButtonLoader>
                                         </Button>
                                     </div>
                                 </div>
@@ -519,15 +549,26 @@ export default function BookingInquiries() {
                                 <Button 
                                     variant="ghost" 
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive gap-2"
-                                    onClick={() => handleDelete(selectedInquiry.id)}
+                                    onClick={() => handleDeleteClick(selectedInquiry.id)}
+                                    disabled={isDeleting}
                                 >
-                                    <Trash2 className="w-4 h-4" /> Delete Inquiry
+                                    <ButtonLoader loading={isDeleting}>
+                                        <Trash2 className="w-4 h-4" /> Delete Inquiry
+                                    </ButtonLoader>
                                 </Button>
                             </div>
                         </div>
                     )}
                 </SheetContent>
             </Sheet>
+
+            <DeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                onConfirm={handleDeleteConfirm}
+                title="Delete Booking Inquiry"
+                description="Are you sure you want to delete this inquiry? This action cannot be undone."
+            />
         </div>
     );
 }

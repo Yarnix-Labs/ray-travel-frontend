@@ -70,7 +70,7 @@ class ReviewService {
 
     async update(id: string | number, payload: CreateReviewPayload): Promise<AdminReview> {
         const { data } = await axiosInstance.put<{ data?: AdminReview }>(
-            ENDPOINTS.reviewsById(id),
+            ENDPOINTS.reviewsByIdUpdate(id),
             payload
         );
         const raw = (data as { data?: AdminReview })?.data ?? (data as AdminReview);
@@ -78,7 +78,7 @@ class ReviewService {
     }
 
     async delete(id: string | number): Promise<void> {
-        await axiosInstance.delete(ENDPOINTS.reviewsById(id));
+        await axiosInstance.delete(ENDPOINTS.reviewsByIdUpdate(id));
     }
 
     async create(payload: CreateReviewPayload): Promise<AdminReview> {

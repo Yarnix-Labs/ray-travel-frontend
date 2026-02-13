@@ -17,9 +17,16 @@ import {
 } from "@/components/ui/tooltip";
 import {
     Edit, Trash2, RefreshCcw, Plus, Search,
-    Star, MessageSquare, Clock, CheckCircle2, XCircle,
+    Star, MessageSquare, Clock, CheckCircle2, XCircle, MoreHorizontal,
     ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
 } from "lucide-react";
+import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
@@ -161,7 +168,17 @@ export default function CustomerReviews() {
     }
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 relative">
+            {/* Delete Loader Overlay */}
+            {deleteMutation.isPending && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                    <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
+                        <Loader size="xl" />
+                        <p className="text-lg font-semibold text-foreground">Deleting review...</p>
+                        <p className="text-sm text-muted-foreground">Please wait</p>
+                    </div>
+                </div>
+            )}
             <div className="p-6 space-y-6 animate-in fade-in duration-500">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -325,71 +342,86 @@ export default function CustomerReviews() {
                                             </td>
                                             <td className="px-4 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-1">
+                                                    {/* Status Update Dropdown for Pending Reviews */}
                                                     {(item.status ?? "").toUpperCase() === "PENDING" && (
-                                                        <>
-                                                            <TooltipProvider>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="icon"
-                                                                            className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
-                                                                            onClick={() => updateReviewStatus(item.id, "APPROVED")}
-                                                                        >
-                                                                            <CheckCircle2 className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>Approve</TooltipContent>
-                                                                </Tooltip>
-                                                            </TooltipProvider>
-                                                            <TooltipProvider>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="icon"
-                                                                            className="h-8 w-8 text-red-600 hover:bg-red-50"
-                                                                            onClick={() => updateReviewStatus(item.id, "REJECTED")}
-                                                                        >
-                                                                            <XCircle className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>Reject</TooltipContent>
-                                                                </Tooltip>
-                                                            </TooltipProvider>
-                                                        </>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="h-8 gap-1 text-xs border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800"
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <Clock className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    Review
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" className="w-40">
+                                                                <DropdownMenuItem
+                                                                    onClick={() => updateReviewStatus(item.id, "APPROVED")}
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                    className="gap-2 text-emerald-600 focus:text-emerald-700 focus:bg-emerald-50"
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && updateStatusMutation.variables?.status === "APPROVED" ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <CheckCircle2 className="h-4 w-4" />
+                                                                    )}
+                                                                    Approve
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    onClick={() => updateReviewStatus(item.id, "REJECTED")}
+                                                                    disabled={updateStatusMutation.isPending}
+                                                                    className="gap-2 text-red-600 focus:text-red-700 focus:bg-red-50"
+                                                                >
+                                                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === item.id && updateStatusMutation.variables?.status === "REJECTED" ? (
+                                                                        <Loader size="sm" />
+                                                                    ) : (
+                                                                        <XCircle className="h-4 w-4" />
+                                                                    )}
+                                                                    Reject
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
                                                     )}
-                                                    <TooltipProvider>
-                                                        <Tooltip>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
-                                                                    onClick={() => navigate(`/admin/reviews/${item.id}`)}
-                                                                >
-                                                                    <Edit className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>Edit</TooltipContent>
-                                                        </Tooltip>
-                                                    </TooltipProvider>
-                                                    <TooltipProvider>
-                                                        <Tooltip>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                                                                    onClick={() => setDeleteId(item.id)}
-                                                                    disabled={deleteMutation.isPending && deleteId === item.id}
-                                                                >
+                                                    
+                                                    {/* Actions Dropdown */}
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8"
+                                                            >
+                                                                <MoreHorizontal className="h-4 w-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                onClick={() => navigate(`/admin/reviews/${item.id}`)}
+                                                                className="gap-2"
+                                                            >
+                                                                <Edit className="h-4 w-4" />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={() => setDeleteId(item.id)}
+                                                                disabled={deleteMutation.isPending && deleteId === item.id}
+                                                                className="gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
+                                                            >
+                                                                {deleteMutation.isPending && deleteId === item.id ? (
+                                                                    <Loader size="sm" />
+                                                                ) : (
                                                                     <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>Delete</TooltipContent>
-                                                        </Tooltip>
-                                                    </TooltipProvider>
+                                                                )}
+                                                                Delete
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
                                                 </div>
                                             </td>
                                         </tr>

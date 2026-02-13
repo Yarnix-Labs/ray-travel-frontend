@@ -5,8 +5,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
-  Trash2, Save, Eye, Upload, ArrowLeft, Loader2, Star, User, Mail, FileText
+  Trash2, Save, Eye, Upload, ArrowLeft, Star, User, Mail, FileText
 } from 'lucide-react';
+import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, Controller } from 'react-hook-form';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -30,7 +31,8 @@ export default function CustomerReviewForm() {
       rating: 5,
       title: '',
       comment: ''
-    }
+    },
+    mode: 'onBlur'
   });
 
   useEffect(() => {
@@ -50,13 +52,52 @@ export default function CustomerReviewForm() {
     { id: 'content', label: 'Review Content' }
   ];
 
+  const validateForm = (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+    const errors: string[] = [];
+    
+    if (!data.name?.trim()) {
+      errors.push('Customer name is required');
+    }
+    
+    if (!data.email?.trim()) {
+      errors.push('Email address is required');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      errors.push('Please enter a valid email address');
+    }
+    
+    if (!data.rating || data.rating < 1 || data.rating > 5) {
+      errors.push('Rating must be between 1 and 5 stars');
+    }
+    
+    if (!data.title?.trim()) {
+      errors.push('Review title is required');
+    } else if (data.title.trim().length < 3) {
+      errors.push('Title must be at least 3 characters');
+    }
+    
+    if (!data.comment?.trim()) {
+      errors.push('Review comment is required');
+    } else if (data.comment.trim().length < 10) {
+      errors.push('Comment must be at least 10 characters');
+    }
+    
+    return errors;
+  };
+
   const onSubmit = async (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+    const errors = validateForm(data);
+    
+    if (errors.length > 0) {
+      errors.forEach(error => toast.error(error));
+      return;
+    }
+    
     const payload = {
-      name: data.name,
-      email: data.email,
+      name: data.name.trim(),
+      email: data.email.trim(),
       rating: Number(data.rating),
-      title: data.title,
-      comment: data.comment
+      title: data.title.trim(),
+      comment: data.comment.trim()
     };
 
     if (isEditMode && id) {
@@ -80,7 +121,7 @@ export default function CustomerReviewForm() {
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin" />
+          <Loader />
           <span>Loading review...</span>
         </div>
       </div>
@@ -119,11 +160,9 @@ export default function CustomerReviewForm() {
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Save className="w-4 h-4" /> {isEditMode ? 'Update' : 'Save'} Review</>
-                )}
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Update' : 'Save'} Review
+                </ButtonLoader>
               </Button>
             </div>
           </div>
@@ -145,11 +184,21 @@ export default function CustomerReviewForm() {
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input 
-                      {...form.register('name')} 
-                      className="h-11 pl-10 bg-background border-border focus:border-primary" 
+                      {...form.register('name', { 
+                        required: 'Customer name is required',
+                        minLength: { value: 2, message: 'Name must be at least 2 characters' }
+                      })} 
+                      className={`h-11 pl-10 bg-background border focus:border-primary ${
+                        form.formState.errors.name ? 'border-destructive focus:border-destructive' : 'border-border'
+                      }`} 
                       placeholder="e.g., John Doe" 
                     />
                   </div>
+                  {form.formState.errors.name && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.name.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">
@@ -158,12 +207,25 @@ export default function CustomerReviewForm() {
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input 
-                      {...form.register('email')} 
+                      {...form.register('email', { 
+                        required: 'Email address is required',
+                        pattern: { 
+                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 
+                          message: 'Please enter a valid email address' 
+                        }
+                      })} 
                       type="email"
-                      className="h-11 pl-10 bg-background border-border focus:border-primary" 
+                      className={`h-11 pl-10 bg-background border focus:border-primary ${
+                        form.formState.errors.email ? 'border-destructive focus:border-destructive' : 'border-border'
+                      }`} 
                       placeholder="e.g., john.doe@example.com" 
                     />
                   </div>
+                  {form.formState.errors.email && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.email.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -220,12 +282,24 @@ export default function CustomerReviewForm() {
                 <div className="relative">
                   <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    {...form.register('title')} 
-                    className="h-11 pl-10 bg-background border-border focus:border-primary" 
+                    {...form.register('title', { 
+                      required: 'Review title is required',
+                      minLength: { value: 3, message: 'Title must be at least 3 characters' },
+                      maxLength: { value: 100, message: 'Title must be less than 100 characters' }
+                    })} 
+                    className={`h-11 pl-10 bg-background border focus:border-primary ${
+                      form.formState.errors.title ? 'border-destructive focus:border-destructive' : 'border-border'
+                    }`} 
                     placeholder="e.g., Unforgettable Journey!" 
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">A catchy headline that summarizes the review</p>
+                {form.formState.errors.title ? (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <span className="inline-block">•</span> {form.formState.errors.title.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">A catchy headline that summarizes the review</p>
+                )}
               </div>
 
               {/* Review Comment */}
@@ -234,11 +308,23 @@ export default function CustomerReviewForm() {
                   Review Comment <span className="text-destructive">*</span>
                 </Label>
                 <Textarea 
-                  {...form.register('comment')} 
+                  {...form.register('comment', { 
+                    required: 'Review comment is required',
+                    minLength: { value: 10, message: 'Comment must be at least 10 characters' },
+                    maxLength: { value: 1000, message: 'Comment must be less than 1000 characters' }
+                  })} 
                   placeholder="Enter the customer's detailed review here..." 
-                  className="min-h-[180px] text-base bg-background border-border focus:border-primary resize-y"
+                  className={`min-h-[180px] text-base bg-background border focus:border-primary resize-y ${
+                    form.formState.errors.comment ? 'border-destructive focus:border-destructive' : 'border-border'
+                  }`}
                 />
-                <p className="text-xs text-muted-foreground">The detailed feedback from the customer</p>
+                {form.formState.errors.comment ? (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <span className="inline-block">•</span> {form.formState.errors.comment.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">The detailed feedback from the customer</p>
+                )}
               </div>
             </CardContent>
           </Card>

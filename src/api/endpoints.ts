@@ -94,9 +94,10 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   reviews: "/reviews",
   reviewsAdminList: "/reviews/admin/list",
   reviewsAdminFilter: "/reviews/admin/filter",
-  reviewsById: (id: string | number) => `/reviews/${id}`,
+  reviewsById: (id: string | number) => `/reviews/admin/${id}`,
+  reviewsByIdUpdate: (id: string | number) => `/reviews/${id}`,
   reviewsStatus: (id: string | number) => `/reviews/status/${id}`,
-
+  
   bookings: "/bookings",
   bookingsById: (id: string | number) => `/bookings/${id}`,
 

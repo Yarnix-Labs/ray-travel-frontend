@@ -106,29 +106,29 @@ export function TopBar({ pageTitle }: TopBarProps) {
                                 notifications.slice(0, 5).map((notification) => (
                                     <DropdownMenuItem 
                                         key={notification.id}
-                                        className="p-4 cursor-pointer hover:bg-muted/50 transition-colors border-b last:border-0 items-start gap-3"
+                                        className="p-4 cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors border-b last:border-0 items-start gap-3 group"
                                         onSelect={() => navigate("/admin/notifications")}
                                     >
                                         <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                                            notification.type === 'booking' ? 'bg-blue-500/10' :
-                                            notification.type === 'review' ? 'bg-green-500/10' :
-                                            notification.type === 'alert' ? 'bg-amber-500/10' :
-                                            'bg-gray-500/10'
+                                            notification.type === 'booking' ? 'bg-blue-500/10 group-hover:bg-blue-500/20' :
+                                            notification.type === 'review' ? 'bg-green-500/10 group-hover:bg-green-500/20' :
+                                            notification.type === 'alert' ? 'bg-amber-500/10 group-hover:bg-amber-500/20' :
+                                            'bg-gray-500/10 group-hover:bg-gray-500/20'
                                         }`}>
-                                            {notification.type === 'booking' ? <Bell className="h-4 w-4 text-blue-600" /> :
-                                             notification.type === 'review' ? <MessageSquare className="h-4 w-4 text-green-600" /> :
-                                             notification.type === 'alert' ? <Bell className="h-4 w-4 text-amber-600" /> :
-                                             <Settings className="h-4 w-4 text-gray-600" />}
+                                            {notification.type === 'booking' ? <Bell className="h-4 w-4 text-blue-600 group-hover:text-blue-700" /> :
+                                             notification.type === 'review' ? <MessageSquare className="h-4 w-4 text-green-600 group-hover:text-green-700" /> :
+                                             notification.type === 'alert' ? <Bell className="h-4 w-4 text-amber-600 group-hover:text-amber-700" /> :
+                                             <Settings className="h-4 w-4 text-gray-600 group-hover:text-gray-700" />}
                                         </div>
                                         <div className="flex-1 space-y-1">
                                             <p className="text-sm font-medium leading-none">{notification.title}</p>
-                                            <p className="text-xs text-muted-foreground line-clamp-2">
+                                            <p className="text-xs text-muted-foreground group-hover:text-primary-foreground/80 line-clamp-2">
                                                 {notification.message}
                                             </p>
-                                            <p className="text-[10px] text-muted-foreground font-medium pt-1">{notification.createdAt}</p>
+                                            <p className="text-[10px] text-muted-foreground group-hover:text-primary-foreground/70 font-medium pt-1">{notification.createdAt}</p>
                                         </div>
                                         {!notification.isRead && (
-                                            <div className="h-2 w-2 bg-blue-500 rounded-full shrink-0" />
+                                            <div className="h-2 w-2 bg-blue-500 rounded-full shrink-0 group-hover:bg-blue-400" />
                                         )}
                                     </DropdownMenuItem>
                                 ))
@@ -142,7 +142,7 @@ export function TopBar({ pageTitle }: TopBarProps) {
                              <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-primary"
+                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-white hover:bg-primary transition-colors"
                                 onClick={handleMarkAllRead}
                                 disabled={unreadCount === 0 || isMarkingAllRead}
                             >
@@ -155,7 +155,7 @@ export function TopBar({ pageTitle }: TopBarProps) {
                             <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-primary"
+                                className="flex-1 text-xs h-8 text-muted-foreground hover:text-white hover:bg-primary transition-colors"
                                 onClick={() => navigate("/admin/notifications")}
                             >
                                 View all

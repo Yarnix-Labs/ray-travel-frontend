@@ -37,13 +37,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    // Auto-fetch notifications every 5 seconds
+    // Auto-fetch notifications every 20 seconds
     useEffect(() => {
         fetchNotifications();
         
         const interval = setInterval(() => {
             fetchNotifications();
-        }, 5000); // 5 seconds
+        }, 20000); // 20 seconds
         
         return () => clearInterval(interval);
     }, [fetchNotifications]);

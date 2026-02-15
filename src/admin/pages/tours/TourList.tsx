@@ -62,35 +62,58 @@ export default function TourList() {
             accommodation: day.accommodation ? day.hotelName || "Included" : undefined,
         }));
 
-        return {
-            id: item.id,
-            slug: item.slug || item.id,
+        // Create a compatible object that matches both AdminTourPackage and UI expectations
+        const tour: AdminTourPackage = {
+            id: Number(item.id) || 0,
+            slug: item.slug || String(item.id),
             name: item.name,
-            duration: item.duration ? String(item.duration) : "",
-            type: item.packageType || "",
+            tourRefNumber: item.tourRefNumber || item.slug || String(item.id),
             heroImage: item.heroImage,
-            price: {
-                amount: item.price ?? 0,
-                currency: "USD",
-            },
-            refNo: item.slug || item.id,
-            category: item.packageType || "",
+            shortDescription: item.shortDescription || "",
+            description: item.description || "",
+            price: item.price ?? 0,
+            packageType: item.packageType || "",
             minPeople: item.minPeople ?? 1,
-            published: viewMode === "published",
+            totalDays: item.totalDays ?? 0,
+            packageDuration: item.packageDuration || "",
+            status: viewMode === "published" ? "PUBLISHED" : "DRAFT",
+            days: (item.days ?? []).map((day: any, index: number) => ({
+                id: day.id ?? index,
+                dayNumber: day.dayNumber ?? index + 1,
+                location: day.location || "",
+                topic: day.topic || "",
+                subTopic: day.subTopic,
+                image: day.image,
+                description: day.description || "",
+                mealPlan: day.mealPlan,
+                accommodation: day.accommodation ?? false,
+                hotelName: day.hotelName,
+                hotelLocation: day.hotelLocation,
+                roomType: day.roomType,
+                destinations: day.destinations,
+                thingsToDo: day.thingsToDo,
+            })),
+            // Legacy fields for backward compatibility
             packageDescription: item.description || item.shortDescription || "",
-            includes: item.includes || [],
-            excludes: item.excludes || [],
-            itinerary,
-            // Additional fields from API
-            totalDays: item.totalDays,
-            packageDuration: item.packageDuration,
-            tourRefNumber: item.tourRefNumber,
             vision: {
                 title: "",
                 description: "",
                 image: "",
             },
+            // Additional UI-specific fields (not part of TourPackage interface)
+            duration: item.duration ? String(item.duration) : "",
+            type: item.packageType || "",
+            refNo: item.slug || String(item.id),
+            category: item.packageType || "",
+            published: viewMode === "published",
+            includes: item.includes || [],
+            excludes: item.excludes || [],
+            itinerary,
+            extraDetails: item.extraDetails || "",
+            tags: item.tags || [],
         } as AdminTourPackage;
+
+        return tour;
     }) ?? [];
     const paginationMeta = currentData?.meta;
 
@@ -349,7 +372,7 @@ export default function TourList() {
                                                 </div>
                                                 <div className="flex flex-col gap-0.5 min-w-0">
                                                     <span className="font-semibold text-foreground truncate">{item.name}</span>
-                                                    <span className="text-xs text-muted-foreground font-mono">REF: {item.slug}</span>
+                                                    <span className="text-xs text-muted-foreground font-mono">REF: {item.tourRefNumber}</span>
                                                 </div>
                                             </div>
                                         </td>
@@ -374,20 +397,9 @@ export default function TourList() {
                                         {/* Price Column */}
                                         <td className="px-4 py-4">
                                             <div className="flex flex-col gap-0.5">
-                                                {item.price?.discountedAmount ? (
-                                                    <>
-                                                        <span className="text-xs text-muted-foreground line-through">
-                                                            {item.price?.currency || 'USD'} {(item.price?.amount || 0).toLocaleString()}
-                                                        </span>
-                                                        <span className="font-bold text-foreground">
-                                                            {item.price?.currency || 'USD'} {item.price.discountedAmount.toLocaleString()}
-                                                        </span>
-                                                    </>
-                                                ) : (
-                                                    <span className="font-bold text-foreground">
-                                                        {item.price?.currency || 'USD'} {(item.price?.amount || 0).toLocaleString()}
-                                                    </span>
-                                                )}
+                                                <span className="font-bold text-foreground">
+                                                    USD {Number(item.price || 0).toLocaleString()}
+                                                </span>
                                                 <span className="text-[10px] text-muted-foreground">per person</span>
                                             </div>
                                         </td>
@@ -397,11 +409,11 @@ export default function TourList() {
                                                 <div className="relative">
                                                     <Switch
                                                         checked={viewMode === "published"}
-                                                        onCheckedChange={() => handleTogglePublish(item.id, viewMode === "published")}
+                                                        onCheckedChange={() => handleTogglePublish(String(item.id), viewMode === "published")}
                                                         className="data-[state=checked]:bg-green-500"
-                                                        disabled={statusUpdatingId === item.id}
+                                                        disabled={statusUpdatingId === String(item.id)}
                                                     />
-                                                    {statusUpdatingId === item.id && (
+                                                    {statusUpdatingId === String(item.id) && (
                                                         <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded-md">
                                                             <Loader size="sm" />
                                                         </div>
@@ -458,10 +470,10 @@ export default function TourList() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                                                                onClick={() => setDeleteId(item.id)}
-                                                                disabled={deleteMutation.isPending && deleteId === item.id}
+                                                                onClick={() => setDeleteId(String(item.id))}
+                                                                disabled={deleteMutation.isPending && deleteId === String(item.id)}
                                                             >
-                                                                <ButtonLoader loading={deleteMutation.isPending && deleteId === item.id}>
+                                                                <ButtonLoader loading={deleteMutation.isPending && deleteId === String(item.id)}>
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </ButtonLoader>
                                                             </Button>

@@ -876,6 +876,7 @@ export default function TourForm() {
                             }
                           }}
                           placeholder="Write the full tour description here..."
+                          className="min-h-[300px]"
                         />
                       </div>
                     )}

@@ -43,7 +43,11 @@ import {
     Send,
     Archive,
     MessageSquare,
-    FileText
+    FileText,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -66,10 +70,7 @@ export default function ContactMessages() {
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
-    const [totalMessages, setTotalMessages] = useState(0);
-    const [hasNextPage, setHasNextPage] = useState(false);
-    const [hasPreviousPage, setHasPreviousPage] = useState(false);
+    const [meta, setMeta] = useState<any>(null);
 
     // Statistics
     const [stats, setStats] = useState({
@@ -99,10 +100,7 @@ export default function ContactMessages() {
             if (response.success) {
                 setMessages(response.data.data);
                 setCurrentPage(response.data.meta.page);
-                setTotalPages(response.data.meta.totalPages);
-                setTotalMessages(response.data.meta.total);
-                setHasNextPage(response.data.meta.hasNextPage);
-                setHasPreviousPage(response.data.meta.hasPreviousPage);
+                setMeta(response.data.meta);
             }
         } catch (error) {
             console.error("Error fetching messages:", error);
@@ -263,13 +261,13 @@ export default function ContactMessages() {
     };
 
     const handlePreviousPage = () => {
-        if (hasPreviousPage) {
+        if (meta?.hasPreviousPage) {
             fetchMessages(currentPage - 1, false);
         }
     };
 
     const handleNextPage = () => {
-        if (hasNextPage) {
+        if (meta?.hasNextPage) {
             fetchMessages(currentPage + 1, false);
         }
     };
@@ -336,12 +334,12 @@ export default function ContactMessages() {
             </AdminPageHeader>
 
             {/* Overview Stats */}
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardContent className="p-6 flex items-center justify-between space-y-0">
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Total Messages</p>
-                            <p className="text-2xl font-bold">{stats.total}</p>
+                            <p className="text-2xl font-bold">{messages.length}</p>
                         </div>
                         <div className="p-3 bg-primary/10 rounded-full text-primary">
                             <MessageSquare className="h-5 w-5" />
@@ -351,9 +349,9 @@ export default function ContactMessages() {
                 <Card>
                     <CardContent className="p-6 flex items-center justify-between space-y-0">
                         <div className="space-y-1">
-                            <p className="text-sm font-medium text-muted-foreground">Unread Messages</p>
+                            <p className="text-sm font-medium text-muted-foreground">Unread</p>
                             <p className="text-2xl font-bold text-blue-600">
-                                {stats.unread}
+                                {messages.filter(m => m.status === "UNREAD").length}
                             </p>
                         </div>
                         <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400">
@@ -366,11 +364,24 @@ export default function ContactMessages() {
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-muted-foreground">Replied</p>
                             <p className="text-2xl font-bold text-green-600">
-                                {stats.replied}
+                                {messages.filter(m => m.status === "REPLIED").length}
                             </p>
                         </div>
                         <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-full text-green-600 dark:text-green-400">
                             <FileText className="h-5 w-5" />
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-6 flex items-center justify-between space-y-0">
+                        <div className="space-y-1">
+                            <p className="text-sm font-medium text-muted-foreground">Closed</p>
+                            <p className="text-2xl font-bold">
+                                {messages.filter(m => m.status === "CLOSED").length}
+                            </p>
+                        </div>
+                        <div className="p-3 bg-gray-100 dark:bg-gray-900/30 rounded-full text-gray-600 dark:text-gray-400">
+                            <Archive className="h-5 w-5" />
                         </div>
                     </CardContent>
                 </Card>
@@ -457,30 +468,57 @@ export default function ContactMessages() {
                         </TableBody>
                     </Table>
                 </div>
-                {/* Pagination */}
-                <div className="flex items-center justify-between space-x-2 py-4 px-4">
-                    <div className="flex-1 text-sm text-muted-foreground">
-                        Showing page {currentPage} of {totalPages} ({totalMessages} total messages)
+                {meta && messages.length > 0 && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/10">
+                        <div className="text-sm text-muted-foreground">
+                            Showing {Math.min((currentPage - 1) * 10 + 1, meta.total)} to{" "}
+                            {Math.min(currentPage * 10, meta.total)} of {meta.total} records
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm font-medium">
+                                Page {currentPage} of {meta.totalPages || 1}
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => fetchMessages(1, false)}
+                                    disabled={!meta.hasPreviousPage || isLoading}
+                                >
+                                    <ChevronsLeft className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handlePreviousPage()}
+                                    disabled={!meta.hasPreviousPage || isLoading}
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => handleNextPage()}
+                                    disabled={!meta.hasNextPage || isLoading}
+                                >
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => fetchMessages(meta.totalPages, false)}
+                                    disabled={!meta.hasNextPage || isLoading}
+                                >
+                                    <ChevronsRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
                     </div>
-                    <div className="space-x-2">
-                        <Button 
-                            variant="outline" 
-                            size="sm" 
-                            disabled={!hasPreviousPage || isLoading}
-                            onClick={handlePreviousPage}
-                        >
-                            Previous
-                        </Button>
-                        <Button 
-                            variant="outline" 
-                            size="sm" 
-                            disabled={!hasNextPage || isLoading}
-                            onClick={handleNextPage}
-                        >
-                            Next
-                        </Button>
-                    </div>
-                </div>
+                )}
             </Card>
 
             {/* Message Detail Drawer */}

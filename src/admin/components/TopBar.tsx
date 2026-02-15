@@ -195,14 +195,14 @@ export function TopBar({ pageTitle }: TopBarProps) {
                                     {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
                                 </AvatarFallback>
                             </Avatar>
-                            <div className="flex flex-col items-start">
+                            <div className="hidden md:flex flex-col items-start transition-opacity">
                                 <span className="text-sm font-semibold text-foreground">{userName.split(' ')[0]}</span>
                                 <span className="text-xs text-muted-foreground">{userEmail}</span>
                             </div>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
-                        className="w-64 rounded-xl shadow-xl border-2 p-2"
+                        className="w-[calc(100vw-2rem)] sm:w-80 rounded-xl shadow-xl border-2 p-2"
                         align="end"
                         forceMount
                     >
@@ -214,9 +214,9 @@ export function TopBar({ pageTitle }: TopBarProps) {
                                         {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
                                     </AvatarFallback>
                                 </Avatar>
-                                <div className="flex flex-col space-y-1">
-                                    <p className="text-sm font-bold leading-none">{userName}</p>
-                                    <p className="text-xs leading-none text-muted-foreground font-medium">
+                                <div className="flex flex-col space-y-1 overflow-hidden">
+                                    <p className="text-sm font-bold leading-none truncate">{userName}</p>
+                                    <p className="text-xs leading-none text-muted-foreground font-medium truncate">
                                         {userEmail}
                                     </p>
                                 </div>

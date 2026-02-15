@@ -57,69 +57,74 @@ export default function SupportDesk() {
     };
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <AdminPageHeader
-                heading="Support Center"
-                description="Get help with technical issues, report bugs, or request new features."
-            />
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
+            <div className="flex flex-col gap-2">
+                <AdminPageHeader
+                    heading="Support Center"
+                    description="Get help with technical issues, report bugs, or request new features."
+                />
+            </div>
 
-            <div className="grid gap-8 lg:grid-cols-3">
+            <div className="grid gap-8 lg:grid-cols-3 items-start">
                 {/* Main Content - Contact Form */}
                 <div className="lg:col-span-2 space-y-6">
-                    <Card className="border-none shadow-md bg-card/50 backdrop-blur-sm">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-3 text-xl">
-                                <div className="p-2 bg-primary/10 rounded-lg">
+                    <Card className="border-border/50 shadow-lg bg-card/50 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+                        <CardHeader className="pb-4 border-b border-border/5">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-primary/10 rounded-xl ring-1 ring-primary/20">
                                     <Mail className="h-6 w-6 text-primary" />
                                 </div>
-                                Contact Development Team
-                            </CardTitle>
-                            <CardDescription className="text-base text-muted-foreground/80">
-                                Fill out the form below to open a direct line with our engineering team. 
-                                We typically respond within 24 hours.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                <div className="space-y-3">
-                                    <label htmlFor="subject" className="text-sm font-semibold text-foreground">
-                                        Subject
-                                    </label>
-                                    <Input
-                                        id="subject"
-                                        placeholder="E.g., Error when uploading heavy images..."
-                                        className="h-12 bg-background/50 border-input/60 focus:bg-background transition-all"
-                                        value={subject}
-                                        onChange={(e) => setSubject(e.target.value)}
-                                        disabled={isSubmitting}
-                                    />
+                                <div className="space-y-1">
+                                    <CardTitle className="text-xl font-bold tracking-tight">Contact Development Team</CardTitle>
+                                    <CardDescription className="text-xs text-muted-foreground/90 leading-normal">
+                                        Fill out the form below to open a direct line with our engineering team. We typically respond within 24 hours.
+                                    </CardDescription>
                                 </div>
-                                
-                                <div className="space-y-3">
-                                    <label htmlFor="message" className="text-sm font-semibold text-foreground">
-                                        Message
-                                    </label>
-                                    <Textarea
-                                        id="message"
-                                        placeholder="Please describe the issue in detail. Include steps to reproduce if possible."
-                                        className="min-h-[200px] resize-y bg-background/50 border-input/60 focus:bg-background transition-all leading-relaxed p-4"
-                                        value={message}
-                                        onChange={(e) => setMessage(e.target.value)}
-                                        disabled={isSubmitting}
-                                    />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="pt-6">
+                            <form onSubmit={handleSubmit} className="space-y-6">
+                                <div className="grid gap-6">
+                                    <div className="space-y-2">
+                                        <label htmlFor="subject" className="text-sm font-medium text-foreground flex items-center gap-2">
+                                            Subject <span className="text-destructive">*</span>
+                                        </label>
+                                        <Input
+                                            id="subject"
+                                            placeholder="What can we help you with?"
+                                            className="h-12 bg-background/50 border-input/60 focus:bg-background transition-all"
+                                            value={subject}
+                                            onChange={(e) => setSubject(e.target.value)}
+                                            disabled={isSubmitting}
+                                        />
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                        <label htmlFor="message" className="text-sm font-medium text-foreground flex items-center gap-2">
+                                            Message <span className="text-destructive">*</span>
+                                        </label>
+                                        <Textarea
+                                            id="message"
+                                            placeholder="Please describe the issue in detail..."
+                                            className="min-h-[250px] resize-y bg-background/50 border-input/60 focus:bg-background transition-all leading-relaxed p-4"
+                                            value={message}
+                                            onChange={(e) => setMessage(e.target.value)}
+                                            disabled={isSubmitting}
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="flex justify-end pt-2">
+                                <div className="flex justify-end pt-4">
                                     <Button 
                                         type="submit" 
                                         size="lg"
-                                        className="w-full sm:w-auto min-w-[150px] shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all"
+                                        className="w-full sm:w-auto min-w-[180px] shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all font-semibold"
                                         disabled={isSubmitting || !subject.trim() || !message.trim()}
                                     >
                                         {isSubmitting ? (
                                             <>
                                                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                                Sending...
+                                                Sending Request...
                                             </>
                                         ) : (
                                             <>
@@ -132,86 +137,86 @@ export default function SupportDesk() {
                             </form>
                         </CardContent>
                     </Card>
-
-
                 </div>
 
                 {/* Sidebar - Contact Info */}
-                <div className="space-y-6">
-                    <Card className="border-none shadow-md bg-primary text-primary-foreground overflow-hidden relative">
-                         <div className="absolute top-0 right-0 p-12 bg-white/5 rounded-full -mr-6 -mt-6 backdrop-blur-3xl" />
+                <div className="space-y-6 sticky top-6">
+                    <Card className="border-none shadow-xl bg-gradient-to-br from-primary to-primary/90 text-primary-foreground overflow-hidden relative group">
+                         <div className="absolute top-0 right-0 p-16 bg-white/10 rounded-full -mr-10 -mt-10 backdrop-blur-3xl transition-transform duration-500 group-hover:scale-110" />
+                         <div className="absolute bottom-0 left-0 p-12 bg-black/5 rounded-full -ml-6 -mb-6 backdrop-blur-3xl" />
                          
-                        <CardHeader>
-                            <CardTitle className="text-lg">Contact Information</CardTitle>
-                            <CardDescription className="text-primary-foreground/80">
-                                Urgent issue? Reach out to us directly through these channels.
+                        <CardHeader className="relative z-10 pb-4">
+                            <CardTitle className="text-xl font-bold flex items-center gap-2">
+                                <HelpCircle className="w-5 h-5 opacity-80" />
+                                Contact Info
+                            </CardTitle>
+                            <CardDescription className="text-primary-foreground/90 font-medium">
+                                Direct channels for urgent matters.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-6 relative z-10">
-                            <div className="flex items-start gap-4">
-                                <div className="p-2 bg-white/10 rounded-lg">
+                        <CardContent className="space-y-5 relative z-10">
+                            <div className="flex items-start gap-4 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 hover:bg-white/15 transition-colors">
+                                <div className="p-2 bg-white/20 rounded-lg">
                                     <Mail className="h-5 w-5" />
                                 </div>
-                                <div>
-                                    <p className="font-medium text-sm">Email Us</p>
-                                    {/* <p className="text-sm opacity-90 hover:underline cursor-pointer">support@raytravel.com</p> */}
-                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">yarnixlabs@gmail.com</p>
+                                <div className="space-y-0.5">
+                                    <p className="font-semibold text-sm opacity-90">Email Support</p>
+                                    <p className="text-sm font-medium hover:underline cursor-pointer">yarnixlabs@gmail.com</p>
                                 </div>
                             </div>
                             
-                            <Separator className="bg-white/20" />
-
-                            <div className="flex items-start gap-4">
-                                <div className="p-2 bg-white/10 rounded-lg">
+                            <div className="flex items-start gap-4 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 hover:bg-white/15 transition-colors">
+                                <div className="p-2 bg-white/20 rounded-lg">
                                     <Phone className="h-5 w-5" />
                                 </div>
-                                <div>
-                                    <p className="font-medium text-sm">Contact Numbers</p>
-                                    <p className="text-sm opacity-90">+94 77 166 2008</p>
-                                    <p className="text-sm opacity-90">+94 77 876 5269</p>
-                                    <p className="text-sm opacity-90">+94 74 024 6010</p>
+                                <div className="space-y-1">
+                                    <p className="font-semibold text-sm opacity-90">Emergency Hotline</p>
+                                    <p className="text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer">+94 77 166 2008</p>
+                                    <p className="text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer">+94 77 876 5269</p>
+                                    <p className="text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer">+94 74 024 6010</p>
                                 </div>
                             </div>
 
-                            <Separator className="bg-white/20" />
-
-                            <div className="flex items-start gap-4">
-                                <div className="p-2 bg-white/10 rounded-lg">
+                            <div className="flex items-start gap-4 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 hover:bg-white/15 transition-colors">
+                                <div className="p-2 bg-white/20 rounded-lg">
                                     <Globe className="h-5 w-5" />
                                 </div>
-                                <div>
-                                    <p className="font-medium text-sm">Website</p>
-                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">www.yarnixlabs.com</p>
+                                <div className="space-y-0.5">
+                                    <p className="font-semibold text-sm opacity-90">Developer Site</p>
+                                    <p className="text-sm font-medium hover:underline cursor-pointer">www.yarnixlabs.com</p>
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
 
-                    <Card className="border-none shadow-sm">
-                        <CardHeader>
-                            <CardTitle className="text-base flex items-center gap-2">
-                                <Clock className="h-4 w-4 text-muted-foreground" />
-                                Business Hours
+                    <Card className="border-border/50 shadow-md bg-card/50">
+                        <CardHeader className="pb-3">
+                            <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                <Clock className="h-4 w-4 text-primary" />
+                                Support Hours
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="flex justify-between items-center text-sm">
-                                <span className="text-muted-foreground">Monday - Friday</span>
-                                <span className="font-medium">9:00 AM - 6:00 PM</span>
+                            <div className="flex justify-between items-center text-sm py-2 border-b border-border/50 last:border-0 last:pb-0">
+                                <span className="text-muted-foreground">Mon - Fri</span>
+                                <span className="font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded text-xs">9:00 AM - 6:00 PM</span>
                             </div>
-                            <div className="flex justify-between items-center text-sm">
+                            <div className="flex justify-between items-center text-sm py-2 border-b border-border/50 last:border-0 last:pb-0">
                                 <span className="text-muted-foreground">Saturday</span>
-                                <span className="font-medium">10:00 AM - 4:00 PM</span>
+                                <span className="font-semibold bg-muted text-muted-foreground px-2 py-0.5 rounded text-xs">10:00 AM - 4:00 PM</span>
                             </div>
-                            <div className="flex justify-between items-center text-sm">
+                            <div className="flex justify-between items-center text-sm pt-2">
                                 <span className="text-muted-foreground">Sunday</span>
-                                <span className="text-amber-600 font-medium">Closed</span>
+                                <span className="font-semibold text-destructive flex items-center gap-1 text-xs">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
+                                    Closed
+                                </span>
                             </div>
                         </CardContent>
-                        <CardFooter className="bg-muted/30 p-4">
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <MapPin className="h-3.5 w-3.5" />
-                                <span>223/1 Welivita, Kaduwela, Sri Lanka</span>
+                        <CardFooter className="bg-muted/30 p-3 rounded-b-xl border-t border-border/10">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground w-full justify-center">
+                                <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                                <span className="font-medium text-center">223/1 Welivita, Kaduwela, Sri Lanka</span>
                             </div>
                         </CardFooter>
                     </Card>

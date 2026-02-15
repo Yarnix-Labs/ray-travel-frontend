@@ -72,11 +72,11 @@ export function AdminSidebar() {
         <Sidebar collapsible="icon" className="border-r-0">
             <SidebarHeader className="border-b border-sidebar-border">
                 <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-200">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-200 p-1.5">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-200 p-1.5">
                         <img 
                             src={rayLogo} 
                             alt="Rav Lanka Travels" 
-                            className="h-full w-full object-contain transition-all duration-200"
+                            className="h-full w-full object-contain rounded-full transition-all duration-200"
                         />
                     </div>
                     <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">

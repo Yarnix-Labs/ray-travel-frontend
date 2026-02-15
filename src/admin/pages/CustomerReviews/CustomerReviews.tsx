@@ -18,7 +18,7 @@ import {
 import {
     Edit, Trash2, RefreshCcw, Plus, Search,
     Star, MessageSquare, Clock, CheckCircle2, XCircle, MoreHorizontal,
-    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+    ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eye,
 } from "lucide-react";
 import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import {
@@ -27,13 +27,21 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+} from "@/components/ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { DeleteDialog } from "@/admin/components/ui/DeleteDialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { ReviewStatus } from "@/admin/services/reviewService";
+import type { ReviewStatus, AdminReview } from "@/admin/services/reviewService";
 import {
     useReviewsAdminList,
     useReviewsFilter,
@@ -67,6 +75,7 @@ function StarRating({ rating }: { rating: number }) {
 export default function CustomerReviews() {
     const navigate = useNavigate();
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [viewReview, setViewReview] = useState<AdminReview | null>(null);
 
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -400,6 +409,15 @@ export default function CustomerReviews() {
                                                         </DropdownMenu>
                                                     )}
                                                     
+                                                     <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-muted-foreground hover:text-primary"
+                                                        onClick={() => setViewReview(item)}
+                                                    >
+                                                        <Eye className="h-4 w-4" />
+                                                    </Button>
+
                                                     {/* Actions Dropdown */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
@@ -529,6 +547,68 @@ export default function CustomerReviews() {
                     description="Are you sure you want to delete this review? This action cannot be undone."
                 />
             </div>
+
+            <Dialog open={!!viewReview} onOpenChange={(open) => !open && setViewReview(null)}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Review Details</DialogTitle>
+                        <DialogDescription>
+                            Detailed view of the customer review.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {viewReview && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-1">
+                                    <h4 className="text-sm font-medium text-muted-foreground">Customer</h4>
+                                    <div className="flex items-center gap-2">
+                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                                            <span className="text-primary font-semibold text-xs">
+                                                {(viewReview.name || viewReview.customerName || "?").charAt(0).toUpperCase()}
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="font-medium text-sm">{viewReview.name || viewReview.customerName}</span>
+                                            <span className="text-xs text-muted-foreground">{viewReview.email || viewReview.customerEmail}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    <h4 className="text-sm font-medium text-muted-foreground">Tour / Activity</h4>
+                                    <p className="text-sm font-medium">{viewReview.tourName || viewReview.title || "—"}</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <h4 className="text-sm font-medium text-muted-foreground">Date</h4>
+                                    <div className="flex items-center gap-2 text-sm">
+                                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span>{viewReview.createdAt}</span>
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    <h4 className="text-sm font-medium text-muted-foreground">Rating & Status</h4>
+                                    <div className="flex items-center gap-3">
+                                        <StarRating rating={viewReview.rating} />
+                                        <Badge variant="outline">{viewReview.status}</Badge>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <h4 className="text-sm font-medium text-muted-foreground">Review Content</h4>
+                                <div className="bg-muted/30 p-4 rounded-lg border border-border">
+                                    <h5 className="font-semibold text-foreground mb-1">{viewReview.title}</h5>
+                                    <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
+                                        {viewReview.comment}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button onClick={() => setViewReview(null)}>Close</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

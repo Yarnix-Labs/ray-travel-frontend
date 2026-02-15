@@ -211,7 +211,7 @@ export default function SupportDesk() {
                         <CardFooter className="bg-muted/30 p-4">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <MapPin className="h-3.5 w-3.5" />
-                                <span>123 Tech Park, Suite 400, Silicon Valley, CA</span>
+                                <span>223/1 Welivita, Kaduwela, Sri Lanka</span>
                             </div>
                         </CardFooter>
                     </Card>

@@ -116,22 +116,32 @@ export default function Dashboard() {
         conversionRateCurrentMonth: 0,
         unreadMessages: 0,
     });
+    const [weeklyBookings, setWeeklyBookings] = useState<{ day: string; count: number }[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        fetchDashboardStats();
+        fetchDashboardData();
     }, []);
 
-    const fetchDashboardStats = async () => {
+    const fetchDashboardData = async () => {
         try {
             setIsLoading(true);
-            const response = await dashboardService.getStats();
-            if (response.success && response.data) {
-                setStats(response.data);
+            // Fetch both stats and analytics in parallel
+            const [statsResponse, analyticsResponse] = await Promise.all([
+                dashboardService.getStats(),
+                dashboardService.getAnalytics(),
+            ]);
+            
+            if (statsResponse.success && statsResponse.data) {
+                setStats(statsResponse.data);
+            }
+            
+            if (analyticsResponse.success && analyticsResponse.data) {
+                setWeeklyBookings(analyticsResponse.data.weeklyBookings);
             }
         } catch (error) {
-            console.error("Error fetching dashboard stats:", error);
-            toast.error("Failed to load dashboard stats");
+            console.error("Error fetching dashboard data:", error);
+            toast.error("Failed to load dashboard data");
         } finally {
             setIsLoading(false);
         }
@@ -247,7 +257,7 @@ export default function Dashboard() {
                         <CardDescription>Weekly trend</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <InquiryChart />
+                        <InquiryChart data={weeklyBookings} />
                     </CardContent>
                 </Card>
                 <Card className="border-0 shadow-sm bg-card">

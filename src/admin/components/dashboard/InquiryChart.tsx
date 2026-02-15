@@ -1,13 +1,22 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, TooltipProps, XAxis } from "recharts";
 
-const data = [
-    { name: "Mon", inquiries: 4 },
-    { name: "Tue", inquiries: 7 },
-    { name: "Wed", inquiries: 5 },
-    { name: "Thu", inquiries: 9 },
-    { name: "Fri", inquiries: 12 },
-    { name: "Sat", inquiries: 8 },
-    { name: "Sun", inquiries: 10 },
+interface WeeklyBooking {
+    day: string;
+    count: number;
+}
+
+interface InquiryChartProps {
+    data?: WeeklyBooking[];
+}
+
+const defaultData = [
+    { name: "Mon", inquiries: 0 },
+    { name: "Tue", inquiries: 0 },
+    { name: "Wed", inquiries: 0 },
+    { name: "Thu", inquiries: 0 },
+    { name: "Fri", inquiries: 0 },
+    { name: "Sat", inquiries: 0 },
+    { name: "Sun", inquiries: 0 },
 ];
 
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
@@ -27,11 +36,15 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
     return null;
 };
 
-export function InquiryChart() {
+export function InquiryChart({ data }: InquiryChartProps) {
+    const chartData = data && data.length > 0
+        ? data.map(item => ({ name: item.day, inquiries: item.count }))
+        : defaultData;
+
     return (
         <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data}>
+                <BarChart data={chartData}>
                     <CartesianGrid 
                         strokeDasharray="3 3" 
                         vertical={false} 

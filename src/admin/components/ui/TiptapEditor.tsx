@@ -203,7 +203,7 @@ export function TiptapEditor({ value, onChange, placeholder, className }: Tiptap
         },
         editorProps: {
             attributes: {
-                class: cn('prose dark:prose-invert max-w-none focus:outline-none min-h-[150px] px-4 py-3 leading-relaxed prose-ul:list-disc prose-ol:list-decimal prose-li:ml-4 prose-h1:text-4xl prose-h1:font-bold prose-h2:text-3xl prose-h2:font-semibold prose-h3:text-2xl prose-h3:font-medium mt-0 break-all w-full', className),
+                class: cn('prose dark:prose-invert max-w-none focus:outline-none min-h-[300px] px-4 py-3 leading-relaxed prose-ul:list-disc prose-ol:list-decimal prose-li:ml-4 prose-h1:text-4xl prose-h1:font-bold prose-h2:text-3xl prose-h2:font-semibold prose-h3:text-2xl prose-h3:font-medium mt-0 break-all w-full', className),
             },
         },
     })

@@ -3,7 +3,7 @@ import { ApiService, BaseEntity } from "./api";
 import { ENDPOINTS } from "@/api/endpoints";
 import type { Destination } from "@/lib/data/destinations";
 
-export interface AdminDestination extends Destination, BaseEntity {}
+export interface AdminDestination extends Omit<Destination, 'id'>, BaseEntity {}
 
 export interface KeyHighlightInput {
     title: string;

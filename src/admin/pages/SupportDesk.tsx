@@ -154,8 +154,8 @@ export default function SupportDesk() {
                                 </div>
                                 <div>
                                     <p className="font-medium text-sm">Email Us</p>
-                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">support@raytravel.com</p>
-                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">dev-team@raytravel.com</p>
+                                    {/* <p className="text-sm opacity-90 hover:underline cursor-pointer">support@raytravel.com</p> */}
+                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">yarnixlabs@gmail.com</p>
                                 </div>
                             </div>
                             
@@ -166,8 +166,10 @@ export default function SupportDesk() {
                                     <Phone className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <p className="font-medium text-sm">Ref Number</p>
-                                    <p className="text-sm opacity-90">+1 (555) 123-4567</p>
+                                    <p className="font-medium text-sm">Contact Numbers</p>
+                                    <p className="text-sm opacity-90">+94 77 166 2008</p>
+                                    <p className="text-sm opacity-90">+94 77 876 5269</p>
+                                    <p className="text-sm opacity-90">+94 74 024 6010</p>
                                 </div>
                             </div>
 
@@ -179,7 +181,7 @@ export default function SupportDesk() {
                                 </div>
                                 <div>
                                     <p className="font-medium text-sm">Website</p>
-                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">www.raytravel-admin.com</p>
+                                    <p className="text-sm opacity-90 hover:underline cursor-pointer">www.yarnixlabs.com</p>
                                 </div>
                             </div>
                         </CardContent>

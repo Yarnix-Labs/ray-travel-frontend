@@ -67,6 +67,7 @@ const ContactMessages = lazy(
 const BookingInquiries = lazy(
   () => import("./admin/pages/BookingInquiries/BookingInquiries")
 );
+const EmailList = lazy(() => import("./admin/pages/EmailList")); // New page
 const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
 
 const queryClient = new QueryClient({
@@ -155,6 +156,7 @@ const App = () => {
                       />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
+                      <Route path="email-list" element={<EmailList />} />
                       <Route path="support" element={<SupportDesk />} />
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
@@ -235,6 +237,7 @@ const App = () => {
                       />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
+                      <Route path="email-list" element={<EmailList />} />
                       <Route path="support" element={<SupportDesk />} />
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />

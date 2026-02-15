@@ -358,4 +358,14 @@ export const tourService = {
     async delete(id: string): Promise<void> {
         await axiosInstance.delete(`${ENDPOINTS.tours}/${id}`);
     },
+    
+    async getDestinationsList(page: number = 1) {
+        const { data } = await axiosInstance.get(ENDPOINTS.destinationsList(page));
+        return data;
+    },
+    
+    async getThingsToDoList(page: number = 1) {
+        const { data } = await axiosInstance.get(ENDPOINTS.thingsToDoList(page));
+        return data;
+    },
 };

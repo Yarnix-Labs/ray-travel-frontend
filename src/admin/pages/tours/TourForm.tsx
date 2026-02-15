@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, X, ArrowLeft
+  Save, Eye, Upload, X, ArrowLeft, ChevronDown
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
@@ -140,6 +140,9 @@ const ImageUpload = ({ value, onChange, label, className = '' }: { value: string
   );
 };
 
+// Import necessary services
+import { tourService } from '@/admin/services/tourService';
+
 // Tags Input Component
 const TagsInput = ({ value = [], onChange }) => {
   const [inputValue, setInputValue] = useState('');
@@ -259,6 +262,121 @@ const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
   );
 };
 
+// Dropdown Component for Destinations and Things to Do
+const EntityDropdown = ({ value = [], onChange, label, placeholder, entities, entityName }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+
+  // Filter entities based on search term
+  const filteredEntities = Array.isArray(entities) ? entities.filter(entity =>
+    entity.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.specificName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.slug?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.label?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.content?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    String(entity.id).includes(searchTerm)
+  ) : [];
+
+  const toggleEntity = (entityId) => {
+    if (value.includes(entityId)) {
+      onChange(value.filter(id => id !== entityId));
+    } else {
+      onChange([...value, entityId]);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-semibold text-foreground">{label}</Label>
+      <div className="relative">
+        <div 
+          className="flex items-center justify-between p-3 border border-border rounded-lg bg-background min-h-[46px] cursor-pointer hover:border-primary/50 transition-colors"
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          <div className="flex-1 flex flex-wrap items-center gap-2 min-w-0">
+            {value.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {value.map((id, index) => {
+                  const entity = Array.isArray(entities) ? entities.find(e => e.id === id) : undefined;
+                  return (
+                    <Badge
+                      key={index}
+                      variant="secondary"
+                      className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/20"
+                    >
+                      {entity ? entity.title || entity.name || entity.specificName || entity.slug || entity.label || entity.content?.substring(0, 30) + '...' || id : id}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleEntity(id);
+                        }}
+                        className="ml-1 hover:bg-primary/30 rounded-sm p-0.5"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  );
+                })}
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder=""
+                  className="flex-1 min-w-[80px] outline-none bg-transparent text-sm"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            ) : (
+              <span className="text-muted-foreground text-sm truncate">
+                {placeholder}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 ml-2 flex-shrink-0">
+            {value.length > 0 && (
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
+                {value.length} selected
+              </span>
+            )}
+            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          </div>
+        </div>
+        
+        {isOpen && (
+          <div className="absolute z-10 w-full mt-1 bg-background border border-border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+            {filteredEntities.length > 0 ? (
+              filteredEntities.map((entity) => (
+                <div
+                  key={entity.id}
+                  className={`p-2 cursor-pointer hover:bg-muted flex items-center justify-between ${value.includes(entity.id) ? 'bg-primary/10' : ''}`}
+                  onClick={() => toggleEntity(entity.id)}
+                >
+                  <span>{entity.title || entity.name || entity.specificName || entity.slug || entity.label || entity.content?.substring(0, 50) + '...' || entity.id}</span>
+                  {value.includes(entity.id) && (
+                    <span className="ml-2 text-xs text-primary">Selected</span>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="p-2 text-center text-muted-foreground text-sm">
+                {Array.isArray(entities) && entities.length === 0 
+                  ? `No ${entityName} available` 
+                  : `No ${entityName} found matching "${searchTerm}"`}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">Click to select {entityName}</p>
+    </div>
+  );
+};
+
+
+
 export default function TourForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -266,6 +384,88 @@ export default function TourForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+
+  // State for destinations and things to do data
+  const [destinations, setDestinations] = useState([]);
+  const [thingsToDo, setThingsToDo] = useState([]);
+  const [loadingEntities, setLoadingEntities] = useState({ destinations: false, thingsToDo: false });
+
+  // Fetch destinations and things to do data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoadingEntities(prev => ({ ...prev, destinations: true }));
+        const destData = await tourService.getDestinationsList();
+        
+        // Handle different possible response structures
+        let destItems = [];
+        
+        // Check if it's directly an array
+        if (Array.isArray(destData)) {
+          destItems = destData;
+        } 
+        // Check if it's an object with nested data structure { data: { items: [...] } }
+        else if (destData && typeof destData === 'object') {
+          // Handle nested structure: { data: { items: [...] } }
+          if (destData.data && typeof destData.data === 'object' && Array.isArray(destData.data.items)) {
+            destItems = destData.data.items;
+          }
+          // Handle direct structure: { items: [...] }
+          else if (Array.isArray(destData.items)) {
+            destItems = destData.items;
+          }
+          // Handle other patterns
+          else {
+            destItems = destData.data || destData.results || [];
+          }
+        }
+        
+        setDestinations(destItems);
+      } catch (error) {
+        console.error('Error fetching destinations:', error);
+        toast.error('Failed to load destinations');
+      } finally {
+        setLoadingEntities(prev => ({ ...prev, destinations: false }));
+      }
+      
+      try {
+        setLoadingEntities(prev => ({ ...prev, thingsToDo: true }));
+        const thingsData = await tourService.getThingsToDoList();
+        
+        // Handle different possible response structures
+        let thingsItems = [];
+        
+        // Check if it's directly an array
+        if (Array.isArray(thingsData)) {
+          thingsItems = thingsData;
+        }
+        // Check if it's an object with nested data structure { data: { items: [...] } }
+        else if (thingsData && typeof thingsData === 'object') {
+          // Handle nested structure: { data: { items: [...] } }
+          if (thingsData.data && typeof thingsData.data === 'object' && Array.isArray(thingsData.data.items)) {
+            thingsItems = thingsData.data.items;
+          }
+          // Handle direct structure: { items: [...] }
+          else if (Array.isArray(thingsData.items)) {
+            thingsItems = thingsData.items;
+          }
+          // Handle other patterns
+          else {
+            thingsItems = thingsData.data || thingsData.results || [];
+          }
+        }
+        
+        setThingsToDo(thingsItems);
+      } catch (error) {
+        console.error('Error fetching things to do:', error);
+        toast.error('Failed to load things to do');
+      } finally {
+        setLoadingEntities(prev => ({ ...prev, thingsToDo: false }));
+      }
+    };
+    
+    fetchData();
+  }, []);
 
   // Determine if tour is published or draft from URL params or default to published
   const statusParam = searchParams.get('status');
@@ -1216,18 +1416,20 @@ export default function TourForm() {
                         )}
                       </div>
 
-                      {/* Destination & Thing To Do IDs - HIDDEN
+                   
                       <Separator />
                       <div className="grid md:grid-cols-2 gap-4">
                         <Controller
                           control={form.control}
                           name={`days.${index}.destinationIds`}
                           render={({ field }) => (
-                            <MultiSelectInput
+                            <EntityDropdown
                               value={field.value}
                               onChange={field.onChange}
-                              label="Destination IDs"
-                              placeholder="Add destination ID..."
+                              label="Destinations"
+                              placeholder="Select destinations..."
+                              entities={destinations}
+                              entityName="destinations"
                             />
                           )}
                         />
@@ -1235,16 +1437,18 @@ export default function TourForm() {
                           control={form.control}
                           name={`days.${index}.thingToDoIds`}
                           render={({ field }) => (
-                            <MultiSelectInput
+                            <EntityDropdown
                               value={field.value}
                               onChange={field.onChange}
-                              label="Thing To Do IDs"
-                              placeholder="Add activity ID..."
+                              label="Things To Do"
+                              placeholder="Select activities..."
+                              entities={thingsToDo}
+                              entityName="activities"
                             />
                           )}
                         />
                       </div>
-                      */}
+                     
                     </div>
                   </div>
                 ))

@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, Map, FileText, Users, TrendingUp, TrendingDown, Star, Image, MessageSquare, CalendarCheck } from "lucide-react";
+import { Briefcase, Map, FileText, Users, TrendingUp, TrendingDown, Star, Image, MessageSquare, CalendarCheck, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VisitorChart } from "@/admin/components/dashboard/VisitorChart";
 import { InquiryChart } from "@/admin/components/dashboard/InquiryChart";
@@ -8,6 +8,9 @@ import { CountryChart } from "@/admin/components/dashboard/CountryChart";
 import { TrafficChart } from "@/admin/components/dashboard/TrafficChart";
 import { DeviceChart } from "@/admin/components/dashboard/DeviceChart";
 import { PopularPackagesTable } from "@/admin/components/dashboard/PopularPackagesTable";
+import { useEffect, useState } from "react";
+import { dashboardService } from "@/admin/services/dashboardService";
+import { toast } from "sonner";
 
 interface StatCardProps {
     title: string;
@@ -107,6 +110,33 @@ const recentActivity: ActivityItem[] = [
 ];
 
 export default function Dashboard() {
+    const [stats, setStats] = useState({
+        totalBookingsCurrentMonth: 0,
+        confirmedBookingsCurrentMonth: 0,
+        conversionRateCurrentMonth: 0,
+        unreadMessages: 0,
+    });
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        fetchDashboardStats();
+    }, []);
+
+    const fetchDashboardStats = async () => {
+        try {
+            setIsLoading(true);
+            const response = await dashboardService.getStats();
+            if (response.success && response.data) {
+                setStats(response.data);
+            }
+        } catch (error) {
+            console.error("Error fetching dashboard stats:", error);
+            toast.error("Failed to load dashboard stats");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             {/* 1. Header is handled by layout, so we start with stats */}
@@ -125,7 +155,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     title="Booking Inquiries"
-                    value="128"
+                    value={isLoading ? "-" : stats.totalBookingsCurrentMonth.toString()}
                     description="this month"
                     trend="up"
                     trendValue="+8%"
@@ -135,7 +165,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     title="Confirmed Bookings"
-                    value="34"
+                    value={isLoading ? "-" : stats.confirmedBookingsCurrentMonth.toString()}
                     description="this month"
                     trend="up"
                     trendValue="+15%"
@@ -145,7 +175,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     title="Conversion Rate"
-                    value="3.2%"
+                    value={isLoading ? "-" : `${stats.conversionRateCurrentMonth}%`}
                     description="avg. rate"
                     trend="down"
                     trendValue="-0.5%"
@@ -155,7 +185,7 @@ export default function Dashboard() {
                 />
                 <StatCard
                     title="Unread Messages"
-                    value="12"
+                    value={isLoading ? "-" : stats.unreadMessages.toString()}
                     description="needs attention"
                     trend="neutral"
                     trendValue=""

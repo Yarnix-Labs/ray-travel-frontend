@@ -118,6 +118,11 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   contactSupport: "/contact/support",
   contactSubscribers: "/contact/subscribers",
 
+  // Dashboard
+  dashboardAnalytics: "/dashboard/analytics",
+  dashboardStats: "/dashboard/stats",
+
+
 
  
     tourPackagesList: (page: number = 1) => `/tour-packages/package/summary/?page=${page}`,

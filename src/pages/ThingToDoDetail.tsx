@@ -8,18 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import safariSunset from "@/assets/images/tour-packages/safari-sunset.jpg";
 import PageLoader from "@/components/PageLoader";
-import { usePublicThingToDoById } from "@/hooks/usePublicData";
+import { usePublicThingToDoBySlug } from "@/hooks/usePublicData";
 
 const ThingToDoDetail = () => {
 
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // String ID එක Number එකක් කරන්න
-  const thingToDoId = id ? Number(id) : undefined;
 
   // ✅ Hook එක use කරනවා
-  const { data: thingToDo, isLoading, error } = usePublicThingToDoById(thingToDoId);
+  const { data: thingToDo, isLoading, error } = usePublicThingToDoBySlug(slug);
 
   if (isLoading) {
     return (
@@ -64,7 +62,7 @@ const ThingToDoDetail = () => {
         </motion.div>
       </section>
 
-      {/* Overview Section */}
+      {/* Overview Section - admin-editable content (may contain HTML) */}
       <section className="py-16 px-4 bg-muted/30">
         <div className="container mx-auto max-w-4xl">
           <motion.div
@@ -75,7 +73,10 @@ const ThingToDoDetail = () => {
             className="text-center"
           >
             <h2 className="text-3xl font-bold mb-6 text-foreground">Overview</h2>
-            <p className="text-lg text-muted-foreground leading-relaxed">{thingToDo.content}</p>
+            <div
+              className="prose prose-lg max-w-none text-center text-muted-foreground leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0"
+              dangerouslySetInnerHTML={{ __html: thingToDo.content || "" }}
+            />
           </motion.div>
         </div>
       </section>

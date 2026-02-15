@@ -16,3 +16,14 @@ export interface ContactMessageResponse {
 }
 
 export const contactMessages: ContactMessage[] = [];
+
+// Newsletter / email subscription (home page)
+export interface SubscribePayload {
+  email: string;
+}
+
+export interface SubscribeResponse {
+  success: boolean;
+  message?: string;
+  data?: { email?: string };
+}

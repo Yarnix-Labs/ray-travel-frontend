@@ -1,14 +1,7 @@
-import { MapPin, Search, ChevronDown } from "lucide-react";
-import { useState, useEffect } from "react";
+import { MapPin, Search } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import heroImageBridge from "@/assets/images/bridge.jpg";
-
-// Destination regions for the dropdown
-const regions = ["All Regions", "Central Province", "Southern Province", "Western Province", "Uva Province"];
-
-// Package types for the dropdown
-const packageTypes = ["All Types", "Adventure", "Cultural", "Romantic", "Family", "Luxury"];
 
 // Stats data
 const stats = [
@@ -19,29 +12,13 @@ const stats = [
 
 export const HeroSection = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedRegion, setSelectedRegion] = useState("All Regions");
-  const [selectedType, setSelectedType] = useState("All Types");
-  const [isRegionOpen, setIsRegionOpen] = useState(false);
-  const [isTypeOpen, setIsTypeOpen] = useState(false);
   const navigate = useNavigate();
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = () => {
-      setIsRegionOpen(false);
-      setIsTypeOpen(false);
-    };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (searchQuery) params.set("search", searchQuery);
-    if (selectedRegion !== "All Regions") params.set("region", selectedRegion);
-    if (selectedType !== "All Types") params.set("type", selectedType);
-    navigate(`/destinations${params.toString() ? `?${params.toString()}` : ''}`);
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    navigate(`/destinations${params.toString() ? `?${params.toString()}` : ""}`);
   };
 
   return (
@@ -94,78 +71,10 @@ export const HeroSection = () => {
                 />
               </div>
 
-              {/* Region Dropdown - Hidden on mobile */}
-              <div className="hidden md:block relative border-r border-gray-200">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsRegionOpen(!isRegionOpen);
-                    setIsTypeOpen(false);
-                  }}
-                  className="flex items-center justify-between w-40 px-4 py-4 text-gray-700 text-base hover:bg-gray-50 transition-colors"
-                >
-                  <span className="truncate">{selectedRegion}</span>
-                  <ChevronDown className={cn("w-4 h-4 ml-2 transition-transform", isRegionOpen && "rotate-180")} />
-                </button>
-                {isRegionOpen && (
-                  <div className="absolute top-full left-0 right-0 w-48 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
-                    {regions.map((region) => (
-                      <button
-                        key={region}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedRegion(region);
-                          setIsRegionOpen(false);
-                        }}
-                        className={cn(
-                          "w-full text-left px-4 py-2 text-sm hover:bg-gray-100 transition-colors",
-                          selectedRegion === region ? "text-[#26B1B8] font-medium" : "text-gray-700"
-                        )}
-                      >
-                        {region}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Type Dropdown - Hidden on mobile */}
-              <div className="hidden md:block relative border-r border-gray-200">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsTypeOpen(!isTypeOpen);
-                    setIsRegionOpen(false);
-                  }}
-                  className="flex items-center justify-between w-36 px-4 py-4 text-gray-700 text-base hover:bg-gray-50 transition-colors"
-                >
-                  <span className="truncate">{selectedType}</span>
-                  <ChevronDown className={cn("w-4 h-4 ml-2 transition-transform", isTypeOpen && "rotate-180")} />
-                </button>
-                {isTypeOpen && (
-                  <div className="absolute top-full left-0 right-0 w-44 bg-white rounded-lg shadow-xl z-50 py-2 mt-1">
-                    {packageTypes.map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedType(type);
-                          setIsTypeOpen(false);
-                        }}
-                        className={cn(
-                          "w-full text-left px-4 py-2 text-sm hover:bg-gray-100 transition-colors",
-                          selectedType === type ? "text-[#26B1B8] font-medium" : "text-gray-700"
-                        )}
-                      >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              {/* Two matching words (static, not actions) */}
+              <div className="hidden md:flex items-center gap-4 px-4 py-4 border-r border-gray-200 text-gray-500 text-sm">
+                <span>Destinations</span>
+                <span>Sri Lanka</span>
               </div>
 
               {/* Search Button */}

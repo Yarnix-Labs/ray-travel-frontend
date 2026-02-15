@@ -121,25 +121,28 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
 
  
     tourPackagesList: (page: number = 1) => `/tour-packages/package/summary/?page=${page}`,
-    tourPackageById: (id: string) => `/tour-packages/${id}`,
+    tourPackageBySlugClient: (slug: string) => `/tour-packages/${slug}`,
 
    
-    destinationById: (id: string) => `/destinations/published/${id}`,
+    destinationBySlugClient: (slug: string) => `/destinations/published/${slug}`,
     destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
 
 
    
-    blogById: (id: string) => `/blogs/published/${id}`,
+    blogBySlugClient: (slug: string) => `/blogs/published/${slug}`,
     blogList: (page: number = 1) => `/blogs/summary/list?page=${page}`,
 
    
-    thingToDoById: (id: string) => `/things-to-do/published/${id}`,
+    thingToDoBySlugClient: (slug: string) => `/things-to-do/published/${slug}`,
     thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
 
 
     contactMessage: "/contact/message",
+    contactSubscribe: "/contact/subscribe",
 
     createBooking: "/bookings",
+
+    reviewsList: (page: number = 1) => `/reviews?page=${page}`,
 
     // Optional future endpoints
     // bookingInquiries: "/booking-inquiries",

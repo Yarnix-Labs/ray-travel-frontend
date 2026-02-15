@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
-import { usePublicDestinationById } from "@/hooks/usePublicData";
+import { usePublicDestinationBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, MapPin, Calendar, CheckCircle2, Navigation, Info, Clock, Globe, Sun, ChevronLeft, ChevronRight, Send } from "lucide-react";
@@ -11,14 +11,12 @@ import PageLoader from "@/components/PageLoader";
 
 
 const DestinationDetail = () => {
-    const { id } = useParams<{ id: string }>();
+    const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
 
-    // String ID එක Number එකක් කරන්න
-    const destinationId = id ? Number(id) : undefined;
 
     // ✅ Hook එක use කරනවා
-    const { data: destination, isLoading, error } = usePublicDestinationById(destinationId);
+    const { data: destination, isLoading, error } = usePublicDestinationBySlug(slug);
 
     if (isLoading) {
         return (
@@ -92,7 +90,7 @@ const DestinationDetail = () => {
                                     <div className="relative pl-8 border-l-2 border-primary/20">
                                         <div className="text-muted-foreground leading-relaxed text-lg"
                                             dangerouslySetInnerHTML={{ __html: destination.content }}
-                                        /> 
+                                        />
                                     </div>
                                 ) : (
                                     <p className="text-muted-foreground leading-relaxed text-xl">

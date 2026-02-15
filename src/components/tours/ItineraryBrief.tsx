@@ -1,4 +1,5 @@
 import { DayItinerary } from "@/lib/data/tourPackages";
+import { ShieldCheck } from "lucide-react";
 
 interface ItineraryBriefProps {
     days: DayItinerary[];
@@ -11,47 +12,51 @@ export const ItineraryBrief = ({ days }: ItineraryBriefProps) => {
 
     return (
         <div className="mb-12">
-            <h2 className="text-2xl font-bold mb-6 text-foreground">Itinerary In Brief</h2>
-            <div className="border rounded-lg overflow-hidden">
+            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-foreground">
+                Itinerary In Brief
+            </h2>
+            <div className="border border-border/60 rounded-xl overflow-hidden shadow-sm">
                 {days.map((day, index) => {
-                    // Build title from topic and subTopic
-                    const title = day.subTopic 
-                        ? `${day.topic} - ${day.subTopic}` 
+                    const title = day.subTopic
+                        ? `${day.topic} - ${day.subTopic}`
                         : day.topic;
-                    
-                    // Build accommodation string from hotel details
-                    const accommodationText = day.accommodation && day.hotelName
-                        ? day.hotelLocation
-                            ? `${day.hotelName} - ${day.hotelLocation}`
-                            : day.hotelName
-                        : null;
 
                     return (
                         <div
                             key={day.id || day.dayNumber}
-                            className={`grid grid-cols-[80px_1fr_auto] gap-4 p-4 border-b last:border-b-0 items-center hover:bg-muted/30 transition-colors ${index % 2 === 0 ? "bg-muted/10" : "bg-white"
-                                }`}
+                            className={`p-4 sm:p-5 border-b border-border/60 last:border-b-0 transition-colors ${
+                                index % 2 === 0 ? "bg-muted/10" : "bg-background"
+                            }`}
                         >
-                            <div className="flex flex-col items-center justify-center font-bold text-lg border-r pr-4">
-                                <span className="text-muted-foreground text-sm uppercase">Day</span>
-                                <span>{day.dayNumber}</span>
-                                <span className="text-muted-foreground">:</span>
-                            </div>
+                            {/* Mobile: stacked; Desktop: 3-column (Day | Activity | Safe driver) */}
+                            <div className="flex flex-col sm:grid sm:grid-cols-[minmax(0,72px)_1fr_minmax(0,180px)] sm:gap-4 md:gap-5 gap-3 items-stretch sm:items-center">
+                                {/* Day badge */}
+                                <div className="flex items-center gap-2 sm:flex-col sm:border-r sm:border-border/60 sm:pr-4 md:pr-5 sm:justify-center sm:self-center">
+                                    <span className="text-muted-foreground text-xs sm:text-sm uppercase tracking-wide font-medium">
+                                        Day
+                                    </span>
+                                    <span className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">
+                                        {day.dayNumber}
+                                    </span>
+                                    <span className="hidden sm:inline text-muted-foreground text-sm">:</span>
+                                </div>
 
-                            <div className="font-medium text-foreground">
-                                {title}
-                            </div>
+                                {/* Activity */}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm sm:text-base font-medium text-foreground leading-snug break-words">
+                                        {title}
+                                    </p>
+                                </div>
 
-                            <div className="text-sm text-right text-muted-foreground">
-                                {accommodationText && (
-                                    <div className="flex flex-col items-end">
-                                        {accommodationText.split(' - ').map((part, i) => (
-                                            <span key={i} className={i === 0 ? "font-medium text-foreground" : ""}>
-                                                {part} {i === 0 && accommodationText.includes(' - ') ? '-' : ''}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
+                                {/* Safe & professional driver (common for all) */}
+                                <div className="min-w-0 pt-1 sm:pt-0 border-t border-border/40 sm:border-t-0 flex items-center gap-2 justify-start sm:justify-end">
+                                    <span className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                                        <ShieldCheck className="w-3.5 h-3.5 sm:w-3.5 sm:h-3.5" />
+                                    </span>
+                                    <p className="text-xs sm:text-sm font-medium text-foreground">
+                                        Safe & professional driver
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     );

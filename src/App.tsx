@@ -113,7 +113,7 @@ const App = () => {
                       <Route path="reviews/:id" element={<CustomerReviewForm />} />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-<!--                       <Route path="support" element={<SupportDesk />} /> -->
+               {/* <Route path="support" element={<SupportDesk />} /> */}
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />
@@ -130,13 +130,13 @@ const App = () => {
                     <Route path="/book/:id" element={<BookingPage />} />
                     <Route path="/things-to-do" element={<ThingsToDo />} />
                     <Route path="/destinations" element={<Destinations />} />
-                    <Route path="/destinations/:id" element={<DestinationDetail />} />
-                    <Route path="/tour-packages/:id" element={<TourPackageDetail />} />
-                    <Route path="/things-to-do/:id" element={<ThingToDoDetail />} />
+                    <Route path="/destinations/:slug" element={<DestinationDetail />} />
+                    <Route path="/tour-packages/:slug" element={<TourPackageDetail />} />
+                    <Route path="/things-to-do/:slug" element={<ThingToDoDetail />} />
                     <Route path="/about" element={<AboutUs />} />
                     <Route path="/contact" element={<ContactUs />} />
                     <Route path="/blog" element={<Blog />} />
-                    <Route path="/blog/:id" element={<BlogPostDetail />} />
+                    <Route path="/blog/:slug" element={<BlogPostDetail />} />
 
                     {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
                     <Route path="/admin/login" element={<AdminLogin />} />
@@ -163,7 +163,7 @@ const App = () => {
                       <Route path="reviews/:id" element={<CustomerReviewForm />} />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-<!--                       <Route path="support" element={<SupportDesk />} /> -->
+                       {/* <Route path="support" element={<SupportDesk />} /> */}
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />

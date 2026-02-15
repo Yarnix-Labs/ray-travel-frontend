@@ -30,10 +30,10 @@ const articles = [
 
 export const NewsSection = () => {
   return (
-    <section className="py-20 bg-background">
+    <section className="py-10 sm:py-14 md:py-20 bg-background">
       <div className="container">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-10 md:mb-12 gap-4 sm:gap-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -49,14 +49,14 @@ export const NewsSection = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            <Button variant="coral" size="lg">
+            <Button variant="coral" size="sm" className="text-xs sm:text-sm md:size-lg md:text-base">
               VIEW ALL POSTS
             </Button>
           </motion.div>
         </div>
 
         {/* Articles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
           {articles.map((article, index) => (
             <motion.article
               key={article.id}
@@ -67,7 +67,7 @@ export const NewsSection = () => {
               className="group cursor-pointer"
             >
               {/* Image */}
-              <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-5">
+              <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3 sm:mb-4 md:mb-5">
                 <img 
                   src={article.image} 
                   alt={article.title}
@@ -76,19 +76,19 @@ export const NewsSection = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent" />
                 
                 {/* Date Badge */}
-                <div className="absolute bottom-4 left-4 bg-primary text-primary-foreground px-4 py-2 rounded-lg">
-                  <span className="text-xl font-bold">{article.date}</span>
-                  <span className="text-xs uppercase ml-1">{article.month}</span>
+                <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 bg-primary text-primary-foreground px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg">
+                  <span className="text-base sm:text-lg md:text-xl font-bold">{article.date}</span>
+                  <span className="text-[10px] sm:text-xs uppercase ml-0.5 sm:ml-1">{article.month}</span>
                 </div>
 
                 {/* Plus Icon */}
-                <div className="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-primary/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="text-primary-foreground text-xl">+</span>
+                <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-primary/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="text-primary-foreground text-base sm:text-lg md:text-xl">+</span>
                 </div>
               </div>
 
               {/* Title */}
-              <h3 className="text-xl font-semibold group-hover:text-primary transition-colors leading-tight">
+              <h3 className="text-base sm:text-lg md:text-xl font-semibold group-hover:text-primary transition-colors leading-tight">
                 {article.title}
               </h3>
             </motion.article>

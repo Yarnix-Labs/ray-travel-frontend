@@ -2,7 +2,7 @@ import { useParams, Navigate, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { usePublicTourPackageById } from "@/hooks/usePublicData";
+import { usePublicTourPackageBySlug } from "@/hooks/usePublicData";
 import { ItineraryBrief } from "@/components/tours/ItineraryBrief";
 import { PackageDescription } from "@/components/tours/PackageDescription";
 import { TourDetailsSidebar } from "@/components/tours/TourDetailsSidebar";
@@ -36,14 +36,12 @@ const dayImages: Record<number, { main: string; secondary: string }> = {
 
 const TourPackageDetail = () => {
 
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // String ID එක Number එකක් කරන්න
-  const tourPackageId = id ? Number(id) : undefined;
 
   // ✅ Hook එක use කරනවා
-  const { data: tourPackage, isLoading, error } = usePublicTourPackageById(tourPackageId);
+  const { data: tourPackage, isLoading, error } = usePublicTourPackageBySlug(slug);
 
   if (isLoading) {
     return (
@@ -109,22 +107,21 @@ const TourPackageDetail = () => {
 
       {/* Highlights Section */}
       {tourPackage.days && tourPackage.days.length > 0 && (
-        <section className="py-16 md:py-24 bg-sky-50 px-4">
+        <section className="py-10 sm:py-12 md:py-16 lg:py-24 bg-sky-50 px-4 sm:px-6">
           <div className="container mx-auto max-w-7xl">
-            <div className="flex flex-col items-center mb-12 md:mb-16 text-center">
-              <h2 className="text-3xl md:text-4xl font-bold text-blue-950 mb-4">
+            <div className="flex flex-col items-center mb-8 sm:mb-10 md:mb-12 lg:mb-16 text-center">
+              <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-blue-950 mb-3 sm:mb-4 max-w-xl mx-auto leading-tight">
                 Highlights Of Your Journey
               </h2>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1 sm:gap-1.5">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                  <div key={i} className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-blue-500" />
                 ))}
               </div>
             </div>
 
-            <div className="max-w-6xl mx-auto space-y-8">
+            <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8">
               {tourPackage.days.map((day, index) => {
-                // Use day image if available, otherwise fallback to dayImages mapping
                 const dayImage = day.image || (dayImages[day.dayNumber]?.main) || dayImages[1]?.main || heroImage;
                 return (
                   <ItineraryDayCard
@@ -142,15 +139,15 @@ const TourPackageDetail = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex justify-center mt-12 md:mt-16"
+              className="flex justify-center mt-10 sm:mt-12 md:mt-16 px-2"
             >
               <Link
                 to={`/book/${tourPackage.id}`}
-                className="group relative inline-flex items-center gap-3 px-6 py-2.5 bg-blue-600 text-white rounded-full font-bold text-base hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-1"
+                className="group relative inline-flex items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto min-w-0 px-5 py-3.5 sm:px-6 sm:py-2.5 bg-blue-600 text-white rounded-full font-bold text-sm sm:text-base hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 sm:hover:-translate-y-1 max-w-xs sm:max-w-none"
               >
                 Book This Package
-                <span className="group-hover:translate-x-1 transition-transform duration-300">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                <span className="group-hover:translate-x-1 transition-transform duration-300 shrink-0">
+                  <svg width="18" height="18" className="sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                 </span>
               </Link>
             </motion.div>

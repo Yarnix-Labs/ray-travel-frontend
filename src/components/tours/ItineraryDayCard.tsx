@@ -1,5 +1,5 @@
 import { DayItinerary } from "@/lib/data/tourPackages";
-import { Building2, Utensils, MapPin, Activity, ExternalLink } from "lucide-react";
+import { ShieldCheck, Car, MapPin, Activity, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -24,16 +24,9 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
     } | null>(null);
 
     // Build title from topic and subTopic
-    const title = day.subTopic 
-        ? `${day.topic} - ${day.subTopic}` 
+    const title = day.subTopic
+        ? `${day.topic} - ${day.subTopic}`
         : day.topic;
-
-    // Build accommodation text from hotel details
-    const accommodationText = day.accommodation && day.hotelName
-        ? day.hotelLocation
-            ? `${day.hotelName} - ${day.hotelLocation}`
-            : day.hotelName
-        : null;
 
     // Note: destinations and thingsToDo are now arrays of IDs, not slugs
     // For now, we'll skip displaying them until we have a way to fetch by ID
@@ -42,50 +35,50 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
     const relatedActivities: any[] = [];
 
     return (
-        <div className="flex gap-3 md:gap-4 relative group">
+        <div className="flex gap-2 sm:gap-3 md:gap-4 relative group">
             {/* Timeline Column */}
-            <div className="flex flex-col items-center shrink-0 w-10 md:w-12 pt-2">
-                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white border-4 border-cyan-500 flex items-center justify-center z-10 shadow-sm">
-                    {/* Custom icon or map pin */}
-                    <div className="w-2 h-2 bg-cyan-500 rounded-full" />
+            <div className="flex flex-col items-center shrink-0 w-8 sm:w-10 md:w-12 pt-2">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full bg-white border-2 sm:border-4 border-cyan-500 flex items-center justify-center z-10 shadow-sm">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-cyan-500 rounded-full" />
                 </div>
                 {!isLast && (
-                    <div className="w-0.5 grow bg-slate-200 border-l-2 border-dashed border-slate-300 my-2" />
+                    <div className="w-0.5 grow bg-slate-200 border-l-2 border-dashed border-slate-300 my-1.5 sm:my-2" />
                 )}
             </div>
 
             {/* Card Content */}
-            <div className="flex-1 pb-10 w-full min-w-0">
-                <div className="relative bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden group hover:shadow-md transition-shadow">
+            <div className="flex-1 pb-6 sm:pb-8 md:pb-10 w-full min-w-0">
+                <div className="relative bg-white rounded-lg sm:rounded-xl shadow-sm border border-slate-100 overflow-hidden group hover:shadow-md transition-shadow">
 
                     {/* Arrow pointing to timeline */}
-                    <div className="absolute top-5 -left-2.5 w-5 h-5 bg-white border-l border-b border-slate-100 transform rotate-45 z-0"></div>
+                    <div className="absolute top-4 sm:top-5 -left-2 sm:-left-2.5 w-4 h-4 sm:w-5 sm:h-5 bg-white border-l border-b border-slate-100 transform rotate-45 z-0" />
 
                     {/* Header */}
-                    <div className="relative z-10 border-b border-slate-50 p-5 flex flex-col md:flex-row md:items-center gap-4 bg-white">
-                        <div className="flex items-center gap-3">
-                            <span className="bg-red-600 text-white font-bold px-3 py-1 text-sm rounded mx-0 shadow-sm whitespace-nowrap">
+                    <div className="relative z-10 border-b border-slate-50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 sm:gap-4 bg-white">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+                            <span className="bg-red-600 text-white font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm rounded shadow-sm whitespace-nowrap shrink-0">
                                 Day - {day.dayNumber}
                             </span>
-                            <h3 className="text-xl md:text-2xl font-bold text-blue-900 leading-tight">
+                            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-900 leading-tight break-words min-w-0">
                                 {title}
                             </h3>
                         </div>
                         {day.location && (
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <MapPin className="w-4 h-4" />
-                                <span className="text-sm">{day.location}</span>
+                            <div className="flex items-center gap-2 text-muted-foreground shrink-0">
+                                <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
+                                <span className="text-xs sm:text-sm truncate">{day.location}</span>
                             </div>
                         )}
                     </div>
 
                     {/* Body */}
-                    <div className="relative z-10 p-5 md:p-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6 md:gap-10">
-                        <div className="space-y-4">
+                    <div className="relative z-10 p-4 sm:p-5 md:p-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4 sm:gap-6 md:gap-10">
+                        <div className="space-y-3 sm:space-y-4 min-w-0">
                             {day.description && (
-                                <p className="text-muted-foreground leading-relaxed text-[15px]">
-                                    {day.description}
-                                </p>
+                                <div
+                                    className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed [&_strong]:font-semibold [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer hover:[&_a]:text-primary/80"
+                                    dangerouslySetInnerHTML={{ __html: day.description }}
+                                />
                             )}
 
                             {(relatedDestinations.length > 0 || relatedActivities.length > 0) && (
@@ -114,7 +107,7 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                             )}
                         </div>
 
-                        <div className="relative h-64 lg:h-auto min-h-[250px] rounded-lg overflow-hidden">
+                        <div className="relative h-48 sm:h-56 md:h-64 lg:h-64 lg:min-h-0 shrink-0 rounded-lg overflow-hidden">
                             <img
                                 src={image}
                                 alt={title}
@@ -123,33 +116,21 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                         </div>
                     </div>
 
-                    {/* Footer - Accommodation & Meal Plan */}
-                    <div className="bg-slate-50 border-t p-4 md:p-6">
-                        <div className="flex flex-wrap gap-y-4 gap-x-8">
-                            {accommodationText && (
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                                        <Building2 className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-muted-foreground font-semibold uppercase">Accommodation</p>
-                                        <p className="text-blue-900 font-medium">{accommodationText}</p>
-                                        
-                                    </div>
+                    {/* Footer - Driver & vehicle (common for all tours) */}
+                    <div className="bg-slate-50 border-t p-3 sm:p-4 md:p-6">
+                        <div className="flex flex-wrap gap-y-3 sm:gap-y-4 gap-x-6 sm:gap-x-8">
+                            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                                    <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
-                            )}
-
-                            {day.mealPlan && (
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
-                                        <Utensils className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-muted-foreground font-semibold uppercase">Meal Plan</p>
-                                        <p className="text-blue-900 font-medium">{day.mealPlan}</p>
-                                    </div>
+                                <p className="text-blue-900 font-medium text-sm sm:text-base">Safe & professional driver</p>
+                            </div>
+                            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
+                                    <Car className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                 </div>
-                            )}
+                                <p className="text-blue-900 font-medium text-sm sm:text-base">Quality, comfortable vehicle</p>
+                            </div>
                         </div>
                     </div>
                 </div>

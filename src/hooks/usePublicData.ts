@@ -11,18 +11,20 @@ import {
 } from "@tanstack/react-query";
 import {
     getPublicDestinationsList,
-    getPublicDestinationById,
+    getPublicDestinationBySlug,
+    getPublicReviewsList,
     getPublicThingsToDoList,
-    getPublicThingToDoById,
+    getPublicThingToDoBySlug,
     getPublicBlogsList,
-    getPublicBlogsById,
+    getPublicBlogPostBySlug,
     sendContactMessage,
+    subscribeNewsletter,
     createBooking,
     getPublicTourPacakgesList,
-    getPublicTourPackageById 
+    getPublicTourPackageBySlug 
 } from "@/api/services/public";
 
-import type { ContactMessage ,ContactMessageResponse } from "@/lib/data/contactus";
+import type { ContactMessage ,ContactMessageResponse, SubscribePayload, SubscribeResponse } from "@/lib/data/contactus";
 import type { CreateBooking ,CreateBookingResponse } from "@/lib/data/booking";
 
 
@@ -40,18 +42,18 @@ export function usePublicTourPackagesList(page: number = 1): UseQueryResult<Awai
 }
 
 
-export function usePublicTourPackageById(
-    id: number | undefined
-): UseQueryResult<Awaited<ReturnType<typeof getPublicTourPackageById>>> {
+export function usePublicTourPackageBySlug(
+    slug: string | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicTourPackageBySlug>>> {
     return useQuery({
-        queryKey: ["public", "tourpackages", "detail", id],
+        queryKey: ["public", "tourpackages", "detail", slug],
         queryFn: () => {
-            if (!id) {
+            if (!slug) {
                 return Promise.resolve(null);
             }
-            return getPublicTourPackageById(id);
+            return getPublicTourPackageBySlug(slug);
         },
-        enabled: !!id,  // Only run when ID exists
+        enabled: !!slug,  // Only run when ID exists
         staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
         retry: 2,  // Retry failed requests twice
     });
@@ -63,18 +65,18 @@ export function usePublicTourPackageById(
 // --- Destinations ---
 
 // ✅ By ID (published endpoint)
-export function usePublicDestinationById(
-    id: number | undefined
-): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinationById>>> {
+export function usePublicDestinationBySlug(
+    slug: string | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicDestinationBySlug>>> {
     return useQuery({
-        queryKey: ["public", "destinations", "detail", id],
+        queryKey: ["public", "destinations", "detail", slug],
         queryFn: () => {
-            if (!id) {
+            if (!slug) {
                 return Promise.resolve(null);
             }
-            return getPublicDestinationById(id);
+            return getPublicDestinationBySlug(slug);
         },
-        enabled: !!id,  // Only run when ID exists
+        enabled: !!slug,  // Only run when ID exists
         staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
         retry: 2,  // Retry failed requests twice
     });
@@ -88,7 +90,12 @@ export function usePublicDestinationsList(page: number = 1): UseQueryResult<Awai
     });
 }
 
-
+export function usePublicReviewsList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicReviewsList>>> {
+    return useQuery({
+        queryKey: ["public", "reviews", "list", page],
+        queryFn: () => getPublicReviewsList(page),
+    });
+}
 
 
 
@@ -103,18 +110,18 @@ export function usePublicThingsToDoList(page: number = 1): UseQueryResult<Awaite
 }
 
 // ✅ By ID (published endpoint)
-export function usePublicThingToDoById(
-    id: number | undefined
-): UseQueryResult<Awaited<ReturnType<typeof getPublicThingToDoById>>> {
+export function usePublicThingToDoBySlug(
+    slug: string | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicThingToDoBySlug>>> {
     return useQuery({
-        queryKey: ["public", "thingsToDo", "detail", id],
+        queryKey: ["public", "thingsToDo", "detail", slug],
         queryFn: () => {
-            if (!id) {
+            if (!slug) {
                 return Promise.resolve(null);
             }
-            return getPublicThingToDoById(id);
+            return getPublicThingToDoBySlug(slug);
         },
-        enabled: !!id,  // Only run when ID exists
+        enabled: !!slug,  // Only run when ID exists
         staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
         retry: 2,  // Retry failed requests twice
     });
@@ -135,18 +142,18 @@ export function usePublicBlogsList(page: number = 1): UseQueryResult<Awaited<Ret
 }
 
 
-export function usePublicBlogPostById(
-    id: number | undefined
-): UseQueryResult<Awaited<ReturnType<typeof getPublicBlogsById>>> {
+export function usePublicBlogPostBySlug(
+    slug: string | undefined
+): UseQueryResult<Awaited<ReturnType<typeof getPublicBlogPostBySlug>>> {
     return useQuery({
-        queryKey: ["public", "blogs", "detail", id],
+        queryKey: ["public", "blogs", "detail", slug],
         queryFn: () => {
-            if (!id) {
+            if (!slug) {
                 return Promise.resolve(null);
             }
-            return getPublicBlogsById(id);
+            return getPublicBlogPostBySlug(slug);
         },
-        enabled: !!id,  // Only run when ID exists
+        enabled: !!slug,  // Only run when ID exists
         staleTime: 5 * 60 * 1000,  // Cache for 5 minutes
         retry: 2,  // Retry failed requests twice
     });
@@ -172,6 +179,21 @@ export function useSendContactMessage(): UseMutationResult<
   });
 }
 
+export function useSubscribeNewsletter(): UseMutationResult<
+  SubscribeResponse,
+  Error,
+  SubscribePayload
+> {
+  return useMutation({
+    mutationFn: subscribeNewsletter,
+    onSuccess: (data) => {
+      console.log("✅ Newsletter subscription successful:", data);
+    },
+    onError: (error) => {
+      console.error("❌ Failed to subscribe to newsletter:", error);
+    },
+  });
+}
 
 export function useSendCreateBooking(): UseMutationResult<
   CreateBookingResponse,

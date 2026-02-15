@@ -2,21 +2,18 @@ import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
-import { usePublicBlogPostById } from "@/hooks/usePublicData";
+import { usePublicBlogPostBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
 import PageLoader from "@/components/PageLoader";
 
 const BlogPostDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  // String ID එක Number එකක් කරන්න
-  const blogId = id ? Number(id) : undefined;
-
   // ✅ Hook එක use කරනවා
-  const { data: post, isLoading, error } = usePublicBlogPostById(blogId);
+  const { data: post, isLoading, error } = usePublicBlogPostBySlug(slug);
 
   if (isLoading) {
     return (
@@ -29,7 +26,7 @@ const BlogPostDetail = () => {
   }
 
   if (error || !post) {
-    return <Navigate to="/destinations" replace />;
+    return <Navigate to="/blog" replace />;
   }
 
   return (

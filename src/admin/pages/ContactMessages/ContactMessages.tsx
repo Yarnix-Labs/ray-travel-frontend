@@ -60,6 +60,7 @@ export default function ContactMessages() {
     const [isSavingNote, setIsSavingNote] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [isFetchingMessage, setIsFetchingMessage] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [messageToDelete, setMessageToDelete] = useState<number | null>(null);
     
@@ -155,20 +156,25 @@ export default function ContactMessages() {
         return matchesSearch;
     });
 
-    const handleViewMessage = (msg: MessageItem) => {
+    const handleViewMessage = async (msg: MessageItem) => {
         // Open sheet immediately with available data
         setSelectedMessage(msg);
         setAdminNote(msg.adminNote || "");
         setIsSheetOpen(true);
+        setIsFetchingMessage(true);
         
-        // Mark as read if unread (async, doesn't block UI)
-        if (msg.status === "UNREAD") {
-            messageService.updateStatus(msg.id, { status: "READ" }).then(() => {
-                setMessages(prev => prev.map(m => 
-                    m.id === msg.id ? { ...m, status: "READ" } : m
-                ));
-                fetchStats();
-            }).catch(console.error);
+        try {
+            // Fetch the full message details
+            const response = await messageService.getById(msg.id);
+            if (response.success) {
+                setSelectedMessage(response.data);
+                setAdminNote(response.data.adminNote || "");
+            }
+        } catch (error) {
+            console.error("Error fetching message details:", error);
+            toast.error("Failed to load message details");
+        } finally {
+            setIsFetchingMessage(false);
         }
     };
 
@@ -237,25 +243,6 @@ export default function ContactMessages() {
             toast.error("Failed to save admin note");
         } finally {
             setIsSavingNote(false);
-        }
-    };
-
-    const handleMarkAsRead = async (e: React.MouseEvent, msg: MessageItem) => {
-        e.stopPropagation();
-        
-        try {
-            const response = await messageService.updateStatus(msg.id, { status: "READ" });
-            
-            if (response.success) {
-                setMessages(messages.map(m => 
-                    m.id === msg.id ? { ...m, status: "READ" } : m
-                ));
-                toast.success("Marked as read");
-                fetchStats();
-            }
-        } catch (error) {
-            console.error("Error updating status:", error);
-            toast.error("Failed to update status");
         }
     };
 
@@ -495,7 +482,12 @@ export default function ContactMessages() {
             {/* Message Detail Drawer */}
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
-                    {selectedMessage && (
+                    {isFetchingMessage ? (
+                        <div className="flex flex-col items-center justify-center h-full py-12">
+                            <Loader size="lg" />
+                            <p className="mt-4 text-sm text-muted-foreground">Loading message details...</p>
+                        </div>
+                    ) : selectedMessage && (
                         <div className="space-y-6 pb-8">
                             {/* Hidden title and description for accessibility */}
                             <SheetTitle className="sr-only">Message from {selectedMessage.name}</SheetTitle>
@@ -513,6 +505,12 @@ export default function ContactMessages() {
                                 <Select 
                                     value={selectedMessage.status} 
                                     onValueChange={async (value: MessageStatus) => {
+                                        // Only allow manual changes to REPLIED or CLOSED
+                                        if (value !== "REPLIED" && value !== "CLOSED") {
+                                            toast.error("Only REPLIED and CLOSED statuses can be set manually");
+                                            return;
+                                        }
+                                        
                                         try {
                                             setIsUpdatingStatus(true);
                                             const response = await messageService.updateStatus(
@@ -552,8 +550,8 @@ export default function ContactMessages() {
                                         )}
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="UNREAD">Unread</SelectItem>
-                                        <SelectItem value="READ">Read</SelectItem>
+                                        <SelectItem value="UNREAD" disabled>Unread</SelectItem>
+                                        <SelectItem value="READ" disabled>Read</SelectItem>
                                         <SelectItem value="REPLIED">Replied</SelectItem>
                                         <SelectItem value="CLOSED">Closed</SelectItem>
                                     </SelectContent>

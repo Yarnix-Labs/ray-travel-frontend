@@ -21,11 +21,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import {
   Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, X, ArrowLeft, ChevronDown,
-  Search, Check, Minus
+  Search, Check
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
@@ -271,13 +270,11 @@ const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
   );
 };
 
-// Modal Component for Entity Selection with Pagination and Search
+// Modal Component for Entity Selection with Search and Scrollable Grid
 const EntityModalSelector = ({ value = [], onChange, label, placeholder, entities, entityName, isOpen, onOpenChange, loading }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  // Filter and paginate entities
+  
+  // Filter entities
   const filteredEntities = Array.isArray(entities) ? entities.filter(entity =>
     entity.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     entity.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -288,10 +285,6 @@ const EntityModalSelector = ({ value = [], onChange, label, placeholder, entitie
     String(entity.id).includes(searchTerm)
   ) : [];
 
-  const totalPages = Math.ceil(filteredEntities.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedEntities = filteredEntities.slice(startIndex, startIndex + itemsPerPage);
-
   const toggleEntity = (entityId) => {
     if (value.includes(entityId)) {
       onChange(value.filter(id => id !== entityId));
@@ -300,63 +293,70 @@ const EntityModalSelector = ({ value = [], onChange, label, placeholder, entitie
     }
   };
 
-  // Reset pagination when search changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
-
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button 
           type="button" 
           variant="outline" 
-          className="w-full justify-between h-12 px-3"
+          className="w-full justify-between h-12 px-3 bg-background border-input hover:bg-accent hover:text-accent-foreground"
         >
-          <span className="text-left">
+          <span className="text-left truncate mr-2">
             {value.length > 0 
               ? `${value.length} ${entityName} selected` 
-              : placeholder
+              : <span className="text-muted-foreground">{placeholder}</span>
             }
           </span>
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Select {label}</DialogTitle>
+      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50 shadow-2xl">
+        <DialogHeader className="px-6 py-4 border-b border-border/10">
+          <DialogTitle className="text-xl font-semibold tracking-tight">Select {label}</DialogTitle>
         </DialogHeader>
         
         {/* Search Bar */}
-        <div className="space-y-4 flex-1 overflow-hidden">
+        <div className="p-4 border-b border-border/10 bg-muted/5">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground/70 w-4 h-4" />
             <Input
-              placeholder="Search..."
+              placeholder={`Search ${entityName}...`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-9 h-10 bg-background/50 border-input/50 focus:bg-background transition-all"
             />
           </div>
           
           {/* Selected Items Preview */}
           {value.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">Selected ({value.length}):</p>
-              <div className="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 bg-muted/20 rounded-lg border">
-                {value.map((id, index) => {
+            <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Selected ({value.length})</span>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => onChange([])}
+                  className="h-6 text-xs text-muted-foreground hover:text-destructive px-2"
+                >
+                  Clear all
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2 max-h-[80px] overflow-y-auto pr-1">
+                {value.map((id) => {
                   const entity = Array.isArray(entities) ? entities.find(e => e.id === id) : undefined;
                   return (
                     <Badge
-                      key={index}
+                      key={id}
                       variant="secondary"
-                      className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary"
+                      className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/15 border-transparent transition-colors"
                     >
-                      {entity ? entity.title || entity.name || id : id}
+                      <span className="max-w-[150px] truncate">
+                        {entity ? entity.title || entity.name || id : id}
+                      </span>
                       <button
                         type="button"
                         onClick={() => toggleEntity(id)}
-                        className="ml-1 hover:bg-primary/30 rounded-sm p-0.5"
+                        className="ml-1 hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -366,128 +366,111 @@ const EntityModalSelector = ({ value = [], onChange, label, placeholder, entitie
               </div>
             </div>
           )}
-          
-          {/* Entities List */}
-          <div className="flex-1 overflow-y-auto border rounded-lg">
-            {loading ? (
-              <div className="p-8 text-center">
-                <Loader size="lg" />
-                <p className="mt-2 text-muted-foreground">Loading {entityName}...</p>
-              </div>
-            ) : paginatedEntities.length > 0 ? (
-              <div className="divide-y">
-                {paginatedEntities.map((entity) => (
+        </div>
+        
+        {/* Entities Grid */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/5">
+          {loading ? (
+            <div className="h-64 flex flex-col items-center justify-center text-center">
+              <Loader size="lg" className="text-primary mb-4" />
+              <p className="text-muted-foreground font-medium">Loading {entityName}...</p>
+            </div>
+          ) : filteredEntities.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredEntities.map((entity) => {
+                const isSelected = value.includes(entity.id);
+                // Try to find an image, fallback to placeholder
+                const image = entity.image || entity.heroImage || entity.coverImage;
+                
+                return (
                   <div
                     key={entity.id}
-                    className={`p-3 cursor-pointer hover:bg-muted flex items-center justify-between ${value.includes(entity.id) ? 'bg-primary/10 border-l-4 border-primary' : ''}`}
                     onClick={() => toggleEntity(entity.id)}
+                    className={`
+                      group relative flex flex-col rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden
+                      ${isSelected 
+                        ? 'border-primary ring-1 ring-primary shadow-sm bg-primary/5' 
+                        : 'border-border/60 bg-card hover:border-primary/50 hover:shadow-md'
+                      }
+                    `}
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">
-                        {entity.title || entity.name || entity.specificName || entity.slug || entity.label || entity.id}
-                      </p>
-                      {entity.excerpt && (
-                        <p className="text-sm text-muted-foreground truncate mt-1">
-                          {entity.excerpt}
-                        </p>
+                    {/* Image Area */}
+                    <div className="aspect-[16/9] w-full bg-muted relative overflow-hidden">
+                      {image ? (
+                        <img 
+                          src={image} 
+                          alt={entity.title || entity.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground/30">
+                          <Image className="w-8 h-8" />
+                        </div>
                       )}
-                      <div className="flex items-center gap-2 mt-1">
+                      
+                      {/* Selection Overlay */}
+                      <div className={`
+                        absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-200
+                        ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}
+                      `}>
+                        <div className={`
+                          w-8 h-8 rounded-full flex items-center justify-center transform transition-transform duration-200
+                          ${isSelected 
+                            ? 'bg-primary text-primary-foreground scale-100' 
+                            : 'bg-white/20 backdrop-blur-sm text-white scale-90 hover:scale-100'
+                          }
+                        `}>
+                          {isSelected ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="p-3">
+                      <h4 className="font-semibold text-sm leading-tight text-foreground line-clamp-1 mb-1" title={entity.title || entity.name}>
+                        {entity.title || entity.name || entity.specificName || entity.id}
+                      </h4>
+                      
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                         {entity.location && (
-                          <span className="text-xs bg-muted px-2 py-1 rounded">
-                            📍 {entity.location}
+                          <span className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-sm">
+                            📍 <span className="truncate max-w-[80px]">{entity.location}</span>
                           </span>
                         )}
                         {entity.duration && (
-                          <span className="text-xs bg-muted px-2 py-1 rounded">
+                          <span className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-sm">
                             ⏱️ {entity.duration}
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 ml-3 flex-shrink-0">
-                      {value.includes(entity.id) && (
-                        <Check className="w-4 h-4 text-primary" />
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleEntity(entity.id);
-                        }}
-                        className={`p-1 rounded ${value.includes(entity.id) ? 'bg-destructive hover:bg-destructive/90 text-white' : 'bg-primary hover:bg-primary/90 text-white'}`}
-                      >
-                        {value.includes(entity.id) ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                      </button>
-                    </div>
                   </div>
-                ))}
+                );
+              })}
+            </div>
+          ) : (
+            <div className="h-64 flex flex-col items-center justify-center text-center p-8">
+              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                <Search className="w-8 h-8 text-muted-foreground/50" />
               </div>
-            ) : (
-              <div className="p-8 text-center text-muted-foreground">
+              <h3 className="font-medium text-foreground mb-1">No results found</h3>
+              <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                 {searchTerm 
                   ? `No ${entityName} found matching "${searchTerm}"`
-                  : `No ${entityName} available`
+                  : `No ${entityName} available to select`
                 }
-              </div>
-            )}
-          </div>
-          
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t">
-              <p className="text-sm text-muted-foreground">
-                Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredEntities.length)} of {filteredEntities.length} results
               </p>
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious 
-                      onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)}
-                      className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                  
-                  {[...Array(totalPages)].map((_, index) => {
-                    const pageNum = index + 1;
-                    // Show first, last, current, and nearby pages
-                    if (pageNum === 1 || pageNum === totalPages || Math.abs(pageNum - currentPage) <= 1) {
-                      return (
-                        <PaginationItem key={pageNum}>
-                          <PaginationLink
-                            onClick={() => setCurrentPage(pageNum)}
-                            isActive={currentPage === pageNum}
-                            className="cursor-pointer"
-                          >
-                            {pageNum}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    }
-                    // Show ellipsis for gaps
-                    if (pageNum === 2 && currentPage > 3) {
-                      return <PaginationItem key="ellipsis1"><span className="px-2">...</span></PaginationItem>;
-                    }
-                    if (pageNum === totalPages - 1 && currentPage < totalPages - 2) {
-                      return <PaginationItem key="ellipsis2"><span className="px-2">...</span></PaginationItem>;
-                    }
-                    return null;
-                  })}
-                  
-                  <PaginationItem>
-                    <PaginationNext 
-                      onClick={() => currentPage < totalPages && setCurrentPage(currentPage + 1)}
-                      className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
             </div>
           )}
         </div>
         
-        <div className="flex justify-end gap-2 pt-4 border-t">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+        <div className="flex justify-between items-center p-4 border-t border-border/10 bg-background/50 backdrop-blur-sm">
+          <span className="text-sm text-muted-foreground">
+            {value.length} selected
+          </span>
+          <Button onClick={() => onOpenChange(false)} className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
+            Done
           </Button>
         </div>
       </DialogContent>

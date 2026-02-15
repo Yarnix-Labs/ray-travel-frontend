@@ -657,6 +657,33 @@ export default function TourForm() {
         ? t.price.amount 
         : t.price;
       
+      // Normalize days data to ensure destinationIds and thingToDoIds are arrays of numbers
+      const normalizedDays = (t.days || []).map((day: any) => ({
+        ...day,
+        dayNumber: day.dayNumber || day.day || 1,
+        location: day.location || '',
+        topic: day.topic || '',
+        subTopic: day.subTopic || '',
+        image: day.image || '',
+        description: day.description || '',
+        mealPlan: day.mealPlan || '',
+        accommodation: day.accommodation || false,
+        hotelName: day.hotelName || '',
+        hotelLocation: day.hotelLocation || '',
+        roomType: day.roomType || '',
+        // Ensure destinationIds and thingToDoIds are arrays of numbers
+        destinationIds: Array.isArray(day.destinationIds) 
+          ? day.destinationIds.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+          : Array.isArray(day.destinations)
+            ? day.destinations.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+            : [],
+        thingToDoIds: Array.isArray(day.thingToDoIds)
+          ? day.thingToDoIds.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+          : Array.isArray(day.thingsToDo)
+            ? day.thingsToDo.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+            : []
+      }));
+
       const formData = {
         name: t.name || '',
         heroImage: t.heroImage || '',
@@ -672,7 +699,7 @@ export default function TourForm() {
         includes: t.includes || [],
         excludes: t.excludes || [],
         tags: t.tags || [],
-        days: t.days || []
+        days: normalizedDays
       };
       
       console.log('Form data being set:', formData);

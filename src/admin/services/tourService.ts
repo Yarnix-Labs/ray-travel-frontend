@@ -151,10 +151,37 @@ const normalizeTour = (item: ApiTourPackage): AdminTourPackage => {
     const normalizedDays =
         item.days?.map((day) => {
             const d = day as ApiTourDay;
+            // Handle destinations and thingsToDo - they can be arrays of objects or arrays of IDs
+            const extractIds = (arr: any[]): number[] => {
+                if (!Array.isArray(arr)) return [];
+                return arr.map(item => {
+                    if (typeof item === 'number' || typeof item === 'string') {
+                        return parseInt(String(item), 10);
+                    }
+                    if (item && typeof item === 'object' && 'id' in item) {
+                        return parseInt(String(item.id), 10);
+                    }
+                    return NaN;
+                }).filter(id => !isNaN(id));
+            };
+
             return {
                 ...d,
-                destinationIds: d.destinationIds ?? d.destinations ?? [],
-                thingToDoIds: d.thingToDoIds ?? d.thingsToDo ?? [],
+                dayNumber: d.dayNumber,
+                location: d.location,
+                topic: d.topic,
+                subTopic: d.subTopic,
+                image: d.image,
+                description: d.description,
+                mealPlan: d.mealPlan,
+                accommodation: d.accommodation,
+                hotelName: d.hotelName,
+                hotelLocation: d.hotelLocation,
+                roomType: d.roomType,
+                // Handle both possible field names from different API responses
+                // Also handle nested objects with id, title, slug structure
+                destinationIds: extractIds(d.destinationIds ?? d.destinations ?? []),
+                thingToDoIds: extractIds(d.thingToDoIds ?? d.thingsToDo ?? []),
             };
         }) ?? [];
 
@@ -243,8 +270,18 @@ export const tourService = {
         return data.map(normalizeTour);
     },
     async getById(id: string): Promise<AdminTourPackage | undefined> {
-        const { data } = await axiosInstance.get<ApiTourPackage>(`${ENDPOINTS.tours}/${id}`);
-        return normalizeTour(data);
+        const response = await axiosInstance.get<any>(`${ENDPOINTS.tours}/${id}`);
+        // Handle new nested response structure: { success, statusCode, message, data: { ... } }
+        const responseData = response.data;
+        // Check if response has nested data structure
+        if (responseData && responseData.data && typeof responseData.data === 'object') {
+            // Handle { data: { data: {...} } } structure
+            const item = responseData.data.data || responseData.data;
+            return normalizeTour(item);
+        }
+        // Handle direct response or { data: {...} } structure
+        const item = responseData.data || responseData;
+        return normalizeTour(item);
     },
     async create(payload: CreateTourPackagePayload | Omit<AdminTourPackage, "id">): Promise<AdminTourPackage> {
         // If payload is already CreateTourPackagePayload, use it directly; otherwise build it
@@ -345,13 +382,27 @@ export const tourService = {
     },
     async getPublishedById(id: string | number): Promise<AdminTourPackage> {
         const response = await axiosInstance.get(ENDPOINTS.tourPackagesPublishedById(id));
-        const outer = response.data as { data?: ApiTourPackage } | ApiTourPackage;
+        const responseData = response.data;
+        // Handle new nested response structure: { success, statusCode, message, data: { ... } }
+        if (responseData && responseData.data && typeof responseData.data === 'object') {
+            const item = responseData.data.data || responseData.data;
+            return normalizeTour(item);
+        }
+        // Handle old structure
+        const outer = responseData as { data?: ApiTourPackage } | ApiTourPackage;
         const item = (outer as { data?: ApiTourPackage }).data ?? (outer as ApiTourPackage);
         return normalizeTour(item);
     },
     async getDraftById(id: string | number): Promise<AdminTourPackage> {
         const response = await axiosInstance.get(ENDPOINTS.tourPackagesDraftById(id));
-        const outer = response.data as { data?: ApiTourPackage } | ApiTourPackage;
+        const responseData = response.data;
+        // Handle new nested response structure: { success, statusCode, message, data: { ... } }
+        if (responseData && responseData.data && typeof responseData.data === 'object') {
+            const item = responseData.data.data || responseData.data;
+            return normalizeTour(item);
+        }
+        // Handle old structure
+        const outer = responseData as { data?: ApiTourPackage } | ApiTourPackage;
         const item = (outer as { data?: ApiTourPackage }).data ?? (outer as ApiTourPackage);
         return normalizeTour(item);
     },

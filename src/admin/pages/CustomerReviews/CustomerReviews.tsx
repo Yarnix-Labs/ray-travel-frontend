@@ -604,8 +604,44 @@ export default function CustomerReviews() {
                             </div>
                         </div>
                     )}
-                    <DialogFooter>
-                        <Button onClick={() => setViewReview(null)}>Close</Button>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        {viewReview && (viewReview.status ?? "").toUpperCase() === "PENDING" && (
+                            <div className="flex items-center gap-2 mr-auto">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        updateReviewStatus(viewReview.id, "APPROVED");
+                                        setViewReview(null);
+                                    }}
+                                    disabled={updateStatusMutation.isPending}
+                                    className="gap-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                                >
+                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === viewReview.id && updateStatusMutation.variables?.status === "APPROVED" ? (
+                                        <Loader size="sm" />
+                                    ) : (
+                                        <CheckCircle2 className="h-4 w-4" />
+                                    )}
+                                    Approve
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        updateReviewStatus(viewReview.id, "REJECTED");
+                                        setViewReview(null);
+                                    }}
+                                    disabled={updateStatusMutation.isPending}
+                                    className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                >
+                                    {updateStatusMutation.isPending && updateStatusMutation.variables?.id === viewReview.id && updateStatusMutation.variables?.status === "REJECTED" ? (
+                                        <Loader size="sm" />
+                                    ) : (
+                                        <XCircle className="h-4 w-4" />
+                                    )}
+                                    Reject
+                                </Button>
+                            </div>
+                        )}
+                        <Button variant="secondary" onClick={() => setViewReview(null)}>Close</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

@@ -5,19 +5,17 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getTourPackageBySlug } from "@/lib/data/tourPackages";
 import { Calendar, Users, Mail, Phone, Globe, MessageSquare, User } from "lucide-react";
-import { usePublicTourPackageById, useSendCreateBooking } from "@/hooks/usePublicData";
+import { usePublicTourPackageBySlug, useSendCreateBooking } from "@/hooks/usePublicData";
 import PageLoader from "@/components/PageLoader";
 import { AxiosError } from "axios";
 
 const BookingPage = () => {
-    const { id } = useParams<{ id: string }>();
+    const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
 
-    // String ID එක Number එකක් කරන්න
-    const tourPackageId = id ? Number(id) : undefined;
 
     // ✅ All hooks must be called before any conditional returns
-    const { data: tourPackage, isLoading, error } = usePublicTourPackageById(tourPackageId);
+    const { data: tourPackage, isLoading, error } = usePublicTourPackageBySlug(slug);
     
     const [formData, setFormData] = useState({
         arrivalDate: "",
@@ -272,8 +270,8 @@ const BookingPage = () => {
         <div className="min-h-screen bg-[#f8fafc]">
             <Header />
 
-            {/* Hero Section */}
-            <section className="relative h-[50vh] min-h-[400px]">
+            {/* Hero Section - same responsive heights as blog */}
+            <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px]">
                 <div className="absolute inset-0">
                     <img
                         src={tourPackage.heroImage}
@@ -284,22 +282,22 @@ const BookingPage = () => {
                 </div>
             </section>
 
-            {/* Booking Content Section */}
-            <section className="py-16 md:py-20 px-4 relative z-10">
+            {/* Booking Content Section - same padding scale as blog */}
+            <section className="py-10 sm:py-14 md:py-16 lg:py-20 px-4 relative z-10">
                 <div className="container mx-auto max-w-4xl">
-                    {/* Title Section */}
+                    {/* Title Section - blog-style responsive font sizes */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6 }}
-                        className="mb-8 text-center"
+                        className="mb-6 sm:mb-8 text-center"
                     >
-                        <h1 className="text-3xl md:text-4xl font-black text-slate-900 uppercase tracking-tight leading-tight mb-4">
+                        <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-slate-900 uppercase tracking-tight leading-tight mb-3 sm:mb-4">
                             {tourPackage.name}
                         </h1>
 
-                        {/* Breadcrumbs Section */}
-                        <div className="flex items-center justify-center gap-3 text-slate-500 font-medium mb-6">
+                        {/* Breadcrumbs - same as blog back link size */}
+                        <div className="flex items-center justify-center gap-2 sm:gap-3 text-slate-500 font-medium mb-4 sm:mb-6 text-xs sm:text-sm">
                             <Link to="/" className="text-blue-600 font-bold hover:opacity-80 transition-opacity">Home</Link>
                             <span>-</span>
                             <Link to="/tour-packages" className="text-blue-600 font-bold hover:opacity-80 transition-opacity">Packages</Link>
@@ -313,40 +311,40 @@ const BookingPage = () => {
                         </div>
                     </motion.div>
 
-                    {/* Info Bar */}
+                    {/* Info Bar - stacks on small screens, blog-style text sizes */}
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6, delay: 0.1 }}
-                        className="flex flex-wrap items-center justify-center gap-4 md:gap-8 mb-8 bg-white/80 backdrop-blur-md p-4 md:p-6 rounded-2xl border border-slate-100 shadow-sm"
+                        className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 sm:gap-6 md:gap-8 mb-6 sm:mb-8 bg-white/80 backdrop-blur-md p-3 sm:p-4 md:p-6 rounded-xl sm:rounded-2xl border border-slate-100 shadow-sm"
                     >
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
-                                <Calendar className="w-5 h-5 text-blue-600" />
+                        <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-center sm:justify-start">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                                <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
                             </div>
-                            <div>
-                                <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none mb-1">Duration</p>
-                                <p className="text-sm font-bold text-slate-700">{tourPackage.packageDuration}</p>
-                            </div>
-                        </div>
-                        <div className="w-px h-8 bg-slate-200 hidden md:block" />
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center">
-                                <Users className="w-5 h-5 text-orange-600" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none mb-1">Capacity</p>
-                                <p className="text-sm font-bold text-slate-700">Min {tourPackage.minPeople} Persons</p>
+                            <div className="min-w-0">
+                                <p className="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-bold leading-none mb-0.5 sm:mb-1">Duration</p>
+                                <p className="text-xs sm:text-sm font-bold text-slate-700">{tourPackage.packageDuration}</p>
                             </div>
                         </div>
-                        <div className="w-px h-8 bg-slate-200 hidden md:block" />
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center">
-                                <span className="text-xs font-bold text-emerald-600">ID</span>
+                        <div className="w-px h-8 bg-slate-200 hidden sm:block shrink-0" />
+                        <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-center sm:justify-start">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-orange-50 flex items-center justify-center shrink-0">
+                                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
                             </div>
-                            <div>
-                                <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none mb-1">Reference</p>
-                                <p className="text-sm font-bold text-slate-700">{tourPackage.tourRefNumber}</p>
+                            <div className="min-w-0">
+                                <p className="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-bold leading-none mb-0.5 sm:mb-1">Capacity</p>
+                                <p className="text-xs sm:text-sm font-bold text-slate-700">Min {tourPackage.minPeople} Persons</p>
+                            </div>
+                        </div>
+                        <div className="w-px h-8 bg-slate-200 hidden sm:block shrink-0" />
+                        <div className="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-center sm:justify-start">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+                                <span className="text-[10px] sm:text-xs font-bold text-emerald-600">ID</span>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-bold leading-none mb-0.5 sm:mb-1">Reference</p>
+                                <p className="text-xs sm:text-sm font-bold text-slate-700">{tourPackage.tourRefNumber}</p>
                             </div>
                         </div>
                     </motion.div>
@@ -355,20 +353,20 @@ const BookingPage = () => {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6, delay: 0.2 }}
-                        className="bg-white rounded-[32px] shadow-2xl shadow-blue-900/5 overflow-hidden border border-slate-100"
+                        className="bg-white rounded-2xl sm:rounded-3xl md:rounded-[32px] shadow-2xl shadow-blue-900/5 overflow-hidden border border-slate-100"
                     >
-                        <div className="p-8 md:p-12">
-                            <div className="mb-10">
-                                <h2 className="text-3xl font-black text-slate-800 mb-3 tracking-tight">Plan Your Journey</h2>
-                                <p className="text-slate-500 text-lg">Fill out the form below and our travel experts will customize the perfect trip for you.</p>
+                        <div className="p-4 sm:p-6 md:p-8 lg:p-12">
+                            <div className="mb-6 sm:mb-8 md:mb-10">
+                                <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 mb-2 sm:mb-3 tracking-tight">Plan Your Journey</h2>
+                                <p className="text-slate-500 text-sm sm:text-base md:text-lg">Fill out the form below and our travel experts will customize the perfect trip for you.</p>
                             </div>
 
-                            <form onSubmit={handleSubmit} className="space-y-8">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 md:gap-8">
                                     {/* Arrival Date */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <Calendar className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Arrival Date *
                                         </label>
                                         <input
@@ -376,7 +374,7 @@ const BookingPage = () => {
                                             name="arrivalDate"
                                             value={formData.arrivalDate}
                                             onChange={handleChange}
-                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                            className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
                                                 fieldErrors.arrivalDate ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                             }`}
                                         />
@@ -386,16 +384,16 @@ const BookingPage = () => {
                                     </div>
 
                                     {/* Total Pax */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <Users className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Total No Of Pax *
                                         </label>
                                         <select
                                             name="totalPax"
                                             value={formData.totalPax}
                                             onChange={handleChange}
-                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
+                                            className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
                                                 fieldErrors.totalPax ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                             }`}
                                         >
@@ -410,9 +408,9 @@ const BookingPage = () => {
                                     </div>
 
                                     {/* Full Name */}
-                                    <div className="space-y-2 md:col-span-1">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <User className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2 md:col-span-1">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Enter Full Name *
                                         </label>
                                         <div className="flex gap-2">
@@ -420,21 +418,21 @@ const BookingPage = () => {
                                                 name="title"
                                                 value={formData.title}
                                                 onChange={handleChange}
-                                                className="w-24 px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer"
+                                                className="w-20 sm:w-24 px-2 sm:px-3 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer"
                                             >
                                                 <option value="Mr.">Mr.</option>
                                                 <option value="Ms.">Ms.</option>
                                                 <option value="Mrs.">Mrs.</option>
                                                 <option value="Dr.">Dr.</option>
                                             </select>
-                                            <div className="flex-1">
+                                            <div className="flex-1 min-w-0">
                                                 <input
                                                     type="text"
                                                     name="fullName"
                                                     placeholder="Name"
                                                     value={formData.fullName}
                                                     onChange={handleChange}
-                                                    className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                                    className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
                                                         fieldErrors.fullName ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                                     }`}
                                                 />
@@ -446,18 +444,18 @@ const BookingPage = () => {
                                     </div>
 
                                     {/* Contact No */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <Phone className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Your Contact No. *
                                         </label>
                                         <input
                                             type="tel"
                                             name="contactNo"
-                                            placeholder="Phone Number (e.g., +94771234567)"
+                                            placeholder="+94771234567"
                                             value={formData.contactNo}
                                             onChange={handleChange}
-                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                            className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
                                                 fieldErrors.contactNo ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                             }`}
                                         />
@@ -467,9 +465,9 @@ const BookingPage = () => {
                                     </div>
 
                                     {/* Email */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <Mail className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Your Email Address *
                                         </label>
                                         <input
@@ -478,7 +476,7 @@ const BookingPage = () => {
                                             placeholder="Email Address"
                                             value={formData.email}
                                             onChange={handleChange}
-                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
+                                            className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all ${
                                                 fieldErrors.email ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                             }`}
                                         />
@@ -488,20 +486,20 @@ const BookingPage = () => {
                                     </div>
 
                                     {/* Country */}
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                            <Globe className="w-4 h-4 text-blue-600" />
+                                    <div className="space-y-1.5 sm:space-y-2">
+                                        <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                            <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                             Your Country *
                                         </label>
                                         <select
                                             name="country"
                                             value={formData.country}
                                             onChange={handleChange}
-                                            className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
+                                            className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer ${
                                                 fieldErrors.country ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                             }`}
                                         >
-                                            <option value="">-- Country Or Passport Issued Country --</option>
+                                            <option value="">-- Select country --</option>
                                             <option value="Sri Lankan">Sri Lankan</option>
                                             <option value="British">British</option>
                                             <option value="American">American</option>
@@ -518,9 +516,9 @@ const BookingPage = () => {
                                 </div>
 
                                 {/* Message */}
-                                <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                                        <MessageSquare className="w-4 h-4 text-blue-600" />
+                                <div className="space-y-1.5 sm:space-y-2">
+                                    <label className="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                        <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                                         Enter your message *
                                     </label>
                                     <textarea
@@ -529,7 +527,7 @@ const BookingPage = () => {
                                         rows={4}
                                         value={formData.message}
                                         onChange={handleChange}
-                                        className={`w-full px-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none ${
+                                        className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none ${
                                             fieldErrors.message ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-slate-200'
                                         }`}
                                     />
@@ -540,23 +538,23 @@ const BookingPage = () => {
 
                                 {/* Success Message */}
                                 {isSuccess && (
-                                    <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+                                    <div className="p-3 sm:p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-xs sm:text-sm">
                                         ✅ Booking inquiry submitted successfully! We'll get back to you soon.
                                     </div>
                                 )}
 
                                 {/* Backend Error Message */}
                                 {isError && getErrorMessage() && (
-                                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                                    <div className="p-3 sm:p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-xs sm:text-sm">
                                         ❌ {getErrorMessage()}
                                     </div>
                                 )}
 
-                                <div className="flex justify-end pt-4">
+                                <div className="flex justify-end pt-2 sm:pt-4">
                                     <button
                                         type="submit"
                                         disabled={isPending}
-                                        className="group relative inline-flex items-center gap-3 px-8 py-3 bg-[#0ea5e9] text-white rounded-xl font-bold text-base hover:bg-[#0284c7] transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                                        className="group relative inline-flex items-center gap-2 sm:gap-3 px-6 sm:px-8 py-2.5 sm:py-3 bg-[#0ea5e9] text-white rounded-xl font-bold text-sm sm:text-base hover:bg-[#0284c7] transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 w-full sm:w-auto justify-center"
                                     >
                                         {isPending ? "Submitting..." : "Enquire Now »"}
                                     </button>

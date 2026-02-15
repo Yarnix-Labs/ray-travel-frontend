@@ -59,21 +59,18 @@ const TourPackages = () => {
                 >
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
-                <motion.div
-                    className="relative z-10 text-center text-white px-4"
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                >
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-2 sm:mb-4 font-display">Tour Packages</h1>
-                    <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl text-white/90 max-w-2xl mx-auto">
-                        Discover our carefully curated holiday packages designed to give you the best experience of Sri Lanka.
-                    </p>
-                </motion.div>
             </section>
 
             <section className="py-10 sm:py-14 md:py-24">
                 <div className="container mx-auto max-w-6xl px-4">
+                {/* Page title and intro - light blue script style */}
+                <div className="text-center mb-10 sm:mb-12 md:mb-14">
+                    <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">Tour packages</h1>
+                    <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                        Curated itineraries for every kind of traveler.
+                    </p>
+                </div>
+
                 {tourPackages.length === 0 ? (
                     <div className="text-center py-14 sm:py-20">
                         <h2 className="text-xl sm:text-2xl font-semibold text-muted-foreground">No tour packages available at the moment.</h2>

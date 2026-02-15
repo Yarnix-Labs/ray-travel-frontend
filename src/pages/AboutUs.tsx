@@ -61,21 +61,22 @@ const AboutUs = () => {
         >
           <div className="absolute inset-0 bg-black/50" />
         </div>
-        <motion.div 
-          className="relative z-10 text-center text-white px-4"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-        >
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-2 sm:mb-4">About Us</h1>
-          <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl text-white/90 max-w-2xl mx-auto">
-            Discover the story behind RAV Lanka Travels
-          </p>
-        </motion.div>
+      </section>
+
+      {/* Page title and intro - same style as Tour packages */}
+      <section className="pt-10 sm:pt-14 md:pt-16 pb-4 sm:pb-6 md:pb-8 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-4 sm:mb-6">
+            <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">About us</h1>
+            <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
+              Get to know our story, values and team.
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* Our Story Section */}
-      <section className="py-10 sm:py-14 md:py-16 px-4 bg-muted/30">
+      <section className="pt-4 sm:pt-6 md:pt-8 pb-10 sm:pb-14 md:pb-16 px-4 bg-muted/30">
         <div className="container mx-auto max-w-6xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -100,7 +101,7 @@ const AboutUs = () => {
       </section>
 
       {/* Our Values Section */}
-      <section className="py-10 sm:py-14 md:py-16 px-4">
+      <section className="py-10 sm:py-14 md:py-16 px-4 bg-muted/20">
         <div className="container mx-auto max-w-6xl">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
@@ -119,13 +120,13 @@ const AboutUs = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="text-center p-4 sm:p-5 md:p-6 rounded-2xl bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="text-center p-5 sm:p-6 md:p-8 rounded-2xl bg-background border border-border/60 shadow-md hover:shadow-xl hover:border-coral/20 transition-all duration-300 h-full flex flex-col"
               >
-                <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-coral/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-coral/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 shrink-0">
                   <value.icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-coral" />
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1.5 sm:mb-2">{value.title}</h3>
-                <p className="text-sm sm:text-base text-muted-foreground">{value.description}</p>
+                <p className="text-sm sm:text-base text-muted-foreground flex-1">{value.description}</p>
               </motion.div>
             ))}
           </div>

@@ -127,7 +127,7 @@ const App = () => {
                     {/* User-facing routes */}
                     <Route path="/" element={<Index />} />
                     <Route path="/tour-packages" element={<TourPackages />} />
-                    <Route path="/book/:id" element={<BookingPage />} />
+                    <Route path="/book/:slug" element={<BookingPage />} />
                     <Route path="/things-to-do" element={<ThingsToDo />} />
                     <Route path="/destinations" element={<Destinations />} />
                     <Route path="/destinations/:slug" element={<DestinationDetail />} />

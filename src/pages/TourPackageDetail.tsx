@@ -1,5 +1,6 @@
-import { useParams, Navigate, Link, useNavigate } from "react-router-dom";
+import { useParams, Navigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { usePublicTourPackageBySlug } from "@/hooks/usePublicData";
@@ -35,9 +36,7 @@ const dayImages: Record<number, { main: string; secondary: string }> = {
 };
 
 const TourPackageDetail = () => {
-
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
 
 
   // ✅ Hook එක use කරනවා
@@ -71,21 +70,19 @@ const TourPackageDetail = () => {
           />
           <div className="absolute inset-0 bg-black/30" />
         </div>
-        <div className="relative h-full flex items-center justify-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-4xl md:text-5xl lg:text-6xl font-bold text-white uppercase tracking-wide"
-          >
-            {tourPackage.name}
-          </motion.h1>
-        </div>
       </section>
 
       {/* Content Section */}
       <section className="py-16 md:py-24 px-4">
         <div className="container mx-auto max-w-7xl">
+          <Link
+            to="/tour-packages"
+            className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mb-6 sm:mb-8 md:mb-10 font-bold text-sm sm:text-base group"
+            aria-label="Back to Tour Packages"
+          >
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
+            Back to Tour Packages
+          </Link>
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-12">
 
             {/* Left Column - Main Content */}
@@ -142,7 +139,7 @@ const TourPackageDetail = () => {
               className="flex justify-center mt-10 sm:mt-12 md:mt-16 px-2"
             >
               <Link
-                to={`/book/${tourPackage.id}`}
+                to={`/book/${tourPackage.slug}`}
                 className="group relative inline-flex items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto min-w-0 px-5 py-3.5 sm:px-6 sm:py-2.5 bg-blue-600 text-white rounded-full font-bold text-sm sm:text-base hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 sm:hover:-translate-y-1 max-w-xs sm:max-w-none"
               >
                 Book This Package

@@ -64,7 +64,7 @@ export const AboutSection = () => {
           >
             <span className="section-script">Get to know us</span>
             <h2 className="section-title mt-2 mb-4 sm:mb-6">
-              Plan Your Trip with Tevily
+              Explore Trips with Rav Lanka
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-5 sm:mb-8">
               There are many variations of passages of available but the majority have suffered alteration in some form, by injected hum randomised words which don't look even slightly.

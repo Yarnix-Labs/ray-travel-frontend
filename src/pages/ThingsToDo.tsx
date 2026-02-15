@@ -43,37 +43,19 @@ const ThingsToDo = () => {
                     />
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
-                <div className="relative z-10 text-center text-white px-4">
-                    <motion.p
-                        className="font-caveat text-xl sm:text-2xl md:text-3xl text-primary mb-1 sm:mb-2"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6 }}
-                    >
-                        Memorable Experiences
-                    </motion.p>
-                    <motion.h1
-                        className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-2 sm:mb-4"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.1 }}
-                    >
-                        Things to Do
-                    </motion.h1>
-                    <motion.p
-                        className="text-sm sm:text-base md:text-lg lg:text-xl text-white/90 max-w-2xl mx-auto"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
-                    >
-                        Discover the best activities and experiences Sri Lanka has to offer, from wildlife safaris to cultural tours
-                    </motion.p>
-                </div>
             </section>
 
             {/* Activities Grid */}
             <section className="py-10 sm:py-14 md:py-24">
                 <div className="container mx-auto max-w-6xl px-4">
+                    {/* Page title and intro - same style as Tour packages */}
+                    <div className="text-center mb-10 sm:mb-12 md:mb-14">
+                        <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">Things to do</h1>
+                        <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                            Discover experiences and activities for your trip.
+                        </p>
+                    </div>
+
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
                         {thingsToDo.length > 0 ? (
                             thingsToDo.map((activity, index) => (

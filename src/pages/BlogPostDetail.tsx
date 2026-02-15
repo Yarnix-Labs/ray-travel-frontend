@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { usePublicBlogPostBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import PageLoader from "@/components/PageLoader";
 
 const BlogPostDetail = () => {
@@ -34,7 +34,7 @@ const BlogPostDetail = () => {
       <Header />
 
       {/* Hero Section */}
-      <section className="relative h-[60vh] min-h-[500px] flex items-center justify-center overflow-hidden">
+      <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px] lg:h-[60vh] lg:min-h-[500px] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
           <img
             src={post.coverImage}
@@ -43,72 +43,35 @@ const BlogPostDetail = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-black/30" />
         </div>
-        <div className="relative z-10 text-center text-white px-4 max-w-4xl mx-auto">
-          <motion.div
-            className="mb-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium">
-              {post.title}
-            </span>
-          </motion.div>
-          <motion.h1
-            className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            {post.title}
-          </motion.h1>
-          <motion.div
-            className="flex items-center justify-center gap-6 text-white/90"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            <div className="flex items-center gap-2">
-              <User className="w-5 h-5" />
-              <span>{post.title}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              <span>{post.title}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5" />
-              <span>{post.title}</span>
-            </div>
-          </motion.div>
-        </div>
       </section>
 
-      {/* Back Button */}
-      <section className="py-6 border-b">
+      {/* Back Button - matches DestinationDetail design */}
+      <section className="py-4 sm:py-6 border-b">
         <div className="container mx-auto max-w-6xl px-4">
-          <Link to="/blog">
-            <Button variant="ghost" className="gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              Back to Blog
-            </Button>
+          <Link
+            to="/blog"
+            className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors font-bold text-sm sm:text-base group"
+            aria-label="Back to Blog"
+          >
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
+            Back to Blog
           </Link>
         </div>
       </section>
 
       {/* Article Content */}
-      <section className="py-12 md:py-16">
+      <section className="py-8 sm:py-10 md:py-12 lg:py-16">
         <div className="container mx-auto max-w-4xl px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="prose prose-lg max-w-none"
+            className="prose prose-sm sm:prose md:prose-lg max-w-none"
           >
-            <p className="text-xl text-muted-foreground mb-8 leading-relaxed">
+            <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed">
               {post.excerpt}
             </p>
-            <div className="text-foreground/90 leading-relaxed text-lg">
+            <div className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg">
               {post.content}
             </div>
           </motion.div>
@@ -117,20 +80,20 @@ const BlogPostDetail = () => {
 
       {/* Related Posts */}
       {/* {relatedPosts.length > 0 && (
-        <section className="py-16 bg-muted/30">
+        <section className="py-10 sm:py-14 md:py-16 bg-muted/30">
           <div className="container mx-auto max-w-6xl px-4">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
-              className="text-center mb-12"
+              className="text-center mb-8 sm:mb-12"
             >
-              <p className="font-caveat text-2xl text-primary mb-2">Keep Reading</p>
-              <h2 className="text-3xl md:text-4xl font-bold">Related Articles</h2>
+              <p className="font-caveat text-xl sm:text-2xl text-primary mb-1 sm:mb-2">Keep Reading</p>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold">Related Articles</h2>
             </motion.div>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
               {relatedPosts.map((relatedPost, index) => (
                 <motion.div
                   key={relatedPost.id}
@@ -144,25 +107,25 @@ const BlogPostDetail = () => {
                       <img
                         src={relatedPost.image}
                         alt={relatedPost.title}
-                        className="w-full h-44 object-cover transition-transform duration-500 group-hover:scale-110"
+                        className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                       />
-                      <div className="absolute top-3 left-3">
-                        <span className="bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-medium">
+                      <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
+                        <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm">
                           {relatedPost.category}
                         </span>
                       </div>
                     </div>
-                    <CardContent className="flex-1 flex flex-col p-5">
-                      <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                    <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
+                      <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
                         {relatedPost.title}
                       </h3>
-                      <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-2">
+                      <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-2">
                         {relatedPost.excerpt}
                       </p>
                       <Link to={`/blog/${relatedPost.slug}`}>
-                        <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary">
+                        <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary text-xs sm:text-sm h-8 sm:h-9">
                           Read More
-                          <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover/btn:translate-x-1" />
+                          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-0.5 sm:ml-1 transition-transform group-hover/btn:translate-x-1" />
                         </Button>
                       </Link>
                     </CardContent>

@@ -1140,6 +1140,7 @@ export default function TourForm() {
                                     }
                                   }}
                                   placeholder="Describe the day's activities..."
+                                  className="min-h-[300px]"
                                 />
                               </div>
                             )}

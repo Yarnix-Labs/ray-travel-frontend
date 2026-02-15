@@ -257,7 +257,7 @@ export default function ContactMessages() {
     };
 
     const handleRefresh = async () => {
-        await fetchMessages(currentPage);
+        await fetchMessages(currentPage, false);
         await fetchStats();
         toast.success("Refreshed");
     };

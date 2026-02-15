@@ -23,6 +23,7 @@ import {
     Settings,
     MessageSquare,
     CalendarRange,
+    Mail,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
@@ -44,6 +45,7 @@ const menuItems = [
     { title: "Blog Posts", path: "/blog", icon: FileText },
     { title: "Image Gallery", path: "/media", icon: Image },
     { title: "Customer Reviews", path: "/reviews", icon: Star },
+    { title: "Email List", path: "/email-list", icon: Mail },
     { title: "Notifications", path: "/notifications", icon: Bell },
 ];
 
@@ -86,7 +88,7 @@ export function AdminSidebar() {
             <SidebarContent className="py-4">
                 <SidebarGroup>
                     <SidebarGroupContent>
-                        <SidebarMenu className="gap-1.5 px-2">
+                        <SidebarMenu className="gap-1 px-2">
                             {menuItems.map((item) => {
                                 const url = getAdminPath(item.path);
                                 const isActive = location.pathname === url || 
@@ -100,7 +102,7 @@ export function AdminSidebar() {
                                             isActive={isActive}
                                             tooltip={item.title}
                                             className={`
-                                                relative h-11 px-3 transition-all duration-200 rounded-lg
+                                                relative h-10 px-3 text-sm transition-all duration-200 rounded-lg
                                                 group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10
                                                 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center
                                                 ${isActive 
@@ -110,7 +112,7 @@ export function AdminSidebar() {
                                             `}
                                         >
                                             <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
-                                                <item.icon className={`h-5 w-5 shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
+                                                <item.icon className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
                                                 <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                                 {isActive && (
                                                     <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden" />

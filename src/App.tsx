@@ -3,7 +3,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
 
 import { AdminProviders } from "./admin/context/AdminProviders";
 import ScrollToTop from "./components/ScrollToTop";
@@ -31,21 +37,38 @@ const ResetPassword = lazy(() => import("./admin/pages/ResetPassword"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
 const TourList = lazy(() => import("./admin/pages/tours/TourList"));
 const TourForm = lazy(() => import("./admin/pages/tours/TourForm"));
-const DestinationList = lazy(() => import("./admin/pages/destinations/DestinationList"));
-const DestinationForm = lazy(() => import("./admin/pages/destinations/DestinationForm"));
+const DestinationList = lazy(
+  () => import("./admin/pages/destinations/DestinationList")
+);
+const DestinationForm = lazy(
+  () => import("./admin/pages/destinations/DestinationForm")
+);
 const MediaLibrary = lazy(() => import("./admin/pages/MediaLibrary"));
 const BlogPosts = lazy(() => import("./admin/pages/Blogs/BlogPosts"));
 const BlogPostForm = lazy(() => import("./admin/pages/Blogs/BlogPostForm"));
-const ThingsToDoList = lazy(() => import("./admin/pages/thingstodo/ThingsToDoList"));
-const ThingsToDoForm = lazy(() => import("./admin/pages/thingstodo/ThingsToDoForm"));
-const CustomerReviews = lazy(() => import("./admin/pages/CustomerReviews/CustomerReviews"));
-const CustomerReviewForm = lazy(() => import("./admin/pages/CustomerReviews/CustomerReviewForm"));
+const ThingsToDoList = lazy(
+  () => import("./admin/pages/thingstodo/ThingsToDoList")
+);
+const ThingsToDoForm = lazy(
+  () => import("./admin/pages/thingstodo/ThingsToDoForm")
+);
+const CustomerReviews = lazy(
+  () => import("./admin/pages/CustomerReviews/CustomerReviews")
+);
+const CustomerReviewForm = lazy(
+  () => import("./admin/pages/CustomerReviews/CustomerReviewForm")
+);
 const Profile = lazy(() => import("./admin/pages/Profile"));
 const Settings = lazy(() => import("./admin/pages/Settings"));
 const Notifications = lazy(() => import("./admin/pages/Notifications"));
-const ContactMessages = lazy(() => import("./admin/pages/ContactMessages/ContactMessages"));
-const BookingInquiries = lazy(() => import("./admin/pages/BookingInquiries/BookingInquiries"));
-// const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
+const ContactMessages = lazy(
+  () => import("./admin/pages/ContactMessages/ContactMessages")
+);
+const BookingInquiries = lazy(
+  () => import("./admin/pages/BookingInquiries/BookingInquiries")
+);
+const EmailList = lazy(() => import("./admin/pages/EmailList")); // New page
+const SupportDesk = lazy(() => import("./admin/pages/SupportDesk")); // Route not in use
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,7 +106,6 @@ const App = () => {
           <AdminProviders>
             <Suspense fallback={<PageLoader />}>
               <Routes>
-
                 {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}
                 {isAdminSubdomain && (
                   <>
@@ -99,21 +121,43 @@ const App = () => {
                       <Route path="tours/:id" element={<TourForm />} />
 
                       <Route path="things-to-do" element={<ThingsToDoList />} />
-                      <Route path="things-to-do/new" element={<ThingsToDoForm />} />
-                      <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
-                      <Route path="destinations" element={<DestinationList />} />
-                      <Route path="destinations/new" element={<DestinationForm />} />
-                      <Route path="destinations/:id" element={<DestinationForm />} />
+                      <Route
+                        path="things-to-do/new"
+                        element={<ThingsToDoForm />}
+                      />
+                      <Route
+                        path="things-to-do/:id"
+                        element={<ThingsToDoForm />}
+                      />
+                      <Route
+                        path="destinations"
+                        element={<DestinationList />}
+                      />
+                      <Route
+                        path="destinations/new"
+                        element={<DestinationForm />}
+                      />
+                      <Route
+                        path="destinations/:id"
+                        element={<DestinationForm />}
+                      />
                       <Route path="blog" element={<BlogPosts />} />
                       <Route path="blog/new" element={<BlogPostForm />} />
                       <Route path="blog/:id" element={<BlogPostForm />} />
                       <Route path="media" element={<MediaLibrary />} />
                       <Route path="reviews" element={<CustomerReviews />} />
-                      <Route path="reviews/new" element={<CustomerReviewForm />} />
-                      <Route path="reviews/:id" element={<CustomerReviewForm />} />
+                      <Route
+                        path="reviews/new"
+                        element={<CustomerReviewForm />}
+                      />
+                      <Route
+                        path="reviews/:id"
+                        element={<CustomerReviewForm />}
+                      />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-{/* <!--                       <Route path="support" element={<SupportDesk />} /> --> */}
+                      <Route path="email-list" element={<EmailList />} />
+                      <Route path="support" element={<SupportDesk />} />
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />
@@ -130,9 +174,18 @@ const App = () => {
                     <Route path="/book/:id" element={<BookingPage />} />
                     <Route path="/things-to-do" element={<ThingsToDo />} />
                     <Route path="/destinations" element={<Destinations />} />
-                    <Route path="/destinations/:id" element={<DestinationDetail />} />
-                    <Route path="/tour-packages/:id" element={<TourPackageDetail />} />
-                    <Route path="/things-to-do/:id" element={<ThingToDoDetail />} />
+                    <Route
+                      path="/destinations/:id"
+                      element={<DestinationDetail />}
+                    />
+                    <Route
+                      path="/tour-packages/:id"
+                      element={<TourPackageDetail />}
+                    />
+                    <Route
+                      path="/things-to-do/:id"
+                      element={<ThingToDoDetail />}
+                    />
                     <Route path="/about" element={<AboutUs />} />
                     <Route path="/contact" element={<ContactUs />} />
                     <Route path="/blog" element={<Blog />} />
@@ -149,21 +202,43 @@ const App = () => {
                       <Route path="tours/:id" element={<TourForm />} />
 
                       <Route path="things-to-do" element={<ThingsToDoList />} />
-                      <Route path="things-to-do/new" element={<ThingsToDoForm />} />
-                      <Route path="things-to-do/:id" element={<ThingsToDoForm />} />
-                      <Route path="destinations" element={<DestinationList />} />
-                      <Route path="destinations/new" element={<DestinationForm />} />
-                      <Route path="destinations/:id" element={<DestinationForm />} />
+                      <Route
+                        path="things-to-do/new"
+                        element={<ThingsToDoForm />}
+                      />
+                      <Route
+                        path="things-to-do/:id"
+                        element={<ThingsToDoForm />}
+                      />
+                      <Route
+                        path="destinations"
+                        element={<DestinationList />}
+                      />
+                      <Route
+                        path="destinations/new"
+                        element={<DestinationForm />}
+                      />
+                      <Route
+                        path="destinations/:id"
+                        element={<DestinationForm />}
+                      />
                       <Route path="blog" element={<BlogPosts />} />
                       <Route path="blog/new" element={<BlogPostForm />} />
                       <Route path="blog/:id" element={<BlogPostForm />} />
                       <Route path="media" element={<MediaLibrary />} />
                       <Route path="reviews" element={<CustomerReviews />} />
-                      <Route path="reviews/new" element={<CustomerReviewForm />} />
-                      <Route path="reviews/:id" element={<CustomerReviewForm />} />
+                      <Route
+                        path="reviews/new"
+                        element={<CustomerReviewForm />}
+                      />
+                      <Route
+                        path="reviews/:id"
+                        element={<CustomerReviewForm />}
+                      />
                       <Route path="messages" element={<ContactMessages />} />
                       <Route path="bookings" element={<BookingInquiries />} />
-                     {/* <Route path="support" element={<SupportDesk />} />  */}
+                      <Route path="email-list" element={<EmailList />} />
+                      <Route path="support" element={<SupportDesk />} />
                       <Route path="profile" element={<Profile />} />
                       <Route path="settings" element={<Settings />} />
                       <Route path="notifications" element={<Notifications />} />
@@ -172,7 +247,6 @@ const App = () => {
                     <Route path="*" element={<NotFound />} />
                   </>
                 )}
-
               </Routes>
             </Suspense>
           </AdminProviders>

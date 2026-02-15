@@ -38,17 +38,7 @@ const tabs: SettingsTab[] = [
     { id: "social", label: "Social", icon: <Globe className="w-4 h-4" />, description: "Connect your social media accounts." },
 ];
 
-const SOCIAL_MEDIA_TYPES = [
-    "FACEBOOK",
-    "INSTAGRAM",
-    "TIKTOK",
-    "YOUTUBE",
-    "TWITTER",
-    "WHATSAPP",
-    "LINKEDIN",
-] as const;
 
-type SocialMediaType = typeof SOCIAL_MEDIA_TYPES[number];
 
 export default function Settings() {
     const [activeTab, setActiveTab] = useState("general");
@@ -274,9 +264,9 @@ export default function Settings() {
         }
         
         // Check if type is already used
-        const isTypeAlreadyUsed = socialLinks.some(link => link.type === newSocialLink.type);
+        const isTypeAlreadyUsed = socialLinks.some(link => link.type.toLowerCase() === newSocialLink.type.toLowerCase());
         if (isTypeAlreadyUsed) {
-            toast.error(`A ${newSocialLink.type.charAt(0) + newSocialLink.type.slice(1).toLowerCase()} profile already exists. Please select a different platform.`);
+            toast.error(`A "${newSocialLink.type}" profile already exists. Please use a different name.`);
             return;
         }
         
@@ -365,8 +355,9 @@ export default function Settings() {
 
         setSavingSocialId(id);
         try {
-            // Only send iconUrl and pageUrl
+            // Send all fields: type, iconUrl, and pageUrl
             const payload = {
+                type: link.type,
                 iconUrl: link.iconUrl,
                 pageUrl: link.pageUrl,
             };
@@ -411,8 +402,9 @@ export default function Settings() {
             );
             setSocialLinks(updatedLinks);
             
-            // Step 4: Update on server via PUT API with only allowed fields
+            // Step 4: Update on server via PUT API with all fields
             const payload = {
+                type: currentLink.type,
                 iconUrl: iconUrl,
                 pageUrl: currentLink.pageUrl,
             };
@@ -661,37 +653,17 @@ export default function Settings() {
                                                             </div>
                                                             <div className="grid gap-2 flex-1 w-full">
                                                                 <div className="space-y-1">
-                                                                    <Select
+                                                                    <Input
+                                                                        placeholder="Platform name (e.g., Facebook, MyWebsite)"
                                                                         value={newSocialLink.type}
-                                                                        onValueChange={(value) => {
-                                                                            setNewSocialLink(prev => ({ ...prev, type: value }));
+                                                                        onChange={(e) => {
+                                                                            setNewSocialLink(prev => ({ ...prev, type: e.target.value }));
                                                                             if (newSocialErrors.type) {
                                                                                 setNewSocialErrors(prev => ({ ...prev, type: "" }));
                                                                             }
                                                                         }}
-                                                                    >
-                                                                        <SelectTrigger className={`h-11 ${newSocialErrors.type ? 'border-destructive focus:border-destructive' : ''}`}>
-                                                                            <SelectValue placeholder="Select platform" />
-                                                                        </SelectTrigger>
-                                                                        <SelectContent>
-                                                                            {SOCIAL_MEDIA_TYPES.map((type) => {
-                                                                                const isUsed = socialLinks.some(link => link.type === type);
-                                                                                return (
-                                                                                    <SelectItem 
-                                                                                        key={type} 
-                                                                                        value={type}
-                                                                                        disabled={isUsed}
-                                                                                        className={isUsed ? "opacity-50 cursor-not-allowed" : ""}
-                                                                                    >
-                                                                                        <div className="flex items-center justify-between w-full">
-                                                                                            <span>{type.charAt(0) + type.slice(1).toLowerCase()}</span>
-                                                                                            {isUsed && <span className="text-xs text-muted-foreground ml-2">(already added)</span>}
-                                                                                        </div>
-                                                                                    </SelectItem>
-                                                                                );
-                                                                            })}
-                                                                        </SelectContent>
-                                                                    </Select>
+                                                                        className={`h-11 ${newSocialErrors.type ? 'border-destructive focus:border-destructive' : ''}`}
+                                                                    />
                                                                     {newSocialErrors.type && (
                                                                         <p className="text-xs text-destructive">{newSocialErrors.type}</p>
                                                                     )}
@@ -752,9 +724,10 @@ export default function Settings() {
                                                             </div>
                                                             <div className="grid gap-4 flex-1 sm:grid-cols-2 w-full">
                                                                 <Input
-                                                                    value={link.type ? link.type.charAt(0) + link.type.slice(1).toLowerCase() : ""}
-                                                                    disabled
-                                                                    className="h-11 bg-muted/50 cursor-not-allowed"
+                                                                    placeholder="Platform name"
+                                                                    value={link.type || ""}
+                                                                    onChange={(e) => link.id && updateSocialLink(link.id, "type", e.target.value)}
+                                                                    className="h-11 bg-background/50"
                                                                 />
                                                                 <Input
                                                                     placeholder="Profile URL"

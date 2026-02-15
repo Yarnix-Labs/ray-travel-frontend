@@ -115,7 +115,12 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   contactMessageUpdateAdminNote: (id: string | number) =>`/contact/admin/note/${id}`,
   contactMessageDelete: (id: string | number) =>`/contact/message/delete/${id}`,
 
-  
+  contactSupport: "/contact/support",
+  contactSubscribers: "/contact/subscribers",
+
+  // Dashboard
+  dashboardAnalytics: "/dashboard/analytics",
+  dashboardStats: "/dashboard/stats",
 
 
 
@@ -124,18 +129,18 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
     tourPackageById: (id: string) => `/tour-packages/${id}`,
 
    
-    destinationById: (id: string) => `/destinations/published/${id}`,
+    // destinationById: (id: string) => `/destinations/published/${id}`,
     destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
 
 
    
-    blogById: (id: string) => `/blogs/published/${id}`,
+    // blogById: (id: string) => `/blogs/published/${id}`,
     blogList: (page: number = 1) => `/blogs/summary/list?page=${page}`,
 
    
-    thingToDoById: (id: string) => `/things-to-do/published/${id}`,
+    // thingToDoById: (id: string) => `/things-to-do/published/${id}`,
     thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
-
+  
 
     contactMessage: "/contact/message",
 

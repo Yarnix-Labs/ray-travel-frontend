@@ -697,7 +697,7 @@ export default function BlogPostForm() {
                 <p className="text-xs text-muted-foreground">Upload additional images used in the blog post (supports multiple files)</p>
               </div>
 
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Related Blogs</Label>
                 <Controller
                   control={form.control}
@@ -707,7 +707,7 @@ export default function BlogPostForm() {
                   )}
                 />
                 <p className="text-xs text-muted-foreground">Add blog IDs of related posts to show at the end of this article</p>
-              </div>
+              </div> */}
             </CardContent>
           </Card>
 

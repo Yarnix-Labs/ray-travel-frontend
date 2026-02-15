@@ -517,32 +517,22 @@ export default function TourForm() {
   const [isDestinationsModalOpen, setIsDestinationsModalOpen] = useState(false);
   const [isThingsToDoModalOpen, setIsThingsToDoModalOpen] = useState(false);
 
-  // Fetch destinations and things to do data
-  useEffect(() => {
-    const fetchData = async () => {
+  // Function to fetch destinations
+  const fetchDestinations = async () => {
+    if (destinations.length === 0) {
       try {
         setLoadingEntities(prev => ({ ...prev, destinations: true }));
         const destData = await tourService.getDestinationsList();
         
-        // Handle different possible response structures
         let destItems = [];
-        
-        // Check if it's directly an array
         if (Array.isArray(destData)) {
           destItems = destData;
-        } 
-        // Check if it's an object with nested data structure { data: { items: [...] } }
-        else if (destData && typeof destData === 'object') {
-          // Handle nested structure: { data: { items: [...] } }
+        } else if (destData && typeof destData === 'object') {
           if (destData.data && typeof destData.data === 'object' && Array.isArray(destData.data.items)) {
             destItems = destData.data.items;
-          }
-          // Handle direct structure: { items: [...] }
-          else if (Array.isArray(destData.items)) {
+          } else if (Array.isArray(destData.items)) {
             destItems = destData.items;
-          }
-          // Handle other patterns
-          else {
+          } else {
             destItems = destData.data || destData.results || [];
           }
         }
@@ -554,30 +544,25 @@ export default function TourForm() {
       } finally {
         setLoadingEntities(prev => ({ ...prev, destinations: false }));
       }
-      
+    }
+  };
+
+  // Function to fetch things to do
+  const fetchThingsToDo = async () => {
+    if (thingsToDo.length === 0) {
       try {
         setLoadingEntities(prev => ({ ...prev, thingsToDo: true }));
         const thingsData = await tourService.getThingsToDoList();
         
-        // Handle different possible response structures
         let thingsItems = [];
-        
-        // Check if it's directly an array
         if (Array.isArray(thingsData)) {
           thingsItems = thingsData;
-        }
-        // Check if it's an object with nested data structure { data: { items: [...] } }
-        else if (thingsData && typeof thingsData === 'object') {
-          // Handle nested structure: { data: { items: [...] } }
+        } else if (thingsData && typeof thingsData === 'object') {
           if (thingsData.data && typeof thingsData.data === 'object' && Array.isArray(thingsData.data.items)) {
             thingsItems = thingsData.data.items;
-          }
-          // Handle direct structure: { items: [...] }
-          else if (Array.isArray(thingsData.items)) {
+          } else if (Array.isArray(thingsData.items)) {
             thingsItems = thingsData.items;
-          }
-          // Handle other patterns
-          else {
+          } else {
             thingsItems = thingsData.data || thingsData.results || [];
           }
         }
@@ -589,10 +574,26 @@ export default function TourForm() {
       } finally {
         setLoadingEntities(prev => ({ ...prev, thingsToDo: false }));
       }
-    };
-    
-    fetchData();
-  }, []);
+    }
+  };
+
+  // Handle modal open/close for destinations
+  const handleDestinationsModalChange = async (open) => {
+    setIsDestinationsModalOpen(open);
+    if (open) {
+      await fetchDestinations();
+    }
+  };
+
+  // Handle modal open/close for things to do
+  const handleThingsToDoModalChange = async (open) => {
+    setIsThingsToDoModalOpen(open);
+    if (open) {
+      await fetchThingsToDo();
+    }
+  };
+
+
 
   // Determine if tour is published or draft from URL params or default to published
   const statusParam = searchParams.get('status');
@@ -1560,7 +1561,7 @@ export default function TourForm() {
                                 entities={destinations}
                                 entityName="destinations"
                                 isOpen={isDestinationsModalOpen}
-                                onOpenChange={setIsDestinationsModalOpen}
+                                onOpenChange={handleDestinationsModalChange}
                                 loading={loadingEntities.destinations}
                               />
                             </div>
@@ -1580,7 +1581,7 @@ export default function TourForm() {
                                 entities={thingsToDo}
                                 entityName="activities"
                                 isOpen={isThingsToDoModalOpen}
-                                onOpenChange={setIsThingsToDoModalOpen}
+                                onOpenChange={handleThingsToDoModalChange}
                                 loading={loadingEntities.thingsToDo}
                               />
                             </div>

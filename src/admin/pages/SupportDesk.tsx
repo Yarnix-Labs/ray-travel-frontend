@@ -18,6 +18,7 @@ import {
     FileText
 } from "lucide-react";
 import { toast } from "sonner";
+import { contactSupportService } from "@/admin/services/contactSupportService";
 
 export default function SupportDesk() {
     const [subject, setSubject] = useState("");
@@ -34,16 +35,22 @@ export default function SupportDesk() {
 
         setIsSubmitting(true);
 
-        // Simulate API call
         try {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            toast.success("Support request sent successfully", {
-                description: "The development team has been notified via email. Ticket #SUP-" + Math.floor(Math.random() * 10000)
+            const response = await contactSupportService.create({
+                subject: subject.trim(),
+                message: message.trim(),
             });
-            setSubject("");
-            setMessage("");
-        } catch (error) {
-            toast.error("Failed to send support request");
+            
+            if (response.success) {
+                toast.success(response.message || "Support email sent successfully");
+                setSubject("");
+                setMessage("");
+            } else {
+                toast.error("Failed to send support request");
+            }
+        } catch (error: any) {
+            const errorMessage = error.response?.data?.message || error.message || "Failed to send support request";
+            toast.error(errorMessage);
         } finally {
             setIsSubmitting(false);
         }

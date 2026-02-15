@@ -115,7 +115,7 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   contactMessageUpdateAdminNote: (id: string | number) =>`/contact/admin/note/${id}`,
   contactMessageDelete: (id: string | number) =>`/contact/message/delete/${id}`,
 
-  
+  contactSupport: "/contact/support",
 
 
 
@@ -135,7 +135,7 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
    
     thingToDoById: (id: string) => `/things-to-do/published/${id}`,
     thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
-
+  
 
     contactMessage: "/contact/message",
 

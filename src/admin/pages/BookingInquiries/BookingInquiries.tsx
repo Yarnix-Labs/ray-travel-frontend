@@ -398,7 +398,11 @@ export default function BookingInquiries() {
                                             {new Date(inq.createdAt).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon" className="hover:text-primary">
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="hover:text-white hover:bg-primary"
+                                            >
                                                 <Eye className="h-4 w-4" />
                                             </Button>
                                         </TableCell>

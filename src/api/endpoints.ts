@@ -128,7 +128,7 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
     tourPackagesList: (page: number = 1) => `/tour-packages/package/summary/?page=${page}`,
     tourPackageBySlugClient: (slug: string) => `/tour-packages/${slug}`,
 
-   
+    destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
     destinationBySlugClient: (slug: string) => `/destinations/published/${slug}`,
     // destinationById: (id: string) => `/destinations/published/${id}`,
 

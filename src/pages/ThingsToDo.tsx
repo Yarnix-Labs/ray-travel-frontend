@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
@@ -10,12 +11,13 @@ import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
 import PageLoader from "@/components/PageLoader";
 
 const ThingsToDo = () => {
+    const [page, setPage] = useState(1);
+    const { data, isLoading } = usePublicThingsToDoList(page);
 
-    const { data, isLoading, error } = usePublicThingsToDoList();
-
-    // Extract items from nested structure
-    const thingsToDo = data?.items || [];
-    // const meta = data.meta;
+    const thingsToDo = data?.items ?? [];
+    const meta = data?.meta;
+    const totalPages = meta?.totalPages ?? 1;
+    const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
 
 
     if (isLoading) {
@@ -32,7 +34,7 @@ const ThingsToDo = () => {
             <Header />
 
             {/* Hero Section */}
-            <section className="relative h-[50vh] min-h-[400px] flex items-center justify-center overflow-hidden">
+            <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
                 <div className="absolute inset-0">
                     <img
                         src={heroImage}
@@ -41,38 +43,20 @@ const ThingsToDo = () => {
                     />
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
-                <div className="relative z-10 text-center text-white px-4">
-                    <motion.p
-                        className="font-caveat text-2xl md:text-3xl text-primary mb-2"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6 }}
-                    >
-                        Memorable Experiences
-                    </motion.p>
-                    <motion.h1
-                        className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.1 }}
-                    >
-                        Things to Do
-                    </motion.h1>
-                    <motion.p
-                        className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
-                    >
-                        Discover the best activities and experiences Sri Lanka has to offer, from wildlife safaris to cultural tours
-                    </motion.p>
-                </div>
             </section>
 
             {/* Activities Grid */}
-            <section className="py-16 md:py-24">
+            <section className="py-10 sm:py-14 md:py-24">
                 <div className="container mx-auto max-w-6xl px-4">
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {/* Page title and intro - same style as Tour packages */}
+                    <div className="text-center mb-10 sm:mb-12 md:mb-14">
+                        <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">Things to do</h1>
+                        <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                            Discover experiences and activities for your trip.
+                        </p>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
                         {thingsToDo.length > 0 ? (
                             thingsToDo.map((activity, index) => (
                                 <motion.div
@@ -87,33 +71,33 @@ const ThingsToDo = () => {
                                             <img
                                                 src={activity.heroImage}
                                                 alt={activity.title}
-                                                className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
+                                                className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                                             />
-                                            <div className="absolute top-4 left-4">
-                                                <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
-                                                    <Activity className="w-4 h-4" />
+                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
+                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 sm:px-3 sm:py-1 sm:text-sm">
+                                                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                                                     {activity.purpose}
                                                 </span>
                                             </div>
                                         </div>
-                                        <CardContent className="flex-1 flex flex-col p-6">
-                                            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
+                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
+                                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                                                 <div className="flex items-center gap-1">
-                                                    <Clock className="w-4 h-4 text-primary" />
+                                                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
                                                     <span>{activity.duration}</span>
                                                 </div>
                                             </div>
-                                            <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors line-clamp-2">
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
                                                 {activity.title}
                                             </h3>
-                                            <p className="text-muted-foreground mb-4 flex-1 line-clamp-3">
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-1" title={activity.excerpt ?? undefined}>
                                                 {activity.excerpt}
                                             </p>
-                                            <div className="flex items-center justify-between mt-auto pt-4 border-t">
-                                                <Link to={`/things-to-do/${activity.id}`} className="w-full">
-                                                    <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between">
+                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
+                                                <Link to={`/things-to-do/${activity.slug}`} className="w-full">
+                                                    <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between text-xs sm:text-sm h-8 sm:h-9">
                                                         Explore Experience
-                                                        <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
+                                                        <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform group-hover/btn:translate-x-1" />
                                                     </Button>
                                                 </Link>
                                             </div>
@@ -122,27 +106,55 @@ const ThingsToDo = () => {
                                 </motion.div>
                             ))
                         ) : (
-                            <div className="col-span-full py-20 text-center">
+                            <div className="col-span-full py-14 sm:py-20 text-center">
                                 <motion.div
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     className="max-w-md mx-auto"
                                 >
-                                    <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
-                                        <Activity className="w-10 h-10 text-muted-foreground" />
+                                    <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                                        <Activity className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 text-muted-foreground" />
                                     </div>
-                                    <h3 className="text-2xl font-bold mb-2">No Experiences Found</h3>
-                                    <p className="text-muted-foreground mb-8">
+                                    <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3">No Experiences Found</h3>
+                                    <p className="text-muted-foreground text-sm sm:text-base mb-6 sm:mb-8">
                                         We are currently updating our experiences. Please check back later for exciting new activities in Sri Lanka.
                                     </p>
                                     <Link to="/">
-                                        <Button className="rounded-full px-8">
+                                        <Button size="sm" className="rounded-full px-6 sm:px-8 text-sm sm:text-base">
                                             Return Home
                                         </Button>
                                     </Link>
                                 </motion.div>
                             </div>
                         )}
+
+                    {/* Page numbers - modern pill navigation, right-aligned (show even when only 1 page) */}
+                    {thingsToDo.length > 0 && (
+                        <div className="col-span-full flex justify-end mt-8 sm:mt-12">
+                            <nav
+                                role="navigation"
+                                aria-label="Things to do pagination"
+                                className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm"
+                            >
+                                {pageNumbers.map((num) => (
+                                    <button
+                                        key={num}
+                                        type="button"
+                                        onClick={() => setPage(num)}
+                                        aria-label={`Page ${num}`}
+                                        aria-current={page === num ? "page" : undefined}
+                                        className={`min-w-[2rem] h-8 px-2 rounded-full text-xs font-medium sm:min-w-[2.25rem] sm:h-9 sm:px-2.5 sm:text-sm transition-all duration-200 ${
+                                            page === num
+                                                ? "bg-primary text-primary-foreground shadow-md"
+                                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                        }`}
+                                    >
+                                        {num}
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                    )}
                     </div>
                 </div>
             </section>

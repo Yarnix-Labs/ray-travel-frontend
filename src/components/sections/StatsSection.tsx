@@ -26,7 +26,7 @@ const Counter = ({ value, suffix, prefix = "" }: { value: number; suffix: string
   }, [isInView, value, count]);
 
   return (
-    <div ref={ref} className="text-5xl md:text-6xl font-bold mb-3">
+    <div ref={ref} className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-1 sm:mb-2 md:mb-3">
       <motion.span>{prefix}</motion.span>
       <motion.span>{rounded}</motion.span>
       <motion.span>{suffix}</motion.span>
@@ -43,9 +43,9 @@ export const StatsSection = () => {
   ];
 
   return (
-    <section className="py-16 bg-[#3db4c6]">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
+    <section className="py-10 sm:py-12 md:py-16 bg-[#3db4c6]">
+      <div className="container mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-8 text-center text-white">
           {stats.map((stat, i) => (
             <motion.div
               key={i}
@@ -53,9 +53,12 @@ export const StatsSection = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
+              className="py-5 sm:py-6 px-4 rounded-xl sm:rounded-xl md:rounded-none md:py-0 md:px-0 bg-white/10 md:bg-transparent min-h-[88px] sm:min-h-[100px] md:min-h-0 flex flex-col items-center justify-center"
             >
               <Counter value={stat.value} suffix={stat.suffix} prefix={stat.prefix} />
-              <div className="text-sm md:text-base font-medium tracking-wide">{stat.label}</div>
+              <div className="text-xs sm:text-sm md:text-base font-medium tracking-wide leading-tight">
+                {stat.label}
+              </div>
             </motion.div>
           ))}
         </div>

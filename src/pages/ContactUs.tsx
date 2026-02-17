@@ -212,17 +212,6 @@ const ContactUs = () => {
         >
           <div className="absolute inset-0 bg-black/50" />
         </div>
-        <motion.div
-          className="relative z-10 text-center text-white px-4"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-        >
-          <h1 className="text-4xl md:text-6xl font-bold mb-4">Contact Us</h1>
-          <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">
-            We'd love to hear from you. Get in touch with us today.
-          </p>
-        </motion.div>
       </section>
 
       {/* Contact Info Cards */}

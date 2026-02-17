@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { motion } from "framer-motion";
-import { usePublicDestinationById } from "@/hooks/usePublicData";
+import { usePublicDestinationBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, MapPin, Calendar, CheckCircle2, Navigation, Info, Clock, Globe, Sun, ChevronLeft, ChevronRight, Send } from "lucide-react";
@@ -11,14 +11,12 @@ import PageLoader from "@/components/PageLoader";
 
 
 const DestinationDetail = () => {
-    const { id } = useParams<{ id: string }>();
+    const { slug } = useParams<{ slug: string }>();
     const navigate = useNavigate();
 
-    // String ID එක Number එකක් කරන්න
-    const destinationId = id ? Number(id) : undefined;
 
     // ✅ Hook එක use කරනවා
-    const { data: destination, isLoading, error } = usePublicDestinationById(destinationId);
+    const { data: destination, isLoading, error } = usePublicDestinationBySlug(slug);
 
     if (isLoading) {
         return (
@@ -38,41 +36,28 @@ const DestinationDetail = () => {
         <div className="min-h-screen bg-background text-foreground">
             <Header />
 
-            {/* Hero Section */}
-            <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
+            {/* Hero Section - responsive like Destinations list */}
+            <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
                 <div
                     className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${destination.title})` }}
+                    style={{ backgroundImage: `url(${destination.coverImage})` }}
                 >
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
-                <motion.div
-                    className="relative z-10 text-center text-white px-4"
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                >
-                    <h1 className="text-4xl md:text-6xl font-bold mb-4">{destination.title}</h1>
-                    {destination.title && (
-                        <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">
-                            {destination.title}
-                        </p>
-                    )}
-                </motion.div>
             </section>
 
             {/* Main Content */}
-            <section className="py-20 relative overflow-hidden">
+            <section className="py-10 sm:py-14 md:py-20 relative overflow-hidden">
                 {/* Background Decor */}
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl -mr-64 -mt-64" />
-                <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl -ml-64 -mb-64" />
+                <div className="absolute top-0 right-0 w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] bg-primary/5 rounded-full blur-3xl -mr-32 sm:-mr-48 md:-mr-64 -mt-32 sm:-mt-48 md:-mt-64" />
+                <div className="absolute bottom-0 left-0 w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] bg-primary/5 rounded-full blur-3xl -ml-32 sm:-ml-48 md:-ml-64 -mb-32 sm:-mb-48 md:-mb-64" />
 
-                <div className="container mx-auto px-4 relative z-10">
-                    <div className="grid lg:grid-cols-3 gap-16">
+                <div className="container mx-auto max-w-6xl px-4 relative z-10">
+                    <div className="grid lg:grid-cols-3 gap-8 sm:gap-10 md:gap-14 lg:gap-16">
                         {/* Left Column: Content */}
                         <div className="lg:col-span-2">
-                            <Link to="/destinations" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mb-10 font-bold group">
-                                <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
+                            <Link to="/destinations" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mb-6 sm:mb-8 md:mb-10 font-bold text-sm sm:text-base group">
+                                <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
                                 Back to Destinations
                             </Link>
 
@@ -81,33 +66,33 @@ const DestinationDetail = () => {
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
-                                className="mb-20"
+                                className="mb-12 sm:mb-16 md:mb-20"
                             >
-                                <h2 className="text-4xl md:text-5xl font-bold mb-8 flex items-baseline gap-4">
-                                    <span className="text-primary hero-title-script text-6xl">About</span>
-                                    {destination.title}
+                                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 flex flex-wrap items-baseline gap-2 sm:gap-4">
+                                    <span className="text-primary hero-title-script text-4xl sm:text-5xl md:text-6xl">About</span>
+                                    <span>{destination.title}</span>
                                 </h2>
 
                                 {destination.content ? (
-                                    <div className="relative pl-8 border-l-2 border-primary/20">
-                                        <div className="text-muted-foreground leading-relaxed text-lg"
+                                    <div className="relative pl-4 sm:pl-6 md:pl-8 border-l-2 border-primary/20">
+                                        <div className="text-muted-foreground leading-relaxed text-base sm:text-lg [&_p]:mb-3 [&_p:last-child]:mb-0"
                                             dangerouslySetInnerHTML={{ __html: destination.content }}
-                                        /> 
+                                        />
                                     </div>
                                 ) : (
-                                    <p className="text-muted-foreground leading-relaxed text-xl">
+                                    <p className="text-muted-foreground leading-relaxed text-base sm:text-lg md:text-xl">
                                         No content available
                                     </p>
                                 )}
                             </motion.div>
 
                             {/* Highlights Section */}
-                            <div className="mb-20">
-                                <h3 className="text-3xl font-bold mb-10 flex items-center gap-3">
-                                    <span className="w-12 h-1 bg-primary rounded-full" />
+                            <div className="mb-12 sm:mb-16 md:mb-20">
+                                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 sm:mb-8 md:mb-10 flex items-center gap-2 sm:gap-3">
+                                    <span className="w-8 sm:w-10 md:w-12 h-1 bg-primary rounded-full shrink-0" />
                                     Key Highlights
                                 </h3>
-                                <div className="grid md:grid-cols-2 gap-6">
+                                <div className="grid sm:grid-cols-2 gap-4 sm:gap-5 md:gap-6">
                                     {destination.keyHighlights && destination.keyHighlights.length > 0 ? (
                                         destination.keyHighlights.map((highlight, idx) => (
                                             <motion.div
@@ -116,19 +101,19 @@ const DestinationDetail = () => {
                                                 whileInView={{ opacity: 1, x: 0 }}
                                                 viewport={{ once: true }}
                                                 transition={{ delay: idx * 0.1 }}
-                                                className="flex items-start gap-4 p-8 rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group"
+                                                className="flex items-start gap-3 sm:gap-4 p-4 sm:p-5 md:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group"
                                             >
-                                                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                                    <CheckCircle2 className="w-6 h-6" />
+                                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                                    <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
                                                 </div>
-                                                <div>
-                                                    <h4 className="font-bold text-xl mb-2">{highlight.title}</h4>
-                                                    <p className="text-muted-foreground">{highlight.description}</p>
+                                                <div className="min-w-0">
+                                                    <h4 className="font-bold text-base sm:text-lg md:text-xl mb-1 sm:mb-2">{highlight.title}</h4>
+                                                    <p className="text-muted-foreground text-sm sm:text-base">{highlight.description}</p>
                                                 </div>
                                             </motion.div>
                                         ))
                                     ) : (
-                                        <p className="text-muted-foreground col-span-2">No highlights available.</p>
+                                        <p className="text-muted-foreground col-span-2 text-sm sm:text-base">No highlights available.</p>
                                     )}
 
                                 </div>
@@ -182,35 +167,35 @@ const DestinationDetail = () => {
 
                         {/* Right Column: Sidebar */}
                         <div className="lg:col-span-1">
-                            <div className="sticky top-32 space-y-8">
-                                <Card className="p-6 border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-black/[0.03] rounded-[2.5rem]">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
+                            <div className="sticky top-24 sm:top-28 md:top-32 space-y-6 sm:space-y-8">
+                                <Card className="p-4 sm:p-5 md:p-6 border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-black/[0.03] rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem]">
+                                    <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 bg-primary/5 rounded-full -mr-12 sm:-mr-16 -mt-12 sm:-mt-16 blur-3xl" />
                                     <CardContent className="p-0 relative z-10">
-                                        <h3 className="text-2xl font-bold mb-5 text-[#1A2B3B]">Start Your Journey</h3>
-                                        <p className="text-muted-foreground mb-6 text-base leading-relaxed">
+                                        <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-5 text-[#1A2B3B]">Start Your Journey</h3>
+                                        <p className="text-muted-foreground mb-4 sm:mb-6 text-sm sm:text-base leading-relaxed">
                                             Ready to experience the magic of {destination.title}? Let our travel experts craft the perfect itinerary for you.
                                         </p>
 
-                                        <div className="space-y-5 mb-8">
+                                        <div className="space-y-4 sm:space-y-5 mb-6 sm:mb-8">
                                             {[
                                                 { icon: Send, title: "Tailored Itineraries", desc: "Customized just for you" },
                                                 { icon: Clock, title: "Best Timing", desc: "Optimized for your schedule" },
                                                 { icon: CheckCircle2, title: "Expert Guides", desc: "Local knowledge & insights" }
                                             ].map((item, i) => (
-                                                <div key={i} className="flex items-center gap-4">
-                                                    <div className="w-12 h-12 rounded-xl bg-[#E6F7F7] flex items-center justify-center text-primary shrink-0 transition-transform hover:scale-105">
-                                                        <item.icon className="w-6 h-6" />
+                                                <div key={i} className="flex items-center gap-3 sm:gap-4">
+                                                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-[#E6F7F7] flex items-center justify-center text-primary shrink-0 transition-transform hover:scale-105">
+                                                        <item.icon className="w-5 h-5 sm:w-6 sm:h-6" />
                                                     </div>
-                                                    <div>
-                                                        <p className="font-bold text-[#1A2B3B] text-base">{item.title}</p>
-                                                        <p className="text-sm text-muted-foreground">{item.desc}</p>
+                                                    <div className="min-w-0">
+                                                        <p className="font-bold text-[#1A2B3B] text-sm sm:text-base">{item.title}</p>
+                                                        <p className="text-xs sm:text-sm text-muted-foreground">{item.desc}</p>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
 
                                         <Link to="/tour-packages">
-                                            <Button className="w-full py-6 text-lg font-bold shadow-xl shadow-primary/20 rounded-2xl bg-primary hover:bg-primary/90 transition-all active:scale-[0.98]">
+                                            <Button className="w-full py-4 sm:py-5 md:py-6 text-base sm:text-lg font-bold shadow-xl shadow-primary/20 rounded-xl sm:rounded-2xl bg-primary hover:bg-primary/90 transition-all active:scale-[0.98]">
                                                 Explore Packages
                                             </Button>
                                         </Link>
@@ -218,13 +203,12 @@ const DestinationDetail = () => {
                                 </Card>
 
                                 {/* Explorer's Note */}
-                                <div className="bg-primary/10 backdrop-blur-md rounded-[2.5rem] p-8 border border-primary/20 relative overflow-hidden group">
-                                    <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors" />
-                                    <Sun className="w-10 h-10 text-primary mb-5 animate-pulse" />
-                                    <h4 className="text-primary hero-title-script text-3xl mb-3">Explorer's Note</h4>
-                                    <p className="text-base leading-relaxed italic text-muted-foreground font-medium">
+                                <div className="bg-primary/10 backdrop-blur-md rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-6 md:p-8 border border-primary/20 relative overflow-hidden group">
+                                    <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-24 sm:w-32 h-24 sm:h-32 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors" />
+                                    <Sun className="w-8 h-8 sm:w-10 sm:h-10 text-primary mb-3 sm:mb-5 animate-pulse" />
+                                    <h4 className="text-primary hero-title-script text-2xl sm:text-3xl mb-2 sm:mb-3">Explorer's Note</h4>
+                                    <p className="text-sm sm:text-base leading-relaxed italic text-muted-foreground font-medium">
                                         {destination.explorerNote}
-                                        {/* "Sri Lanka is best experienced slowly. Don't rush; let the rhythm of the island guide your soul. {destination.title} holds secrets that only reveal themselves to the patient traveler." */}
                                     </p>
                                 </div>
                             </div>

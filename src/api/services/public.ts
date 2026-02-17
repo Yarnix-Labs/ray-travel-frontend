@@ -9,10 +9,32 @@ import type { TourPackage } from "@/lib/data/tourPackages";
 import type { Destination } from "@/lib/data/destinations";
 import type { BlogPost } from "@/lib/data/blogPosts";
 import type { ThingToDo } from "@/lib/data/thingsToDo";
-import type { ContactMessage, ContactMessageResponse } from "@/lib/data/contactus";
+import type { ContactMessage, ContactMessageResponse, SubscribePayload, SubscribeResponse } from "@/lib/data/contactus";
 import type { CreateBooking, CreateBookingResponse } from "@/lib/data/booking";
 
+/** Public (approved) review for testimonials */
+export interface PublicReview {
+    id: number | string;
+    name?: string;
+    customerName?: string;
+    rating: number;
+    title?: string;
+    comment: string;
+    tourName?: string;
+    createdAt?: string;
+}
 
+export interface ReviewListResponse {
+    items: PublicReview[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
 
 
 
@@ -77,18 +99,18 @@ export async function getPublicTourPacakgesList(page: number = 1): Promise<TourP
 }
 
 // ✅ Get single tour by ID (published)
-export async function getPublicTourPackageById(id: number): Promise<TourPackage> {
+export async function getPublicTourPackageBySlug(slug: string): Promise<TourPackage> {
     try {
         const { data } = await axiosInstance.get(
-            ENDPOINTS.tourPackageById(id.toString())
+            ENDPOINTS.tourPackageBySlugClient(slug)
         );
 
-        console.log("📡 API Response for tour package ID", id, ":", data);
+        console.log("📡 API Response for tour package slug", slug, ":", data);
 
         // Return the nested tour package object
         return data.data;
     } catch (error) {
-        console.error("❌ Error fetching tour package by ID:", error);
+        console.error("❌ Error fetching tour package by slug:", error);
         throw error;
     }
 }
@@ -104,19 +126,33 @@ export async function getPublicDestinationsList(page: number = 1): Promise<Desti
 
 
 
+// --- Reviews (public list for testimonials) ---
+
+export async function getPublicReviewsList(page: number = 1): Promise<ReviewListResponse> {
+    const { data } = await axiosInstance.get(ENDPOINTS.reviewsList(page));
+    const raw = data.data ?? data;
+    if (raw?.items) {
+        raw.items = raw.items.map((r: PublicReview) => ({
+            ...r,
+            name: r.name ?? r.customerName ?? "",
+        }));
+    }
+    return raw;
+}
+
 // ✅ Get single destination by ID (published)
-export async function getPublicDestinationById(id: number): Promise<Destination> {
+export async function getPublicDestinationBySlug(slug: string): Promise<Destination> {
     try {
         const { data } = await axiosInstance.get(
-            ENDPOINTS.destinationById(id.toString())
+            ENDPOINTS.destinationBySlugClient(slug)
         );
 
-        console.log("📡 API Response for destination ID", id, ":", data);
+        console.log("📡 API Response for destination slug", slug, ":", data);
 
         // Return the nested destination object
         return data.data;
     } catch (error) {
-        console.error("❌ Error fetching destination by ID:", error);
+        console.error("❌ Error fetching destination by slug:", error);
         throw error;
     }
 }
@@ -130,18 +166,18 @@ export async function getPublicThingsToDoList(page: number = 1): Promise<ThingsT
 
 }
 
-export async function getPublicThingToDoById(id: number): Promise<ThingToDo> {
+export async function getPublicThingToDoBySlug(slug: string): Promise<ThingToDo> {
     try {
         const { data } = await axiosInstance.get(
-            ENDPOINTS.thingToDoById(id.toString())
+            ENDPOINTS.thingToDoBySlugClient(slug)
         );
 
-        console.log("📡 API Response for thing to do ID", id, ":", data);
+        console.log("📡 API Response for thing to do slug", slug, ":", data);
 
         // Return the nested thing to do object
         return data.data;
     } catch (error) {
-        console.error("❌ Error fetching thing to do by ID:", error);
+        console.error("❌ Error fetching thing to do by slug:", error);
         throw error;
     }
 }
@@ -165,18 +201,18 @@ export async function getPublicBlogsList(page: number = 1): Promise<BlogListResp
 }
 
 
-export async function getPublicBlogsById(id: number): Promise<BlogPost> {
+export async function getPublicBlogPostBySlug(slug: string): Promise<BlogPost> {
     try {
         const { data } = await axiosInstance.get(
-            ENDPOINTS.blogById(id.toString())
+            ENDPOINTS.blogBySlugClient(slug)
         );
 
-        console.log("📡 API Response for blog ID", id, ":", data);
+        console.log("📡 API Response for blog slug", slug, ":", data);
 
         // Return the nested blog object
         return data.data;
     } catch (error) {
-        console.error("❌ Error fetching blog by ID:", error);
+        console.error("❌ Error fetching blog by slug:", error);
         throw error;
     }
 }
@@ -216,7 +252,30 @@ export async function sendContactMessage(
     }
 }
 
+export async function subscribeNewsletter(payload: SubscribePayload): Promise<SubscribeResponse> {
+    try {
+        console.log("📤 Subscribing to newsletter:", ENDPOINTS.contactSubscribe);
+        console.log("📤 Payload:", JSON.stringify(payload, null, 2));
 
+        const { data } = await axiosInstance.post<SubscribeResponse>(
+            ENDPOINTS.contactSubscribe,
+            payload
+        );
+
+        console.log("📧 Newsletter subscription successful:", data);
+        return data;
+    } catch (error: any) {
+        console.error("❌ Error subscribing to newsletter:", error);
+        console.error("❌ Error response:", error?.response?.data);
+        console.error("❌ Error status:", error?.response?.status);
+
+        if (error?.response?.data?.error?.fields) {
+            console.error("❌ Validation field errors:", JSON.stringify(error.response.data.error.fields, null, 2));
+        }
+
+        throw error;
+    }
+}
 
 export async function createBooking(
     payload: Omit<CreateBooking, 'id' | 'createdAt'>

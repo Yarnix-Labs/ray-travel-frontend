@@ -1,3 +1,17 @@
+/** Destination summary from tour package day (API returns id, title, slug) */
+export interface DayDestinationRef {
+  id: number;
+  title: string;
+  slug: string;
+}
+
+/** Thing-to-do summary from tour package day (API returns id, title, slug) */
+export interface DayThingToDoRef {
+  id: number;
+  title: string;
+  slug: string;
+}
+
 export interface DayItinerary {
   id: number;
   dayNumber: number;
@@ -11,8 +25,9 @@ export interface DayItinerary {
   hotelName?: string;
   hotelLocation?: string;
   roomType?: string;
-  destinations?: number[];
-  thingsToDo?: number[];
+  /** Populated by API when fetching tour package by id/slug */
+  destinations?: DayDestinationRef[];
+  thingsToDo?: DayThingToDoRef[];
 }
 
 export interface TourPackage {

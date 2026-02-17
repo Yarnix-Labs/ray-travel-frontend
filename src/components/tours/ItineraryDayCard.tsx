@@ -1,15 +1,6 @@
 import { DayItinerary } from "@/lib/data/tourPackages";
-import { ShieldCheck, Car, MapPin, Activity, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { ShieldCheck, Car, MapPin, Activity } from "lucide-react";
 import { Link } from "react-router-dom";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 
 interface ItineraryDayCardProps {
     day: DayItinerary;
@@ -18,21 +9,13 @@ interface ItineraryDayCardProps {
 }
 
 export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) => {
-    const [selectedEntity, setSelectedEntity] = useState<{
-        type: 'destination' | 'activity';
-        data: any;
-    } | null>(null);
+    const destinations = day.destinations ?? [];
+    const thingsToDo = day.thingsToDo ?? [];
 
     // Build title from topic and subTopic
     const title = day.subTopic
         ? `${day.topic} - ${day.subTopic}`
         : day.topic;
-
-    // Note: destinations and thingsToDo are now arrays of IDs, not slugs
-    // For now, we'll skip displaying them until we have a way to fetch by ID
-    // TODO: Implement fetching destinations/thingsToDo by ID if needed
-    const relatedDestinations: any[] = [];
-    const relatedActivities: any[] = [];
 
     return (
         <div className="flex gap-2 sm:gap-3 md:gap-4 relative group">
@@ -81,30 +64,46 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                 />
                             )}
 
-                            {(relatedDestinations.length > 0 || relatedActivities.length > 0) && (
-                                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
-                                    {relatedDestinations.map((dest: any) => (
-                                        <button
-                                            key={dest.slug || dest.id}
-                                            onClick={() => setSelectedEntity({ type: 'destination', data: dest })}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100"
-                                        >
-                                            <MapPin className="w-3.5 h-3.5" />
-                                            {dest.name}
-                                        </button>
-                                    ))}
-                                    {relatedActivities.map((act: any) => (
-                                        <button
-                                            key={act.slug || act.id}
-                                            onClick={() => setSelectedEntity({ type: 'activity', data: act })}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100"
-                                        >
-                                            <Activity className="w-3.5 h-3.5" />
-                                            {act.name}
-                                        </button>
-                                    ))}
+                            <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
+                                <div>
+                                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Destinations</span>
+                                    <div className="flex flex-wrap gap-2 mt-1.5">
+                                        {destinations.length > 0 ? (
+                                            destinations.map((dest) => (
+                                                <Link
+                                                    key={dest.id}
+                                                    to={`/destinations/${dest.slug}`}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100"
+                                                >
+                                                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                                    {dest.title}
+                                                </Link>
+                                            ))
+                                        ) : (
+                                            <span className="text-sm text-muted-foreground">Destinations</span>
+                                        )}
+                                    </div>
                                 </div>
-                            )}
+                                <div>
+                                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Things to Do</span>
+                                    <div className="flex flex-wrap gap-2 mt-1.5">
+                                        {thingsToDo.length > 0 ? (
+                                            thingsToDo.map((act) => (
+                                                <Link
+                                                    key={act.id}
+                                                    to={`/things-to-do/${act.slug}`}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100"
+                                                >
+                                                    <Activity className="w-3.5 h-3.5 shrink-0" />
+                                                    {act.title}
+                                                </Link>
+                                            ))
+                                        ) : (
+                                            <span className="text-sm text-muted-foreground">Things to Do</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div className="relative h-48 sm:h-56 md:h-64 lg:h-64 lg:min-h-0 shrink-0 rounded-lg overflow-hidden">
@@ -136,51 +135,6 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                 </div>
             </div>
 
-            {/* Quick View Dialog */}
-            <Dialog open={!!selectedEntity} onOpenChange={(open) => !open && setSelectedEntity(null)}>
-                <DialogContent className="sm:max-w-xl overflow-hidden p-0 gap-0">
-                    {selectedEntity && (
-                        <>
-                            <div className="relative h-64 w-full">
-                                <img
-                                    src={selectedEntity.data.image || selectedEntity.data.heroImage}
-                                    alt={selectedEntity.data.name}
-                                    className="w-full h-full object-cover"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                                <div className="absolute bottom-6 left-6 right-6">
-                                    <h2 className="text-3xl font-bold text-white mb-1">
-                                        {selectedEntity.data.name}
-                                    </h2>
-                                    <p className="text-white/80 text-sm font-medium">
-                                        {selectedEntity.data.subtitle || selectedEntity.data.tagline}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="p-8">
-                                <DialogHeader>
-                                    <DialogTitle className="sr-only">{selectedEntity.data.name}</DialogTitle>
-                                    <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                                        {selectedEntity.data.description || selectedEntity.data.overview}
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="mt-8 flex justify-end gap-3">
-                                    <Button variant="outline" onClick={() => setSelectedEntity(null)}>
-                                        Close
-                                    </Button>
-                                    <Link
-                                        to={`/${selectedEntity.type === 'destination' ? 'destinations' : 'things-to-do'}/${selectedEntity.data.slug}`}
-                                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 transition-colors"
-                                    >
-                                        View Full Details
-                                        <ExternalLink className="w-4 h-4" />
-                                    </Link>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </DialogContent>
-            </Dialog>
         </div>
     );
 };

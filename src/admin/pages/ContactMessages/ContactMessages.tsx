@@ -164,13 +164,23 @@ export default function ContactMessages() {
         try {
             // Fetch the full message details
             const response = await messageService.getById(msg.id);
-            if (response.success) {
-                setSelectedMessage(response.data);
+            if (response.success && response.data) {
+                // Ensure we preserve the message field even if API response structure differs
+                const updatedMessage: MessageItem = {
+                    ...response.data,
+                    // Fallback to original message if API response doesn't have it
+                    message: response.data.message || msg.message || "",
+                };
+                setSelectedMessage(updatedMessage);
                 setAdminNote(response.data.adminNote || "");
+            } else {
+                console.error("API response indicates failure:", response);
+                // Keep the initial message data so modal still shows something
             }
         } catch (error) {
             console.error("Error fetching message details:", error);
             toast.error("Failed to load message details");
+            // Keep the initial message data so modal still shows something
         } finally {
             setIsFetchingMessage(false);
         }
@@ -635,7 +645,7 @@ export default function ContactMessages() {
                             <div className="space-y-2">
                                 <h3 className="text-sm font-semibold">Client Message</h3>
                                 <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
-                                    {selectedMessage.message}
+                                    {selectedMessage.message || "No message content available."}
                                 </div>
                             </div>
 

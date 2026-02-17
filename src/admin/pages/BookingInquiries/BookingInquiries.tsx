@@ -79,14 +79,14 @@ export default function BookingInquiries() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [inquiryToDelete, setInquiryToDelete] = useState<number | null>(null);
 
-    const [isFetching, setIsFetching] = useState(false);
+    const [isFetchingInquiry, setIsFetchingInquiry] = useState(false);
 
     const loadInquiries = async (page: number, showLoading: boolean = true) => {
         try {
             if (showLoading) {
                 setIsLoading(true);
             } else {
-                setIsFetching(true);
+                setIsFetchingInquiry(true);
             }
             const response = await bookingService.getAll(page);
             setInquiries(response.data.items);
@@ -96,7 +96,7 @@ export default function BookingInquiries() {
             toast.error("Failed to load booking inquiries");
         } finally {
             setIsLoading(false);
-            setIsFetching(false);
+            setIsFetchingInquiry(false);
         }
     };
 
@@ -122,10 +122,26 @@ export default function BookingInquiries() {
         return matchesFilter && matchesSearch;
     });
 
-    const handleViewInquiry = (inq: Inquiry) => {
+    const handleViewInquiry = async (inq: Inquiry) => {
+        // Open sheet immediately with available data
         setSelectedInquiry(inq);
         setIsSheetOpen(true);
         setNoteText(inq.adminNote || "");
+        setIsFetchingInquiry(true);
+        
+        try {
+            // Fetch the full inquiry details
+            const response = await bookingService.getById(inq.id);
+            if (response.success) {
+                setSelectedInquiry(response.data);
+                setNoteText(response.data.adminNote || "");
+            }
+        } catch (error) {
+            console.error("Error fetching inquiry details:", error);
+            toast.error("Failed to load inquiry details");
+        } finally {
+            setIsFetchingInquiry(false);
+        }
     };
 
     const handleDeleteClick = (id: number) => {
@@ -264,9 +280,9 @@ export default function BookingInquiries() {
                             await loadInquiries(currentPage, false);
                             toast.success("Refreshed");
                         }}
-                        disabled={isLoading || isFetching}
+                        disabled={isLoading || isFetchingInquiry}
                     >
-                        <RefreshCcw className={cn("h-4 w-4", (isLoading || isFetching) && "animate-spin")} />
+                        <RefreshCcw className={cn("h-4 w-4", (isLoading || isFetchingInquiry) && "animate-spin")} />
                     </Button>
                 </div>
             </AdminPageHeader>
@@ -327,7 +343,7 @@ export default function BookingInquiries() {
 
             <Card className="border-none shadow-sm bg-card relative">
                 {/* Inline loader for subsequent data fetching */}
-                {isFetching && (
+                {isFetchingInquiry && (
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
                         <div className="flex flex-col items-center gap-3">
                             <Loader size="lg" />
@@ -398,7 +414,11 @@ export default function BookingInquiries() {
                                             {new Date(inq.createdAt).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon" className="hover:text-primary">
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="hover:text-white hover:bg-primary"
+                                            >
                                                 <Eye className="h-4 w-4" />
                                             </Button>
                                         </TableCell>
@@ -464,7 +484,12 @@ export default function BookingInquiries() {
             {/* Detail Drawer */}
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetContent className="sm:max-w-xl overflow-y-auto w-full">
-                    {selectedInquiry && (
+                    {isFetchingInquiry ? (
+                        <div className="flex flex-col items-center justify-center h-full py-12">
+                            <Loader size="lg" />
+                            <p className="mt-4 text-sm text-muted-foreground">Loading inquiry details...</p>
+                        </div>
+                    ) : selectedInquiry && (
                         <div className="space-y-6 pb-8">
                             {/* Hidden title and description for accessibility */}
                             <SheetTitle className="sr-only">Booking Inquiry from {selectedInquiry.name}</SheetTitle>

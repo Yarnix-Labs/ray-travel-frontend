@@ -253,7 +253,7 @@ export default function DestinationForm() {
   useEffect(() => {
     if (destination && isEditMode) {
       console.log('Loading destination data:', destination);
-      const dest = destination as {
+      const dest = destination as unknown as {
         title?: string;
         name?: string;
         content?: string;
@@ -264,8 +264,8 @@ export default function DestinationForm() {
         specificName?: string;
         bestTimeToVisit?: string;
         bestTime?: string;
-        tours?: number;
-        tourCount?: number;
+        tours?: number | string;
+        tourCount?: number | string;
         explorerNote?: string;
         location?: string | { lat?: number; lng?: number };
         gallery?: string[];
@@ -285,7 +285,7 @@ export default function DestinationForm() {
         coverImage: dest.coverImage || dest.image || '',
         specificName: dest.specificName || '',
         bestTime: dest.bestTime || dest.bestTimeToVisit || '',
-        tourCount: dest.tourCount || dest.tours || 0,
+        tourCount: Number(dest.tourCount) || Number(dest.tours) || 0,
         explorerNote: dest.explorerNote || '',
         location: locationValue,
         images: dest.images || dest.gallery || [],
@@ -305,6 +305,50 @@ export default function DestinationForm() {
     { id: 'tags', label: 'Tags' },
     { id: 'highlights', label: 'Key highlights' },
   ];
+
+  // Scroll-based navigation detection
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + 150;
+      let currentSection = sections[0].id;
+
+      for (const section of sections) {
+        const element = document.getElementById(section.id);
+        if (element) {
+          const { offsetTop } = element;
+          if (scrollPosition >= offsetTop) {
+            currentSection = section.id;
+          }
+        }
+      }
+
+      setActiveSection(currentSection);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId);
+    const container = document.querySelector('.max-w-7xl.mx-auto.px-6.py-8');
+    
+    if (element && container) {
+      const containerRect = container.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      const scrollTop = elementRect.top - containerRect.top + container.scrollTop - 100; // 100px offset for header
+      
+      container.scrollTo({
+        top: scrollTop,
+        behavior: 'smooth'
+      });
+      setActiveSection(sectionId);
+    }
+  };
 
   const buildPayload = (data: FormValues): DestinationCreatePayload => {
     const payload: DestinationCreatePayload = {
@@ -752,24 +796,52 @@ export default function DestinationForm() {
           </Card>
         </div>
 
-        {/* Sidebar */}
+        {/* Sidebar Navigation */}
         <div className="hidden lg:block w-64 sticky top-24 h-fit">
           <Card className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-3">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sections</CardTitle>
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quick Navigation</CardTitle>
             </CardHeader>
             <CardContent className="p-3 space-y-1">
-              {sections.map((section) => (
+              {sections.map((section, index) => (
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  onClick={(e) => { e.preventDefault(); document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' }); setActiveSection(section.id); }}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${activeSection === section.id ? 'bg-primary text-primary-foreground font-medium' : 'text-muted-foreground hover:bg-muted'}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth' });
+                    setActiveSection(section.id);
+                  }}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-300 ease-out ${activeSection === section.id
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm scale-[1.02] translate-x-1'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5'
+                    }`}
                 >
-                  <MapPin className="w-4 h-4" />
-                  {section.label}
+                  <span className={`w-6 h-6 rounded-md text-xs flex items-center justify-center font-bold transition-all duration-300 ${activeSection === section.id
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
+                    }`}>{index + 1}</span>
+                  <span className="flex-1">{section.label}</span>
+                  {activeSection === section.id && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse" />
+                  )}
                 </a>
               ))}
+            </CardContent>
+          </Card>
+
+          {/* Helper Card */}
+          <Card className="mt-4 border border-border bg-white dark:bg-card shadow-sm">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-start gap-3">
+                <span className="text-lg">💡</span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-1">Pro Tip</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Add detailed content and key highlights to make your destination pages engaging and informative for travelers.
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>

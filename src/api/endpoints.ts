@@ -115,7 +115,12 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   contactMessageUpdateAdminNote: (id: string | number) =>`/contact/admin/note/${id}`,
   contactMessageDelete: (id: string | number) =>`/contact/message/delete/${id}`,
 
-  
+  contactSupport: "/contact/support",
+  contactSubscribers: "/contact/subscribers",
+
+  // Dashboard
+  dashboardAnalytics: "/dashboard/analytics",
+  dashboardStats: "/dashboard/stats",
 
 
 
@@ -125,17 +130,18 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
 
    
     destinationBySlugClient: (slug: string) => `/destinations/published/${slug}`,
-    destinationsList: (page: number = 1) => `/destinations/summary/list?page=${page}`,
+    // destinationById: (id: string) => `/destinations/published/${id}`,
 
 
    
     blogBySlugClient: (slug: string) => `/blogs/published/${slug}`,
     blogList: (page: number = 1) => `/blogs/summary/list?page=${page}`,
 
-   
+ 
     thingToDoBySlugClient: (slug: string) => `/things-to-do/published/${slug}`,
-    thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
 
+    thingsToDoList: (page: number = 1) => `/things-to-do/summary/list?page=${page}`,
+  
 
     contactMessage: "/contact/message",
     contactSubscribe: "/contact/subscribe",

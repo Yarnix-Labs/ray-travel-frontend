@@ -15,8 +15,16 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
   Trash2, Plus, Image, GripVertical,
-  Save, Eye, Upload, X, ArrowLeft
+  Save, Eye, Upload, X, ArrowLeft, ChevronDown,
+  Search, Check
 } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
@@ -140,6 +148,9 @@ const ImageUpload = ({ value, onChange, label, className = '' }: { value: string
   );
 };
 
+// Import necessary services
+import { tourService } from '@/admin/services/tourService';
+
 // Tags Input Component
 const TagsInput = ({ value = [], onChange }) => {
   const [inputValue, setInputValue] = useState('');
@@ -259,6 +270,219 @@ const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
   );
 };
 
+// Modal Component for Entity Selection with Search and Scrollable Grid
+const EntityModalSelector = ({ value = [], onChange, label, placeholder, entities, entityName, isOpen, onOpenChange, loading }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  // Filter entities
+  const filteredEntities = Array.isArray(entities) ? entities.filter(entity =>
+    entity.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.specificName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.slug?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.label?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    entity.content?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    String(entity.id).includes(searchTerm)
+  ) : [];
+
+  const toggleEntity = (entityId) => {
+    if (value.includes(entityId)) {
+      onChange(value.filter(id => id !== entityId));
+    } else {
+      onChange([...value, entityId]);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button 
+          type="button" 
+          variant="outline" 
+          className="w-full justify-between h-12 px-3 bg-background border-input hover:bg-accent hover:text-accent-foreground"
+        >
+          <span className="text-left truncate mr-2">
+            {value.length > 0 
+              ? `${value.length} ${entityName} selected` 
+              : <span className="text-muted-foreground">{placeholder}</span>
+            }
+          </span>
+          <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50 shadow-2xl">
+        <DialogHeader className="px-6 py-4 border-b border-border/10">
+          <DialogTitle className="text-xl font-semibold tracking-tight">Select {label}</DialogTitle>
+        </DialogHeader>
+        
+        {/* Search Bar */}
+        <div className="p-4 border-b border-border/10 bg-muted/5">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground/70 w-4 h-4" />
+            <Input
+              placeholder={`Search ${entityName}...`}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 h-10 bg-background/50 border-input/50 focus:bg-background transition-all"
+            />
+          </div>
+          
+          {/* Selected Items Preview */}
+          {value.length > 0 && (
+            <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Selected ({value.length})</span>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => onChange([])}
+                  className="h-6 text-xs text-muted-foreground hover:text-destructive px-2"
+                >
+                  Clear all
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2 max-h-[80px] overflow-y-auto pr-1">
+                {value.map((id) => {
+                  const entity = Array.isArray(entities) ? entities.find(e => e.id === id) : undefined;
+                  return (
+                    <Badge
+                      key={id}
+                      variant="secondary"
+                      className="gap-1 pl-2 pr-1 py-1 bg-primary/10 text-primary hover:bg-primary/15 border-transparent transition-colors"
+                    >
+                      <span className="max-w-[150px] truncate">
+                        {entity ? entity.title || entity.name || id : id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleEntity(id)}
+                        className="ml-1 hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        
+        {/* Entities Grid */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/5">
+          {loading ? (
+            <div className="h-64 flex flex-col items-center justify-center text-center">
+              <Loader size="lg" className="text-primary mb-4" />
+              <p className="text-muted-foreground font-medium">Loading {entityName}...</p>
+            </div>
+          ) : filteredEntities.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredEntities.map((entity) => {
+                const isSelected = value.includes(entity.id);
+                // Try to find an image, fallback to placeholder
+                const image = entity.image || entity.heroImage || entity.coverImage;
+                
+                return (
+                  <div
+                    key={entity.id}
+                    onClick={() => toggleEntity(entity.id)}
+                    className={`
+                      group relative flex flex-col rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden
+                      ${isSelected 
+                        ? 'border-primary ring-1 ring-primary shadow-sm bg-primary/5' 
+                        : 'border-border/60 bg-card hover:border-primary/50 hover:shadow-md'
+                      }
+                    `}
+                  >
+                    {/* Image Area */}
+                    <div className="aspect-[16/9] w-full bg-muted relative overflow-hidden">
+                      {image ? (
+                        <img 
+                          src={image} 
+                          alt={entity.title || entity.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground/30">
+                          <Image className="w-8 h-8" />
+                        </div>
+                      )}
+                      
+                      {/* Selection Overlay */}
+                      <div className={`
+                        absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-200
+                        ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}
+                      `}>
+                        <div className={`
+                          w-8 h-8 rounded-full flex items-center justify-center transform transition-transform duration-200
+                          ${isSelected 
+                            ? 'bg-primary text-primary-foreground scale-100' 
+                            : 'bg-white/20 backdrop-blur-sm text-white scale-90 hover:scale-100'
+                          }
+                        `}>
+                          {isSelected ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="p-3">
+                      <h4 className="font-semibold text-sm leading-tight text-foreground line-clamp-1 mb-1" title={entity.title || entity.name}>
+                        {entity.title || entity.name || entity.specificName || entity.id}
+                      </h4>
+                      
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        {entity.location && (
+                          <span className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-sm">
+                            📍 <span className="truncate max-w-[80px]">{entity.location}</span>
+                          </span>
+                        )}
+                        {entity.duration && (
+                          <span className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-sm">
+                            ⏱️ {entity.duration}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="h-64 flex flex-col items-center justify-center text-center p-8">
+              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                <Search className="w-8 h-8 text-muted-foreground/50" />
+              </div>
+              <h3 className="font-medium text-foreground mb-1">No results found</h3>
+              <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                {searchTerm 
+                  ? `No ${entityName} found matching "${searchTerm}"`
+                  : `No ${entityName} available to select`
+                }
+              </p>
+            </div>
+          )}
+        </div>
+        
+        <div className="flex justify-between items-center p-4 border-t border-border/10 bg-background/50 backdrop-blur-sm">
+          <span className="text-sm text-muted-foreground">
+            {value.length} selected
+          </span>
+          <Button onClick={() => onOpenChange(false)} className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
+            Done
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Dropdown Component for Destinations and Things to Do
+
+
+
+
 export default function TourForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -266,6 +490,93 @@ export default function TourForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+
+  // State for destinations and things to do data
+  const [destinations, setDestinations] = useState([]);
+  const [thingsToDo, setThingsToDo] = useState([]);
+  const [loadingEntities, setLoadingEntities] = useState({ destinations: false, thingsToDo: false });
+  
+  // Modal states
+  const [isDestinationsModalOpen, setIsDestinationsModalOpen] = useState(false);
+  const [isThingsToDoModalOpen, setIsThingsToDoModalOpen] = useState(false);
+
+  // Function to fetch destinations
+  const fetchDestinations = async () => {
+    if (destinations.length === 0) {
+      try {
+        setLoadingEntities(prev => ({ ...prev, destinations: true }));
+        const destData = await tourService.getDestinationsList();
+        
+        let destItems = [];
+        if (Array.isArray(destData)) {
+          destItems = destData;
+        } else if (destData && typeof destData === 'object') {
+          if (destData.data && typeof destData.data === 'object' && Array.isArray(destData.data.items)) {
+            destItems = destData.data.items;
+          } else if (Array.isArray(destData.items)) {
+            destItems = destData.items;
+          } else {
+            destItems = destData.data || destData.results || [];
+          }
+        }
+        
+        setDestinations(destItems);
+      } catch (error) {
+        console.error('Error fetching destinations:', error);
+        toast.error('Failed to load destinations');
+      } finally {
+        setLoadingEntities(prev => ({ ...prev, destinations: false }));
+      }
+    }
+  };
+
+  // Function to fetch things to do
+  const fetchThingsToDo = async () => {
+    if (thingsToDo.length === 0) {
+      try {
+        setLoadingEntities(prev => ({ ...prev, thingsToDo: true }));
+        const thingsData = await tourService.getThingsToDoList();
+        
+        let thingsItems = [];
+        if (Array.isArray(thingsData)) {
+          thingsItems = thingsData;
+        } else if (thingsData && typeof thingsData === 'object') {
+          if (thingsData.data && typeof thingsData.data === 'object' && Array.isArray(thingsData.data.items)) {
+            thingsItems = thingsData.data.items;
+          } else if (Array.isArray(thingsData.items)) {
+            thingsItems = thingsData.items;
+          } else {
+            thingsItems = thingsData.data || thingsData.results || [];
+          }
+        }
+        
+        setThingsToDo(thingsItems);
+      } catch (error) {
+        console.error('Error fetching things to do:', error);
+        toast.error('Failed to load things to do');
+      } finally {
+        setLoadingEntities(prev => ({ ...prev, thingsToDo: false }));
+      }
+    }
+  };
+
+  // Handle modal open/close for destinations
+  const handleDestinationsModalChange = async (open) => {
+    setIsDestinationsModalOpen(open);
+    if (open) {
+      await fetchDestinations();
+    }
+  };
+
+  // Handle modal open/close for things to do
+  const handleThingsToDoModalChange = async (open) => {
+    setIsThingsToDoModalOpen(open);
+    if (open) {
+      await fetchThingsToDo();
+    }
+  };
+
+
 
   // Determine if tour is published or draft from URL params or default to published
   const statusParam = searchParams.get('status');
@@ -329,6 +640,33 @@ export default function TourForm() {
         ? t.price.amount 
         : t.price;
       
+      // Normalize days data to ensure destinationIds and thingToDoIds are arrays of numbers
+      const normalizedDays = (t.days || []).map((day: any) => ({
+        ...day,
+        dayNumber: day.dayNumber || day.day || 1,
+        location: day.location || '',
+        topic: day.topic || '',
+        subTopic: day.subTopic || '',
+        image: day.image || '',
+        description: day.description || '',
+        mealPlan: day.mealPlan || '',
+        accommodation: day.accommodation || false,
+        hotelName: day.hotelName || '',
+        hotelLocation: day.hotelLocation || '',
+        roomType: day.roomType || '',
+        // Ensure destinationIds and thingToDoIds are arrays of numbers
+        destinationIds: Array.isArray(day.destinationIds) 
+          ? day.destinationIds.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+          : Array.isArray(day.destinations)
+            ? day.destinations.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+            : [],
+        thingToDoIds: Array.isArray(day.thingToDoIds)
+          ? day.thingToDoIds.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+          : Array.isArray(day.thingsToDo)
+            ? day.thingsToDo.map((id: any) => typeof id === 'number' ? id : parseInt(String(id), 10)).filter((id: number) => !isNaN(id))
+            : []
+      }));
+
       const formData = {
         name: t.name || '',
         heroImage: t.heroImage || '',
@@ -344,7 +682,7 @@ export default function TourForm() {
         includes: t.includes || [],
         excludes: t.excludes || [],
         tags: t.tags || [],
-        days: t.days || []
+        days: normalizedDays
       };
       
       console.log('Form data being set:', formData);
@@ -876,6 +1214,7 @@ export default function TourForm() {
                             }
                           }}
                           placeholder="Write the full tour description here..."
+                          className="min-h-[300px]"
                         />
                       </div>
                     )}
@@ -1139,6 +1478,7 @@ export default function TourForm() {
                                     }
                                   }}
                                   placeholder="Describe the day's activities..."
+                                  className="min-h-[300px]"
                                 />
                               </div>
                             )}
@@ -1214,35 +1554,51 @@ export default function TourForm() {
                         )}
                       </div>
 
-                      {/* Destination & Thing To Do IDs - HIDDEN
+                   
                       <Separator />
                       <div className="grid md:grid-cols-2 gap-4">
                         <Controller
                           control={form.control}
                           name={`days.${index}.destinationIds`}
                           render={({ field }) => (
-                            <MultiSelectInput
-                              value={field.value}
-                              onChange={field.onChange}
-                              label="Destination IDs"
-                              placeholder="Add destination ID..."
-                            />
+                            <div className="space-y-2">
+                              <Label className="text-sm font-semibold text-foreground">Destinations</Label>
+                              <EntityModalSelector
+                                value={field.value}
+                                onChange={field.onChange}
+                                label="Destinations"
+                                placeholder="Select destinations..."
+                                entities={destinations}
+                                entityName="destinations"
+                                isOpen={isDestinationsModalOpen}
+                                onOpenChange={handleDestinationsModalChange}
+                                loading={loadingEntities.destinations}
+                              />
+                            </div>
                           )}
                         />
                         <Controller
                           control={form.control}
                           name={`days.${index}.thingToDoIds`}
                           render={({ field }) => (
-                            <MultiSelectInput
-                              value={field.value}
-                              onChange={field.onChange}
-                              label="Thing To Do IDs"
-                              placeholder="Add activity ID..."
-                            />
+                            <div className="space-y-2">
+                              <Label className="text-sm font-semibold text-foreground">Things To Do</Label>
+                              <EntityModalSelector
+                                value={field.value}
+                                onChange={field.onChange}
+                                label="Things To Do"
+                                placeholder="Select activities..."
+                                entities={thingsToDo}
+                                entityName="activities"
+                                isOpen={isThingsToDoModalOpen}
+                                onOpenChange={handleThingsToDoModalChange}
+                                loading={loadingEntities.thingsToDo}
+                              />
+                            </div>
                           )}
                         />
                       </div>
-                      */}
+                     
                     </div>
                   </div>
                 ))

@@ -24,7 +24,6 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      # ✅ FIX: Token MUST be passed here
       - name: Pull Vercel Environment Info
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
         env:
@@ -32,10 +31,14 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-      # ✅ FIX: Token MUST be passed here too
+      # ✅ Inject VITE_API_URL from GitHub Secret
+      - name: Create env file
+        run: echo "VITE_API_URL=${{ secrets.VITE_API_URL }}" >> .env.production
+
       - name: Deploy to Vercel
         run: vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}

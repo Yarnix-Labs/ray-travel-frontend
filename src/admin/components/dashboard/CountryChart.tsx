@@ -1,12 +1,13 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, TooltipProps, XAxis, YAxis } from "recharts";
 
-const data = [
-    { country: "India", visitors: 1240 },
-    { country: "UK", visitors: 980 },
-    { country: "Australia", visitors: 850 },
-    { country: "Germany", visitors: 740 },
-    { country: "France", visitors: 690 },
-];
+interface Country {
+    country: string;
+    activeUsers: number;
+}
+
+interface CountryChartProps {
+    data: Country[];
+}
 
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
     if (active && payload && payload.length) {
@@ -25,11 +26,28 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>)
     return null;
 };
 
-export function CountryChart() {
+export function CountryChart({ data }: CountryChartProps) {
+    // Transform API data to chart format and limit to top 5
+    const chartData = data
+        .map(item => ({
+            country: item.country,
+            visitors: item.activeUsers,
+        }))
+        .sort((a, b) => b.visitors - a.visitors)
+        .slice(0, 5);
+
+    if (chartData.length === 0) {
+        return (
+            <div className="h-[250px] w-full flex items-center justify-center text-muted-foreground">
+                No data available
+            </div>
+        );
+    }
+
     return (
         <div className="h-[250px] w-full pl-2">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} layout="vertical" margin={{ top: 0, right: 0, left: 30, bottom: 0 }}>
+                <BarChart data={chartData} layout="vertical" margin={{ top: 0, right: 0, left: 30, bottom: 0 }}>
                     <CartesianGrid 
                         strokeDasharray="3 3" 
                         horizontal={true} 

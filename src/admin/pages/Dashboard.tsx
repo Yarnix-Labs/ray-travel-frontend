@@ -1,13 +1,12 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, Map, FileText, Users, TrendingUp, TrendingDown, Star, Image, MessageSquare, CalendarCheck, Loader2 } from "lucide-react";
+import { FileText, Users, TrendingUp, TrendingDown, MessageSquare, CalendarCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VisitorChart } from "@/admin/components/dashboard/VisitorChart";
 import { InquiryChart } from "@/admin/components/dashboard/InquiryChart";
 import { CountryChart } from "@/admin/components/dashboard/CountryChart";
 import { TrafficChart } from "@/admin/components/dashboard/TrafficChart";
 import { DeviceChart } from "@/admin/components/dashboard/DeviceChart";
-import { PopularPackagesTable } from "@/admin/components/dashboard/PopularPackagesTable";
 import { useEffect, useState } from "react";
 import { dashboardService } from "@/admin/services/dashboardService";
 import { toast } from "sonner";
@@ -63,51 +62,6 @@ function StatCard({
     );
 }
 
-interface ActivityItem {
-    title: string;
-    time: string;
-    icon: React.ElementType;
-    iconColor: string;
-    iconBg: string;
-}
-
-const recentActivity: ActivityItem[] = [
-    { 
-        title: 'New Inquiry from Sarah W.', 
-        time: '10 mins ago', 
-        icon: Users, 
-        iconColor: "text-blue-600",
-        iconBg: "bg-blue-100 dark:bg-blue-500/20"
-    },
-    { 
-        title: 'New Message from Robert S.', 
-        time: '45 mins ago', 
-        icon: MessageSquare, 
-        iconColor: "text-purple-600",
-        iconBg: "bg-purple-100 dark:bg-purple-500/20"
-    },
-    { 
-        title: 'Booking Confirmed: MSG-003', 
-        time: '2 hours ago', 
-        icon: CalendarCheck, 
-        iconColor: "text-emerald-600",
-        iconBg: "bg-emerald-100 dark:bg-emerald-500/20"
-    },
-    { 
-        title: 'New Tour "Kandy Cultural" added', 
-        time: '5 hours ago', 
-        icon: Briefcase, 
-        iconColor: "text-amber-600",
-        iconBg: "bg-amber-100 dark:bg-amber-500/20"
-    },
-    { 
-        title: 'Blog "Top 10 Beaches" updated', 
-        time: '1 day ago', 
-        icon: FileText, 
-        iconColor: "text-cyan-600",
-        iconBg: "bg-cyan-100 dark:bg-cyan-500/20"
-    },
-];
 
 export default function Dashboard() {
     const [stats, setStats] = useState({
@@ -117,6 +71,13 @@ export default function Dashboard() {
         unreadMessages: 0,
     });
     const [weeklyBookings, setWeeklyBookings] = useState<{ day: string; count: number }[]>([]);
+    const [overviewData, setOverviewData] = useState<{
+        countries: Array<{ country: string; activeUsers: number }>;
+        deviceTypes: { desktop: number; mobile: number; tablet: number };
+        visitorInsights: Array<{ date: string; activeUsers: number }>;
+        trafficSources: Array<{ source: string; activeUsers: number }>;
+    } | null>(null);
+    const [totalVisitors, setTotalVisitors] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
@@ -126,10 +87,14 @@ export default function Dashboard() {
     const fetchDashboardData = async () => {
         try {
             setIsLoading(true);
-            // Fetch both stats and analytics in parallel
-            const [statsResponse, analyticsResponse] = await Promise.all([
+            // Fetch stats, analytics, and overview in parallel
+            const [statsResponse, analyticsResponse, overviewResponse] = await Promise.all([
                 dashboardService.getStats(),
                 dashboardService.getAnalytics(),
+                dashboardService.getOverview().catch(err => {
+                    console.error("Error fetching overview:", err);
+                    return null;
+                }),
             ]);
             
             if (statsResponse.success && statsResponse.data) {
@@ -138,6 +103,16 @@ export default function Dashboard() {
             
             if (analyticsResponse.success && analyticsResponse.data) {
                 setWeeklyBookings(analyticsResponse.data.weeklyBookings);
+            }
+
+            if (overviewResponse) {
+                setOverviewData(overviewResponse);
+                // Calculate total visitors from visitorInsights
+                const total = overviewResponse.visitorInsights.reduce(
+                    (sum, insight) => sum + insight.activeUsers,
+                    0
+                );
+                setTotalVisitors(total);
             }
         } catch (error) {
             console.error("Error fetching dashboard data:", error);
@@ -155,7 +130,7 @@ export default function Dashboard() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
                 <StatCard
                     title="Total Visitors"
-                    value="42.5k"
+                    value={isLoading ? "-" : totalVisitors.toLocaleString()}
                     description="last 30 days"
                     trend="up"
                     trendValue="+12%"
@@ -206,58 +181,27 @@ export default function Dashboard() {
             </div>
 
             {/* Row 1: Main Chart */}
-            <div className="grid gap-5 lg:grid-cols-3">
-                <Card className="lg:col-span-2 border-0 shadow-sm bg-card">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Website Visitors</CardTitle>
-                        <CardDescription>
-                            Traffic overview for the last 30 days
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="pl-2">
-                        <VisitorChart />
-                    </CardContent>
-                </Card>
-
-                {/* Recent Activity Panel */}
-                <Card className="border-0 shadow-sm bg-card flex flex-col">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Recent Activity</CardTitle>
-                        <CardDescription>Latest actions across the platform</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1 overflow-y-auto pr-2">
-                        <div className="relative pl-4 border-l border-border space-y-6">
-                            {recentActivity.map((item, i) => (
-                                <div key={i} className="relative group">
-                                    <div className={cn(
-                                        "absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-background transition-colors", 
-                                        i === 0 ? "bg-primary animate-pulse" : "bg-muted-foreground/30 group-hover:bg-primary/60"
-                                    )} />
-                                    <div className="flex flex-col gap-1">
-                                        <p className="text-sm font-medium leading-none group-hover:text-primary transition-colors">
-                                            {item.title}
-                                        </p>
-                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                            <item.icon className="w-3 h-3" />
-                                            <span>{item.time}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <Card className="border-0 shadow-sm bg-card">
+                <CardHeader>
+                    <CardTitle className="text-lg">Website Visitors</CardTitle>
+                    <CardDescription>
+                        Traffic overview for the last 30 days
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="pl-2">
+                    <VisitorChart data={overviewData?.visitorInsights || []} />
+                </CardContent>
+            </Card>
 
             {/* Row 2: Secondary Charts */}
             <div className="grid gap-5 md:grid-cols-3">
                 <Card className="border-0 shadow-sm bg-card">
                     <CardHeader>
-                        <CardTitle className="text-base">Booking Inquiries</CardTitle>
-                        <CardDescription>Weekly trend</CardDescription>
+                        <CardTitle className="text-base">Device Types</CardTitle>
+                        <CardDescription>User device breakdown</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <InquiryChart data={weeklyBookings} />
+                        <DeviceChart data={overviewData?.deviceTypes || { desktop: 0, mobile: 0, tablet: 0 }} />
                     </CardContent>
                 </Card>
                 <Card className="border-0 shadow-sm bg-card">
@@ -266,7 +210,7 @@ export default function Dashboard() {
                         <CardDescription>By visitor count</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <CountryChart />
+                        <CountryChart data={overviewData?.countries || []} />
                     </CardContent>
                 </Card>
                 <Card className="border-0 shadow-sm bg-card">
@@ -275,32 +219,21 @@ export default function Dashboard() {
                         <CardDescription>Where users come from</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <TrafficChart />
+                        <TrafficChart data={overviewData?.trafficSources || []} />
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Row 3: Popular Packages & Devices */}
-            <div className="grid gap-5 lg:grid-cols-3">
-                <Card className="lg:col-span-2 border-0 shadow-sm bg-card">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Popular Tour Packages</CardTitle>
-                        <CardDescription>Most viewed and booked packages this month</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <PopularPackagesTable />
-                    </CardContent>
-                </Card>
-                <Card className="border-0 shadow-sm bg-card">
-                    <CardHeader>
-                        <CardTitle className="text-base">Device Types</CardTitle>
-                        <CardDescription>User device breakdown</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <DeviceChart />
-                    </CardContent>
-                </Card>
-            </div>
+            {/* Row 3: Booking Inquiries */}
+            <Card className="border-0 shadow-sm bg-card">
+                <CardHeader>
+                    <CardTitle className="text-base">Booking Inquiries</CardTitle>
+                    <CardDescription>Weekly trend</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <InquiryChart data={weeklyBookings} />
+                </CardContent>
+            </Card>
         </div>
     );
 }

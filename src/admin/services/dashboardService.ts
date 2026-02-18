@@ -31,6 +31,42 @@ export interface DashboardStatsResponse {
   path: string;
 }
 
+export interface Country {
+  country: string;
+  activeUsers: number;
+}
+
+export interface DeviceTypes {
+  desktop: number;
+  mobile: number;
+  tablet: number;
+}
+
+export interface VisitorInsight {
+  date: string;
+  activeUsers: number;
+}
+
+export interface TrafficSource {
+  source: string;
+  activeUsers: number;
+}
+
+export interface DashboardOverview {
+  countries: Country[];
+  deviceTypes: DeviceTypes;
+  visitorInsights: VisitorInsight[];
+  trafficSources: TrafficSource[];
+}
+
+export interface DashboardOverviewResponse {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  data: DashboardOverview;
+  timestamp: string;
+  path: string;
+}
 export const dashboardService = {
   /**
    * Get dashboard analytics (weekly bookings chart data)
@@ -50,5 +86,13 @@ export const dashboardService = {
       ENDPOINTS.dashboardStats
     );
     return data;
+  },
+
+  getOverview: async (): Promise<DashboardOverview> => {
+    const response = await axiosInstance.get<DashboardOverviewResponse>(
+      ENDPOINTS.GoogleAnalytics
+    );
+
+    return response.data.data;
   },
 };

@@ -121,6 +121,7 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
   // Dashboard
   dashboardAnalytics: "/dashboard/analytics",
   dashboardStats: "/dashboard/stats",
+  GoogleAnalytics: "/dashboard/overview",
 
 
 

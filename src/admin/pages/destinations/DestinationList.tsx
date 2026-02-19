@@ -321,7 +321,7 @@ export default function DestinationList() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col gap-1 min-w-0 flex-1">
-                                                    <span className="font-semibold text-foreground truncate">
+                                                    <span className="font-semibold text-foreground break-all">
                                                         {(item as { title?: string; name?: string }).title || (item as { name?: string }).name || "Untitled"}
                                                     </span>
                                                     {(item as { subtitle?: string; excerpt?: string }).subtitle || (item as { excerpt?: string }).excerpt ? (
@@ -347,7 +347,7 @@ export default function DestinationList() {
                                                 <div className="relative">
                                                     <Switch
                                                         checked={viewMode === "published"}
-                                                        onCheckedChange={() => handleTogglePublish(item.id, viewMode === "published")}
+                                                        onCheckedChange={() => handleTogglePublish(String(item.id), viewMode === "published")}
                                                         className="data-[state=checked]:bg-green-500"
                                                         disabled={statusUpdatingId === item.id}
                                                     />
@@ -408,7 +408,7 @@ export default function DestinationList() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                                                                onClick={() => setDeleteId(item.id)}
+                                                                onClick={() => setDeleteId(String(item.id))}
                                                                 disabled={deleteMutation.isPending && deleteId === item.id}
                                                             >
                                                                 <ButtonLoader loading={deleteMutation.isPending && deleteId === item.id}>

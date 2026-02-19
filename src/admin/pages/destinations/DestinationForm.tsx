@@ -543,17 +543,17 @@ export default function DestinationForm() {
           {/* Page Header with Buttons (shown when not scrolled) */}
           <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
             <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 flex-1 min-w-0">
                 <Button
                   variant="outline"
                   size="icon"
                   onClick={() => navigate('/admin/destinations')}
-                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted shrink-0"
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
-                <div>
-                  <h1 className="text-2xl font-bold text-foreground">
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-2xl font-bold text-foreground break-all">
                     {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
                   </h1>
                   <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
@@ -564,7 +564,7 @@ export default function DestinationForm() {
               </div>
               <Button
                 onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md shrink-0"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
@@ -577,7 +577,7 @@ export default function DestinationForm() {
           {/* Title only (shown when scrolled) */}
           <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">
+              <h1 className="text-2xl font-bold text-foreground break-all">
                 {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
               </h1>
               <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
@@ -600,14 +600,14 @@ export default function DestinationForm() {
                     {form.watch('title')?.length || 0}/100
                   </span>
                 </div>
-                <Input 
+                <Textarea 
                   {...form.register('title', { 
                     required: 'Title is required',
                     maxLength: { value: 100, message: 'Title must be 100 characters or less' }
                   })} 
                   placeholder="e.g. Anuradhapura"
                   maxLength={100}
-                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
+                  className={`min-h-[60px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary break-words ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -623,16 +623,16 @@ export default function DestinationForm() {
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
                   <span className="text-xs text-muted-foreground">
-                    {form.watch('excerpt')?.length || 0}/100
+                    {form.watch('excerpt')?.length || 0}/200
                   </span>
                 </div>
                 <Textarea 
                   {...form.register('excerpt', { 
                     required: 'Excerpt is required',
-                    maxLength: { value: 100, message: 'Excerpt must be 100 characters or less' }
+                    maxLength: { value: 200, message: 'Excerpt must be 200 characters or less' }
                   })} 
                   placeholder="Short description"
-                  maxLength={100}
+                  maxLength={200}
                   className={`min-h-[80px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 

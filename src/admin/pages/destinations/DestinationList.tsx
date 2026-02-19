@@ -325,7 +325,7 @@ export default function DestinationList() {
                                                         {(item as { title?: string; name?: string }).title || (item as { name?: string }).name || "Untitled"}
                                                     </span>
                                                     {(item as { subtitle?: string; excerpt?: string }).subtitle || (item as { excerpt?: string }).excerpt ? (
-                                                        <span className="text-xs text-muted-foreground line-clamp-2">
+                                                        <span className="text-xs text-muted-foreground line-clamp-2 break-all">
                                                             {(item as { subtitle?: string; excerpt?: string }).subtitle || (item as { excerpt?: string }).excerpt}
                                                         </span>
                                                     ) : null}
@@ -377,13 +377,16 @@ export default function DestinationList() {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 onClick={() => window.open(`/destinations/${item.slug || item.id}`, '_blank')}
+                                                                disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
                                                         </TooltipTrigger>
-                                                        <TooltipContent>View</TooltipContent>
+                                                        <TooltipContent>
+                                                            {viewMode === "drafts" ? "Cannot view draft" : "View"}
+                                                        </TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <TooltipProvider>

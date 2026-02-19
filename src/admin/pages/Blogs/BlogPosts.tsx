@@ -37,8 +37,9 @@ export default function BlogPosts() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedBlogs(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftBlogs(currentPage, viewMode === "drafts");
+    // Load both published and draft APIs on page load
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedBlogs(currentPage, true);
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftBlogs(currentPage, true);
 
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;

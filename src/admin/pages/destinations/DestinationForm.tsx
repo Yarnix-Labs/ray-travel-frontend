@@ -235,6 +235,7 @@ export default function DestinationForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [isScrolled, setIsScrolled] = useState(false);
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
   // Determine if destination is published or draft from URL params or default to published
@@ -310,7 +311,7 @@ export default function DestinationForm() {
     { id: 'highlights', label: 'Key highlights' },
   ];
 
-  // Scroll-based navigation detection
+  // Scroll-based navigation detection and button position
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
@@ -327,6 +328,9 @@ export default function DestinationForm() {
       }
 
       setActiveSection(currentSection);
+      
+      // Detect if scrolled past header (show bottom buttons)
+      setIsScrolled(window.scrollY > 100);
     };
 
     handleScroll();
@@ -536,30 +540,50 @@ export default function DestinationForm() {
     <div className="min-h-screen bg-muted/50">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         <div className="flex-1 space-y-6 pb-48">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" onClick={() => navigate('/admin/destinations')} className="h-10 w-10 rounded-lg">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
-                </p>
+          {/* Page Header with Buttons (shown when not scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => navigate('/admin/destinations')}
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div>
+                  <h1 className="text-2xl font-bold text-foreground">
+                    {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                    {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex gap-3">
-              <Button 
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
                   <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Destination'}
                 </ButtonLoader>
               </Button>
+            </div>
+          </div>
+          
+          {/* Title only (shown when scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">
+                {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
+              </p>
             </div>
           </div>
 
@@ -583,7 +607,7 @@ export default function DestinationForm() {
                   })} 
                   placeholder="e.g. Anuradhapura"
                   maxLength={100}
-                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -624,11 +648,11 @@ export default function DestinationForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Specific name</Label>
-                  <Input {...form.register('specificName')} placeholder="specificName" className="h-11" />
+                  <Input {...form.register('specificName')} placeholder="specificName" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
                 <div className="space-y-2">
                   <Label>Best time to visit</Label>
-                  <Input {...form.register('bestTime')} placeholder="e.g. Dec–Mar" className="h-11" />
+                  <Input {...form.register('bestTime')} placeholder="e.g. Dec–Mar" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -643,7 +667,7 @@ export default function DestinationForm() {
                 </div>
                 <div className="space-y-2">
                   <Label>Location</Label>
-                  <Input {...form.register('location')} placeholder="e.g. Central Province" className="h-11" />
+                  <Input {...form.register('location')} placeholder="e.g. Central Province" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -800,7 +824,7 @@ export default function DestinationForm() {
                 highlightFields.map((field, index) => (
                   <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
                     <div className="flex-1 space-y-3">
-                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10" />
+                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
                       <Textarea 
                         {...form.register(`keyHighlights.${index}.description`)} 
                         placeholder="Description" 
@@ -815,6 +839,29 @@ export default function DestinationForm() {
               )}
             </CardContent>
           </Card>
+
+          {/* Floating Action Buttons at Bottom (shown when scrolled) */}
+          <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                variant="outline"
+                onClick={() => navigate('/admin/destinations')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Destination'}
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
+
         </div>
 
         {/* Sidebar Navigation */}

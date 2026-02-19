@@ -589,7 +589,7 @@ export default function BlogPostForm() {
                   })}
                   placeholder="e.g., Top 10 Things to Do in Sri Lanka"
                   maxLength={100}
-                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -616,7 +616,7 @@ export default function BlogPostForm() {
                   })}
                   placeholder="Short summary of the post"
                   maxLength={100}
-                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -685,7 +685,7 @@ export default function BlogPostForm() {
                     <Input
                       {...form.register('readingTime')}
                       placeholder="e.g., 5 min read"
-                      className="h-11 pl-10 bg-background border-border focus:border-primary"
+                      className="h-11 pl-10 bg-background border-border focus:border-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     />
                   </div>
                 </div>
@@ -696,7 +696,7 @@ export default function BlogPostForm() {
                     <Input
                       {...form.register('authorName')}
                       placeholder="e.g., Travel Connection"
-                      className="h-11 pl-10 bg-background border-border focus:border-primary"
+                      className="h-11 pl-10 bg-background border-border focus:border-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     />
                   </div>
                 </div>

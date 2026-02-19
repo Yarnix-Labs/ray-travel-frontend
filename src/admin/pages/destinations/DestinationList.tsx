@@ -38,8 +38,13 @@ export default function DestinationList() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedDestinations(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftDestinations(currentPage, viewMode === "drafts");
+    // Load active tab's full list for display
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedDestinations(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftDestinations(currentPage, viewMode === "drafts");
+    
+    // Fetch page 1 of both lists ONLY for stats counts (lightweight - just meta.total)
+    const { data: publishedStats } = usePublishedDestinations(1, viewMode !== "published"); // Only fetch when not active tab
+    const { data: draftsStats } = useDraftDestinations(1, viewMode !== "drafts"); // Only fetch when not active tab
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
@@ -56,6 +61,11 @@ export default function DestinationList() {
     const handleDelete = async () => {
         if (deleteId) {
             deleteMutation.mutate(deleteId, {
+                onSuccess: () => {
+                    // Refetch both lists and stats to update UI
+                    refetchPublished();
+                    refetchDrafts();
+                },
                 onSettled: () => setDeleteId(null)
             });
         }
@@ -71,25 +81,37 @@ export default function DestinationList() {
         updateStatusMutation.mutate(
             { id, status: newStatus },
             {
-                onSuccess: () => {
+                onSuccess: async () => {
                     setStatusUpdatingId(null);
+                    // Refetch both lists and stats to update UI immediately
+                    await Promise.all([
+                        refetchPublished(),
+                        refetchDrafts()
+                    ]);
                 },
                 onError: () => {
                     setStatusUpdatingId(null);
-                    toast.error("Failed to update status");
+                    // Error toast already shown by axios interceptor
                 },
             }
         );
     };
 
-    // Stats calculation
+    // Stats calculation - use meta.total from lists (efficient: only page 1 for stats)
     const stats = useMemo(() => {
+        const publishedCount = viewMode === "published" 
+            ? publishedData?.meta?.total ?? 0 
+            : publishedStats?.meta?.total ?? 0;
+        const draftsCount = viewMode === "drafts" 
+            ? draftsData?.meta?.total ?? 0 
+            : draftsStats?.meta?.total ?? 0;
+        
         return {
-            total: paginationMeta?.total ?? destinations.length,
-            published: publishedData?.meta?.total ?? 0,
-            drafts: draftsData?.meta?.total ?? 0,
+            total: publishedCount + draftsCount,
+            published: publishedCount,
+            drafts: draftsCount,
         };
-    }, [destinations, paginationMeta, publishedData, draftsData]);
+    }, [viewMode, publishedData?.meta?.total, draftsData?.meta?.total, publishedStats?.meta?.total, draftsStats?.meta?.total]);
 
     // Filtered data (client-side search only)
     const filteredData = useMemo(() => {

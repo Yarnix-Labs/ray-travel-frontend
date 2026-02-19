@@ -70,9 +70,9 @@ export default function BlogPosts() {
                 onSuccess: () => {
                     setStatusUpdatingId(null);
                 },
-                onError: () => {
+                onError: (error: any) => {
                     setStatusUpdatingId(null);
-                    toast.error("Failed to update status");
+                    toast.error(error?.message || "Failed to update status");
                 },
             }
         );

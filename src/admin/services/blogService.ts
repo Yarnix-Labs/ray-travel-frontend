@@ -1,6 +1,7 @@
 import axiosInstance from "@/api";
 import { ApiService } from "./api";
 import { ENDPOINTS } from "@/api/endpoints";
+import { handleApiResponse, handleAxiosError, type ApiResponse } from "./errorHandler";
 
 // Standalone Admin Blog Post interface - separate from public BlogPost
 export interface AdminBlogPost {
@@ -65,17 +66,7 @@ export interface BlogListResponse {
     };
 }
 
-export interface BlogApiResponse {
-    success: boolean;
-    statusCode: number;
-    message: string;
-    data: AdminBlogPost | null;
-    error?: {
-        code: string;
-    };
-    timestamp?: string;
-    path?: string;
-}
+export type BlogApiResponse = ApiResponse<AdminBlogPost>;
 
 class BlogService extends ApiService<AdminBlogPost> {
     constructor() {
@@ -85,42 +76,34 @@ class BlogService extends ApiService<AdminBlogPost> {
     async createBlog(payload: CreateBlogPayload): Promise<AdminBlogPost> {
         try {
             const { data } = await axiosInstance.post<BlogApiResponse>(ENDPOINTS.blogsCreate, payload);
-            
-            // Check if the API response indicates failure
-            if (!data.success || !data.data) {
-                const errorMessage = data.message || "Failed to create blog post";
-                const error = new Error(errorMessage) as Error & { code?: string; statusCode?: number };
-                error.code = data.error?.code;
-                error.statusCode = data.statusCode;
-                throw error;
-            }
-            
-            return data.data;
-        } catch (error: any) {
-            // Re-throw if it's already our custom error
-            if (error.message && (error.code || error.statusCode)) {
-                throw error;
-            }
-            // Otherwise, wrap axios errors
-            const errorMessage = error.response?.data?.message || error.message || "Failed to create blog post";
-            const customError = new Error(errorMessage) as Error & { code?: string; statusCode?: number };
-            customError.code = error.response?.data?.error?.code;
-            customError.statusCode = error.response?.status || error.statusCode;
-            throw customError;
+            return handleApiResponse(data, "Failed to create blog post");
+        } catch (error) {
+            handleAxiosError(error, "Failed to create blog post");
+            throw error; // This will never execute, but TypeScript needs it
         }
     }
 
     async updateBlog(id: string | number, payload: CreateBlogPayload): Promise<AdminBlogPost> {
-        const { data } = await axiosInstance.put<{ data?: AdminBlogPost }>(ENDPOINTS.blogsUpdate(id), payload);
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        try {
+            const { data } = await axiosInstance.put<BlogApiResponse>(ENDPOINTS.blogsUpdate(id), payload);
+            return handleApiResponse(data, "Failed to update blog post");
+        } catch (error) {
+            handleAxiosError(error, "Failed to update blog post");
+            throw error; // This will never execute, but TypeScript needs it
+        }
     }
 
     async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminBlogPost> {
-        const { data } = await axiosInstance.put<{ data?: AdminBlogPost }>(
-            ENDPOINTS.blogsStatus(id),
-            { status } satisfies BlogStatusPayload
-        );
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        try {
+            const { data } = await axiosInstance.put<BlogApiResponse>(
+                ENDPOINTS.blogsStatus(id),
+                { status } satisfies BlogStatusPayload
+            );
+            return handleApiResponse(data, "Failed to update blog post status");
+        } catch (error) {
+            handleAxiosError(error, "Failed to update blog post status");
+            throw error; // This will never execute, but TypeScript needs it
+        }
     }
 
     async deleteBlog(id: string | number): Promise<void> {

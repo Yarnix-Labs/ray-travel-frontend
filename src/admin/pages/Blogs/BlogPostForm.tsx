@@ -340,8 +340,10 @@ export default function BlogPostForm() {
   // Only call the API that matches the status parameter
   const { data: post, isLoading: loading } = useBlogById(id, isPublished);
   
-  const { createMutation, updateMutation } = useBlogMutations();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  const { createMutation, updateMutation, updateStatusMutation } = useBlogMutations();
+  const savingContent = createMutation.isPending || updateMutation.isPending;
+  const savingStatus = updateStatusMutation.isPending;
+  const saving = savingContent || savingStatus;
 
   const form = useForm({
     defaultValues: {
@@ -410,7 +412,7 @@ export default function BlogPostForm() {
     };
   }, []);
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: any, targetStatus: "DRAFT" | "PUBLISHED") => {
     const relatedBlogs = Array.isArray(data.relatedBlogs)
       ? data.relatedBlogs.map((x: unknown) => (typeof x === 'number' ? x : Number(x))).filter((n: number) => !Number.isNaN(n))
       : [];
@@ -428,24 +430,59 @@ export default function BlogPostForm() {
     };
 
     if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload }, {
-        onSuccess: () => {
-          toast.success('Blog post updated successfully!');
-          navigate('/admin/blog');
-        },
-        onError: () => {
-          toast.error('Failed to update blog post');
+      // Update existing post content first
+      updateMutation.mutate(
+        { id, data: payload },
+        {
+          onSuccess: () => {
+            // Then update status if needed
+            updateStatusMutation.mutate(
+              { id, status: targetStatus },
+              {
+                onSuccess: () => {
+                  toast.success(
+                    targetStatus === "PUBLISHED"
+                      ? "Blog post saved & published successfully!"
+                      : "Blog post saved as draft successfully!"
+                  );
+                  navigate("/admin/blog");
+                },
+                onError: (error: any) => {
+                  toast.error(error?.message || "Post saved, but failed to update status");
+                },
+              }
+            );
+          },
+          onError: (error: any) => {
+            toast.error(error?.message || "Failed to update blog post");
+          },
         }
-      });
+      );
     } else {
+      // Create new post first
       createMutation.mutate(payload as any, {
-        onSuccess: () => {
-          toast.success('Blog post created successfully!');
-          navigate('/admin/blog');
+        onSuccess: (created) => {
+          // If target is DRAFT, we can just rely on backend default or explicitly set it
+          updateStatusMutation.mutate(
+            { id: created.id, status: targetStatus },
+            {
+              onSuccess: () => {
+                toast.success(
+                  targetStatus === "PUBLISHED"
+                    ? "Blog post created & published successfully!"
+                    : "Blog post created as draft successfully!"
+                );
+                navigate("/admin/blog");
+              },
+              onError: (error: any) => {
+                toast.error(error?.message || "Post created, but failed to update status");
+              },
+            }
+          );
         },
-        onError: () => {
-          toast.error('Failed to create blog post');
-        }
+        onError: (error: any) => {
+          toast.error(error?.message || "Failed to create blog post");
+        },
       });
     }
   };
@@ -490,13 +527,25 @@ export default function BlogPostForm() {
               </div>
             </div>
             <div className="flex gap-3">
+              {/* Save as Draft */}
               <Button
-                onClick={() => form.handleSubmit(onSubmit)()}
+                variant="outline"
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                className="gap-2 h-10 px-5 border-border hover:bg-muted hover:border-primary/50 hover:text-primary transition-colors"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? "Save Draft" : "Save as Draft"}
+                </ButtonLoader>
+              </Button>
+              {/* Save & Publish */}
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Blog Post'}
+                  <Save className="w-4 h-4" /> {isEditMode ? "Save & Publish" : "Save & Publish"}
                 </ButtonLoader>
               </Button>
             </div>

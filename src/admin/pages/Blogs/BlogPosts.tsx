@@ -71,17 +71,19 @@ export default function BlogPosts() {
         updateStatusMutation.mutate(
             { id, status: newStatus },
             {
-                onSuccess: async () => {
+                onSuccess: () => {
                     setStatusUpdatingId(null);
-                    // Explicitly refetch both queries to update UI immediately
-                    await Promise.all([
-                        refetchPublished(),
-                        refetchDrafts()
-                    ]);
+                    // Query invalidation in mutation hook will trigger refetch automatically
+                    // Only refetch the active tab's list for immediate UI update
+                    if (viewMode === "published") {
+                        refetchPublished();
+                    } else {
+                        refetchDrafts();
+                    }
                 },
-                onError: (error: any) => {
+                onError: () => {
                     setStatusUpdatingId(null);
-                    toast.error(error?.message || "Failed to update status");
+                    // Error toast already shown by axios interceptor
                 },
             }
         );

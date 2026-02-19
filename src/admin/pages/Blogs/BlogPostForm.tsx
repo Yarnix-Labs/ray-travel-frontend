@@ -461,14 +461,14 @@ export default function BlogPostForm() {
                   );
                   navigate("/admin/blog");
                 },
-                onError: (error: any) => {
-                  toast.error(error?.message || "Post saved, but failed to update status");
+                onError: () => {
+                  // Error toast already shown by axios interceptor
                 },
               }
             );
           },
-          onError: (error: any) => {
-            toast.error(error?.message || "Failed to update blog post");
+          onError: () => {
+            // Error toast already shown by axios interceptor
           },
         }
       );
@@ -488,14 +488,14 @@ export default function BlogPostForm() {
                 );
                 navigate("/admin/blog");
               },
-              onError: (error: any) => {
-                toast.error(error?.message || "Post created, but failed to update status");
+              onError: () => {
+                // Error toast already shown by axios interceptor
               },
             }
           );
         },
-        onError: (error: any) => {
-          toast.error(error?.message || "Failed to create blog post");
+        onError: () => {
+          // Error toast already shown by axios interceptor
         },
       });
     }

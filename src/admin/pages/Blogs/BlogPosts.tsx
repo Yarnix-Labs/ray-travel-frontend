@@ -60,6 +60,11 @@ export default function BlogPosts() {
     const handleDelete = async () => {
         if (deleteId) {
             deleteMutation.mutate(deleteId, {
+                onSuccess: () => {
+                    // Refetch both lists and stats to update UI
+                    refetchPublished();
+                    refetchDrafts();
+                },
                 onSettled: () => setDeleteId(null)
             });
         }
@@ -71,15 +76,13 @@ export default function BlogPosts() {
         updateStatusMutation.mutate(
             { id, status: newStatus },
             {
-                onSuccess: () => {
+                onSuccess: async () => {
                     setStatusUpdatingId(null);
-                    // Query invalidation in mutation hook will trigger refetch automatically
-                    // Only refetch the active tab's list for immediate UI update
-                    if (viewMode === "published") {
-                        refetchPublished();
-                    } else {
-                        refetchDrafts();
-                    }
+                    // Refetch both lists and stats to update UI immediately
+                    await Promise.all([
+                        refetchPublished(),
+                        refetchDrafts()
+                    ]);
                 },
                 onError: () => {
                     setStatusUpdatingId(null);
@@ -148,7 +151,17 @@ export default function BlogPosts() {
     }
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 relative">
+            {/* Delete Loader Overlay */}
+            {deleteMutation.isPending && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                    <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
+                        <Loader size="xl" />
+                        <p className="text-lg font-semibold text-foreground">Deleting blog post...</p>
+                        <p className="text-sm text-muted-foreground">Please wait</p>
+                    </div>
+                </div>
+            )}
             <div className="p-6 space-y-6 animate-in fade-in duration-500">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

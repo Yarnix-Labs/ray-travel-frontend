@@ -43,8 +43,13 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }: { value: s
       const url = await uploadImage(file);
       setPreview(url);
       onChange(url);
-    } catch {
-      toast.error('Image upload failed. Please try again.');
+    } catch (error: any) {
+      // Extract backend error message if available
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -233,8 +238,13 @@ const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange:
     try {
       const url = await uploadImage(file);
       onChange([...value, url]);
-    } catch {
-      toast.error('Image upload failed.');
+    } catch (error: any) {
+      // Extract backend error message if available
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsUploading(false);
     }

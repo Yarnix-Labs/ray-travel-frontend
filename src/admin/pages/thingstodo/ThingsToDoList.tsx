@@ -24,13 +24,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ThingsToDoList() {
     const navigate = useNavigate();
-    const [deleteId, setDeleteId] = useState<string | null>(null);
-    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [deleteId, setDeleteId] = useState<string | number | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | number | null>(null);
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedThingsToDo(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftThingsToDo(currentPage, viewMode === "drafts");
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedThingsToDo(currentPage, viewMode === "published");
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftThingsToDo(currentPage, viewMode === "drafts");
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
@@ -45,7 +45,7 @@ export default function ThingsToDoList() {
 
     const handleDelete = async () => {
         if (deleteId) {
-            deleteMutation.mutate(deleteId, {
+            deleteMutation.mutate(String(deleteId), {
                 onSettled: () => setDeleteId(null)
             });
         }
@@ -55,14 +55,19 @@ export default function ThingsToDoList() {
         setSearchQuery("");
     };
 
-    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+    const handleTogglePublish = async (id: string | number) => {
         setStatusUpdatingId(id);
-        const newStatus = currentStatus ? "DRAFT" : "PUBLISHED";
+        const newStatus = viewMode === "published" ? "DRAFT" : "PUBLISHED";
         updateStatusMutation.mutate(
-            { id, status: newStatus },
+            { id: String(id), status: newStatus },
             {
-                onSuccess: () => {
+                onSuccess: async () => {
                     setStatusUpdatingId(null);
+                    // Refetch both lists and stats to update UI immediately
+                    await Promise.all([
+                        refetchPublished(),
+                        refetchDrafts()
+                    ]);
                 },
                 onError: () => {
                     setStatusUpdatingId(null);
@@ -295,11 +300,11 @@ export default function ThingsToDoList() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col gap-1 min-w-0 flex-1">
-                                                    <span className="font-semibold text-foreground truncate">
+                                                    <span className="font-semibold text-foreground break-all">
                                                         {(item as { title?: string; name?: string }).title || (item as { name?: string }).name || "Untitled"}
                                                     </span>
                                                     {(item as { excerpt?: string; description?: string }).excerpt || (item as { description?: string }).description ? (
-                                                        <span className="text-xs text-muted-foreground line-clamp-2">
+                                                        <span className="text-xs text-muted-foreground line-clamp-2 break-all">
                                                             {(item as { excerpt?: string; description?: string }).excerpt || (item as { description?: string }).description}
                                                         </span>
                                                     ) : null}
@@ -318,7 +323,7 @@ export default function ThingsToDoList() {
                                                 <div className="relative">
                                                     <Switch
                                                         checked={viewMode === "published"}
-                                                        onCheckedChange={() => handleTogglePublish(item.id, viewMode === "published")}
+                                                        onCheckedChange={() => handleTogglePublish(item.id)}
                                                         className="data-[state=checked]:bg-green-500"
                                                         disabled={statusUpdatingId === item.id}
                                                     />
@@ -348,13 +353,16 @@ export default function ThingsToDoList() {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
+                                                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 onClick={() => window.open(`/things-to-do/${item.slug || item.id}`, '_blank')}
+                                                                disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
                                                         </TooltipTrigger>
-                                                        <TooltipContent>View</TooltipContent>
+                                                        <TooltipContent>
+                                                            {viewMode === "drafts" ? "Cannot view draft" : "View"}
+                                                        </TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <TooltipProvider>

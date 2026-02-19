@@ -515,8 +515,8 @@ export default function BlogPostForm() {
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
         <div className="flex-1 space-y-6 pb-48">
-          {/* Page Header with Back Button and Actions */}
-          <div className="flex items-center justify-between mb-6">
+          {/* Page Header with Back Button - Sticky */}
+          <div className="sticky top-0 z-50 bg-muted/50 backdrop-blur-sm py-4 -mx-6 px-6 mb-6 border-b border-border/50">
             <div className="flex items-center gap-4">
               <Button
                 variant="outline"
@@ -535,18 +535,6 @@ export default function BlogPostForm() {
                   {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
                 </p>
               </div>
-            </div>
-            <div className="flex gap-3">
-              {/* Save Changes */}
-              <Button
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
-                disabled={saving}
-              >
-                <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> Save Changes
-                </ButtonLoader>
-              </Button>
             </div>
           </div>
 
@@ -783,6 +771,24 @@ export default function BlogPostForm() {
               </div> */}
             </CardContent>
           </Card>
+
+          {/* Floating Save Button at Bottom */}
+          <div className="sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                {isEditMode ? 'Make sure all changes are saved' : 'Save your blog post when ready'}
+              </div>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save Changes
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
 
         </div>
 

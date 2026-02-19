@@ -32,8 +32,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BlogPosts() {
     const navigate = useNavigate();
-    const [deleteId, setDeleteId] = useState<string | null>(null);
-    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [deleteId, setDeleteId] = useState<string | number | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | number | null>(null);
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -60,7 +60,7 @@ export default function BlogPosts() {
         }
     };
 
-    const handleTogglePublish = async (id: string) => {
+    const handleTogglePublish = async (id: string | number) => {
         setStatusUpdatingId(id);
         const newStatus = viewMode === "published" ? "DRAFT" : "PUBLISHED";
         updateStatusMutation.mutate(

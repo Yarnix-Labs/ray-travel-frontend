@@ -1,21 +1,39 @@
 import axiosInstance from "@/api";
 import { ApiService } from "./api";
 import { ENDPOINTS } from "@/api/endpoints";
-import type { BlogPost } from "@/lib/data/blogPosts";
 
-export interface AdminBlogPost extends BlogPost {
+// Standalone Admin Blog Post interface - separate from public BlogPost
+export interface AdminBlogPost {
+    // Core fields (same as BlogPost but independent)
+    id: number;
+    slug: string;
+    title: string;
+    excerpt: string;
+    readingTime: string;
+    coverImage: string;
+    tags: string[];
+    views: number;
+    content: string;
+    publishedAt: string;
+    createdAt: string;
+    updatedAt: string;
+    authorName: string;
+    
+    // Additional fields used in admin forms
+    category?: string;
+    
+    // Admin-specific fields
     published?: boolean;
-    publishedAt?: string;
     headerTitle?: string;
     headerImage?: string;
     contentBlocks?: { type?: string; content?: string; title?: string; image?: string; description?: string }[];
-    /** API create/update shape */
-    coverImage?: string;
-    readingTime?: string;
-    authorName?: string;
     relatedBlogs?: number[];
     images?: string[];
-    tags?: string[];
+    
+    // Fallback fields for backward compatibility (API might return these)
+    image?: string; // fallback for coverImage
+    readTime?: string; // fallback for readingTime
+    author?: string; // fallback for authorName
 }
 
 export interface CreateBlogPayload {

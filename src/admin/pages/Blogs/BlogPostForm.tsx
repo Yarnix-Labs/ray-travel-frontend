@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
-import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
+import { Textarea } from '@/components/ui/textarea';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBlogById, useBlogMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
@@ -674,7 +674,7 @@ export default function BlogPostForm() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Full Content (HTML) <span className="text-destructive">*</span></Label>
+                <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
                 <Controller
                   control={form.control}
                   name="content"
@@ -683,15 +683,20 @@ export default function BlogPostForm() {
                     minLength: { value: 10, message: 'Content must be at least 10 characters' }
                   }}
                   render={({ field }) => (
-                    <TiptapEditor
-                      value={field.value}
-                      onChange={(val) => {
-                        field.onChange(val);
-                        if (val?.trim() && val.trim().length >= 10) {
+                    <Textarea
+                      {...field}
+                      placeholder="Write your blog content here..."
+                      className={`min-h-[300px] text-base bg-background border-2 focus:ring-1 focus:ring-primary resize-y ${
+                        form.formState.errors.content 
+                          ? 'border-destructive focus:border-destructive' 
+                          : 'border-border focus:border-primary'
+                      }`}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (e.target.value?.trim() && e.target.value.trim().length >= 10) {
                           form.clearErrors('content');
                         }
                       }}
-                      placeholder="Write your blog content here..."
                     />
                   )}
                 />
@@ -700,7 +705,7 @@ export default function BlogPostForm() {
                     <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground">The main content of your blog post with full HTML formatting</p>
+                <p className="text-xs text-muted-foreground">The main content of your blog post</p>
               </div>
             </CardContent>
           </Card>

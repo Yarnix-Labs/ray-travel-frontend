@@ -560,10 +560,19 @@ export default function BlogPostForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Blog Title <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Blog Title <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('title')?.length || 0}/100
+                  </span>
+                </div>
                 <Input
-                  {...form.register('title', { required: 'Blog title is required' })}
+                  {...form.register('title', { 
+                    required: 'Blog title is required',
+                    maxLength: { value: 100, message: 'Blog title must be 100 characters or less' }
+                  })}
                   placeholder="e.g., Top 10 Things to Do in Sri Lanka"
+                  maxLength={100}
                   className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
@@ -578,10 +587,19 @@ export default function BlogPostForm() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('excerpt')?.length || 0}/100
+                  </span>
+                </div>
                 <Input
-                  {...form.register('excerpt', { required: 'Excerpt is required' })}
+                  {...form.register('excerpt', { 
+                    required: 'Excerpt is required',
+                    maxLength: { value: 100, message: 'Excerpt must be 100 characters or less' }
+                  })}
                   placeholder="Short summary of the post"
+                  maxLength={100}
                   className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 

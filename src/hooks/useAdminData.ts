@@ -216,6 +216,13 @@ export const useBlogById = (id: string | undefined, isPublished: boolean = true)
     });
 };
 
+export const useBlogStats = () => {
+    return useQuery({
+        queryKey: ["blogs", "stats"],
+        queryFn: () => blogService.getStats(),
+    });
+};
+
 export const useBlogMutations = () => {
     const queryClient = useQueryClient();
 
@@ -245,6 +252,7 @@ export const useBlogMutations = () => {
             blogService.updateStatus(id, status),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["blogs"] });
+            queryClient.invalidateQueries({ queryKey: ["blogs", "stats"] }); // Invalidate stats to update counts
             toast.success("Blog post status updated successfully");
         },
     });

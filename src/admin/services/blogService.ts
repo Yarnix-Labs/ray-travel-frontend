@@ -66,6 +66,12 @@ export interface BlogListResponse {
     };
 }
 
+export interface BlogStats {
+    total: number;
+    published: number;
+    drafts: number;
+}
+
 export type BlogApiResponse = ApiResponse<AdminBlogPost>;
 
 class BlogService extends ApiService<AdminBlogPost> {
@@ -132,6 +138,16 @@ class BlogService extends ApiService<AdminBlogPost> {
     async getDraftById(id: string | number): Promise<AdminBlogPost> {
         const { data } = await axiosInstance.get<{ data?: AdminBlogPost }>(ENDPOINTS.blogsDraftById(id));
         return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+    }
+
+    async getStats(): Promise<BlogStats> {
+        try {
+            const { data } = await axiosInstance.get<ApiResponse<BlogStats>>(ENDPOINTS.blogsStats);
+            return handleApiResponse(data, "Failed to fetch blog stats");
+        } catch (error) {
+            handleAxiosError(error, "Failed to fetch blog stats");
+            throw error; // This will never execute, but TypeScript needs it
+        }
     }
 }
 

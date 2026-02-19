@@ -346,6 +346,7 @@ export default function BlogPostForm() {
   const isPublished = statusParam === 'draft' ? false : true;
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [isScrolled, setIsScrolled] = useState(false);
 
   // Only call the API that matches the status parameter
   const { data: post, isLoading: loading } = useBlogById(id, isPublished);
@@ -395,7 +396,7 @@ export default function BlogPostForm() {
     { id: 'metadata', label: 'Metadata & SEO' }
   ];
 
-  // Scroll-based navigation detection
+  // Scroll-based navigation detection and button position
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
@@ -412,6 +413,9 @@ export default function BlogPostForm() {
       }
 
       setActiveSection(currentSection);
+      
+      // Detect if scrolled past header (show bottom buttons)
+      setIsScrolled(window.scrollY > 100);
     };
 
     handleScroll();
@@ -515,26 +519,50 @@ export default function BlogPostForm() {
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
         <div className="flex-1 space-y-6 pb-48">
-          {/* Page Header with Back Button - Sticky */}
-          <div className="sticky top-0 z-50 bg-muted/50 backdrop-blur-sm py-4 -mx-6 px-6 mb-6 border-b border-border/50">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/admin/blog')}
-                className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
-                  {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
-                </p>
+          {/* Page Header with Buttons (shown when not scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => navigate('/admin/blog')}
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div>
+                  <h1 className="text-2xl font-bold text-foreground">
+                    {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                    {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
+                  </p>
+                </div>
               </div>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save Changes
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
+          
+          {/* Title only (shown when scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">
+                {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
+              </p>
             </div>
           </div>
 
@@ -772,12 +800,16 @@ export default function BlogPostForm() {
             </CardContent>
           </Card>
 
-          {/* Floating Save Button at Bottom */}
-          <div className="sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                {isEditMode ? 'Make sure all changes are saved' : 'Save your blog post when ready'}
-              </div>
+          {/* Floating Action Buttons at Bottom (shown when scrolled) */}
+          <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                variant="outline"
+                onClick={() => navigate('/admin/blog')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
               <Button
                 onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"

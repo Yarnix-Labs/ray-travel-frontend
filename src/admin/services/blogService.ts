@@ -47,14 +47,49 @@ export interface BlogListResponse {
     };
 }
 
+export interface BlogApiResponse {
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: AdminBlogPost | null;
+    error?: {
+        code: string;
+    };
+    timestamp?: string;
+    path?: string;
+}
+
 class BlogService extends ApiService<AdminBlogPost> {
     constructor() {
         super(ENDPOINTS.blogs);
     }
 
     async createBlog(payload: CreateBlogPayload): Promise<AdminBlogPost> {
-        const { data } = await axiosInstance.post<{ data?: AdminBlogPost }>(ENDPOINTS.blogsCreate, payload);
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        try {
+            const { data } = await axiosInstance.post<BlogApiResponse>(ENDPOINTS.blogsCreate, payload);
+            
+            // Check if the API response indicates failure
+            if (!data.success || !data.data) {
+                const errorMessage = data.message || "Failed to create blog post";
+                const error = new Error(errorMessage) as Error & { code?: string; statusCode?: number };
+                error.code = data.error?.code;
+                error.statusCode = data.statusCode;
+                throw error;
+            }
+            
+            return data.data;
+        } catch (error: any) {
+            // Re-throw if it's already our custom error
+            if (error.message && (error.code || error.statusCode)) {
+                throw error;
+            }
+            // Otherwise, wrap axios errors
+            const errorMessage = error.response?.data?.message || error.message || "Failed to create blog post";
+            const customError = new Error(errorMessage) as Error & { code?: string; statusCode?: number };
+            customError.code = error.response?.data?.error?.code;
+            customError.statusCode = error.response?.status || error.statusCode;
+            throw customError;
+        }
     }
 
     async updateBlog(id: string | number, payload: CreateBlogPayload): Promise<AdminBlogPost> {

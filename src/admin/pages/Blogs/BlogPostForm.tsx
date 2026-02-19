@@ -337,7 +337,14 @@ export default function BlogPostForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
 
-  const { data: post, isLoading: loading } = useBlogById(id, isPublished);
+  // Load both published and draft APIs
+  const { data: publishedPost, isLoading: loadingPublished } = useBlogById(id, true);
+  const { data: draftPost, isLoading: loadingDraft } = useBlogById(id, false);
+  
+  // Use the appropriate post based on status, or fallback to whichever is available
+  const post = isPublished ? publishedPost : draftPost;
+  const loading = loadingPublished || loadingDraft;
+  
   const { createMutation, updateMutation } = useBlogMutations();
   const saving = createMutation.isPending || updateMutation.isPending;
 

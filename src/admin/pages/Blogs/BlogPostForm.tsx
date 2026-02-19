@@ -527,25 +527,14 @@ export default function BlogPostForm() {
               </div>
             </div>
             <div className="flex gap-3">
-              {/* Save as Draft */}
+              {/* Save Changes */}
               <Button
-                variant="outline"
                 onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
-                className="gap-2 h-10 px-5 border-border hover:bg-muted hover:border-primary/50 hover:text-primary transition-colors"
-                disabled={saving}
-              >
-                <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? "Save Draft" : "Save as Draft"}
-                </ButtonLoader>
-              </Button>
-              {/* Save & Publish */}
-              <Button
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "PUBLISHED"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? "Save & Publish" : "Save & Publish"}
+                  <Save className="w-4 h-4" /> Save Changes
                 </ButtonLoader>
               </Button>
             </div>

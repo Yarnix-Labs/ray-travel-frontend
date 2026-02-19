@@ -34,7 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DestinationList() {
     const navigate = useNavigate();
     const [deleteId, setDeleteId] = useState<string | null>(null);
-    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | number | null>(null);
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -75,11 +75,11 @@ export default function DestinationList() {
         setSearchQuery("");
     };
 
-    const handleTogglePublish = async (id: string, currentStatus: boolean) => {
+    const handleTogglePublish = async (id: string | number) => {
         setStatusUpdatingId(id);
-        const newStatus = currentStatus ? "DRAFT" : "PUBLISHED";
+        const newStatus = viewMode === "published" ? "DRAFT" : "PUBLISHED";
         updateStatusMutation.mutate(
-            { id, status: newStatus },
+            { id: String(id), status: newStatus },
             {
                 onSuccess: async () => {
                     setStatusUpdatingId(null);
@@ -347,7 +347,7 @@ export default function DestinationList() {
                                                 <div className="relative">
                                                     <Switch
                                                         checked={viewMode === "published"}
-                                                        onCheckedChange={() => handleTogglePublish(String(item.id), viewMode === "published")}
+                                                        onCheckedChange={() => handleTogglePublish(item.id)}
                                                         className="data-[state=checked]:bg-green-500"
                                                         disabled={statusUpdatingId === item.id}
                                                     />

@@ -734,7 +734,7 @@ export default function CustomerReviews() {
                                 </Button>
                             </div>
                         )}
-                        <Button variant="secondary" onClick={() => setViewReview(null)}>Close</Button>
+                        
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

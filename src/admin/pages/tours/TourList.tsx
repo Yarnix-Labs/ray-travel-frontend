@@ -44,18 +44,23 @@ export default function TourList() {
   const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Always fetch both lists so tab counts load immediately on page load
   const {
     data: publishedData,
     isLoading: loadingPublished,
     isFetching: fetchingPublished,
     error: publishedError,
-  } = usePublishedTours(currentPage, viewMode === "published");
+  } = usePublishedTours(currentPage);
   const {
     data: draftsData,
     isLoading: loadingDrafts,
     isFetching: fetchingDrafts,
     error: draftsError,
-  } = useDraftTours(currentPage, viewMode === "drafts");
+  } = useDraftTours(currentPage);
+
+  // For counts - also fetch page 1 of each to always have totals in cache
+  const { data: publishedPage1 } = usePublishedTours(1);
+  const { data: draftsPage1 } = useDraftTours(1);
 
   const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
   const isFetching =
@@ -179,14 +184,16 @@ export default function TourList() {
     );
   };
 
-  // Stats calculation
+  // Stats calculation - always available since both queries run on load
   const stats = useMemo(() => {
+    const publishedCount = publishedPage1?.meta?.total ?? publishedData?.meta?.total ?? 0;
+    const draftsCount = draftsPage1?.meta?.total ?? draftsData?.meta?.total ?? 0;
     return {
-      total: paginationMeta?.total ?? tours.length,
-      published: publishedData?.meta?.total ?? 0,
-      drafts: draftsData?.meta?.total ?? 0,
+      total: publishedCount + draftsCount,
+      published: publishedCount,
+      drafts: draftsCount,
     };
-  }, [tours, paginationMeta, publishedData, draftsData]);
+  }, [publishedPage1?.meta?.total, draftsPage1?.meta?.total, publishedData?.meta?.total, draftsData?.meta?.total]);
 
   // Filtered data (client-side search only)
   const filteredData = useMemo(() => {

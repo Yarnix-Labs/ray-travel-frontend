@@ -29,9 +29,14 @@ export default function ThingsToDoList() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedThingsToDo(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftThingsToDo(currentPage, viewMode === "drafts");
+    // Always fetch both lists so tab counts load immediately on page load
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedThingsToDo(currentPage);
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftThingsToDo(currentPage);
     
+    // For counts - fetch page 1 of each to always have totals in cache
+    const { data: publishedPage1 } = usePublishedThingsToDo(1);
+    const { data: draftsPage1 } = useDraftThingsToDo(1);
+
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
     const currentData = viewMode === "published" ? publishedData : draftsData;
@@ -77,14 +82,16 @@ export default function ThingsToDoList() {
         );
     };
 
-    // Stats calculation
+    // Stats calculation - always available since both queries run on load
     const stats = useMemo(() => {
+        const publishedCount = publishedPage1?.meta?.total ?? publishedData?.meta?.total ?? 0;
+        const draftsCount = draftsPage1?.meta?.total ?? draftsData?.meta?.total ?? 0;
         return {
-            total: paginationMeta?.total ?? activities.length,
-            published: publishedData?.meta?.total ?? 0,
-            drafts: draftsData?.meta?.total ?? 0,
+            total: publishedCount + draftsCount,
+            published: publishedCount,
+            drafts: draftsCount,
         };
-    }, [activities, paginationMeta, publishedData, draftsData]);
+    }, [publishedPage1?.meta?.total, draftsPage1?.meta?.total, publishedData?.meta?.total, draftsData?.meta?.total]);
 
     // Filtered data (client-side search only)
     const filteredData = useMemo(() => {

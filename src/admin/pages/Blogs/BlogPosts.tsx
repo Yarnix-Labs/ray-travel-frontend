@@ -37,13 +37,13 @@ export default function BlogPosts() {
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    // Load active tab's full list for display
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedBlogs(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftBlogs(currentPage, viewMode === "drafts");
+    // Always fetch both lists so tab counts load immediately on page load
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedBlogs(currentPage);
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftBlogs(currentPage);
     
-    // Fetch page 1 of both lists ONLY for stats counts (lightweight - just meta.total)
-    const { data: publishedStats } = usePublishedBlogs(1, viewMode !== "published"); // Only fetch when not active tab
-    const { data: draftsStats } = useDraftBlogs(1, viewMode !== "drafts"); // Only fetch when not active tab
+    // For counts - also fetch page 1 of each to always have totals in cache
+    const { data: publishedPage1 } = usePublishedBlogs(1);
+    const { data: draftsPage1 } = useDraftBlogs(1);
 
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
@@ -98,21 +98,17 @@ export default function BlogPosts() {
         setSearchQuery("");
     };
 
-    // Stats calculation - use meta.total from lists (efficient: only page 1 for stats)
+    // Stats calculation - always available since both queries run on load
     const stats = useMemo(() => {
-        const publishedCount = viewMode === "published" 
-            ? publishedData?.meta?.total ?? 0 
-            : publishedStats?.meta?.total ?? 0;
-        const draftsCount = viewMode === "drafts" 
-            ? draftsData?.meta?.total ?? 0 
-            : draftsStats?.meta?.total ?? 0;
+        const publishedCount = publishedPage1?.meta?.total ?? publishedData?.meta?.total ?? 0;
+        const draftsCount = draftsPage1?.meta?.total ?? draftsData?.meta?.total ?? 0;
         
         return {
             total: publishedCount + draftsCount,
             published: publishedCount,
             drafts: draftsCount,
         };
-    }, [viewMode, publishedData?.meta?.total, draftsData?.meta?.total, publishedStats?.meta?.total, draftsStats?.meta?.total]);
+    }, [publishedPage1?.meta?.total, draftsPage1?.meta?.total, publishedData?.meta?.total, draftsData?.meta?.total]);
 
     // Derived Data
     const filteredData = useMemo(() => {

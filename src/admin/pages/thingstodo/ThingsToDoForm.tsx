@@ -402,12 +402,14 @@ export default function ThingsToDoForm() {
             }
           );
         },
-        onError: () => toast.error('Failed to update activity.'),
+        onError: (error: any) => {
+          if (!error.isHandled) toast.error('Failed to update activity.');
+        },
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: (response) => {
-          // Extract ID from response - handle different response structures
+          // ... existing success logic ...
           const activityId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
@@ -422,8 +424,8 @@ export default function ThingsToDoForm() {
                   toast.success('Activity saved as draft.');
                   navigate('/admin/things-to-do');
                 },
-                onError: () => {
-                  toast.success('Activity created, but failed to set as draft.');
+                onError: (error: any) => {
+                  if (!error.isHandled) toast.success('Activity created, but failed to set as draft.');
                   navigate('/admin/things-to-do');
                 },
               }
@@ -436,7 +438,9 @@ export default function ThingsToDoForm() {
             navigate('/admin/things-to-do');
           }
         },
-        onError: () => toast.error('Failed to create activity.'),
+        onError: (error: any) => {
+          if (!error.isHandled) toast.error('Failed to create activity.');
+        },
       });
     }
   };

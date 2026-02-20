@@ -499,6 +499,18 @@ export default function TourForm() {
   // Modal states
   const [isDestinationsModalOpen, setIsDestinationsModalOpen] = useState(false);
   const [isThingsToDoModalOpen, setIsThingsToDoModalOpen] = useState(false);
+  
+  // Scroll state
+  const [isScrolled, setIsScrolled] = useState(false);
+  
+  // Track scroll for header/footer visibility
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Function to fetch destinations
   const fetchDestinations = async () => {
@@ -745,134 +757,89 @@ export default function TourForm() {
 
   const onSubmit = async (data, status: 'PUBLISHED' | 'DRAFT' = 'PUBLISHED') => {
     console.log('onSubmit called with status:', status, 'data:', data);
-    // Frontend validation matching backend DTO requirements
-    if (!data.name?.trim()) {
-      toast.error('Package name is required.');
-      return;
-    }
-    if (!data.heroImage?.trim()) {
-      toast.error('Hero image is required.');
-      return;
-    }
-    if (!data.shortDescription?.trim()) {
-      toast.error('Short description is required.');
-      return;
-    }
-    if (!data.description?.trim()) {
-      toast.error('Description is required.');
-      return;
-    }
-    if (!data.packageType?.trim()) {
-      toast.error('Package type is required.');
-      return;
-    }
-    if (!data.price || isNaN(parseFloat(data.price)) || parseFloat(data.price) < 0) {
-      toast.error('Price must be a valid number greater than or equal to 0.');
-      return;
-    }
-    if (!data.minPeople || isNaN(parseInt(data.minPeople)) || parseInt(data.minPeople) < 1) {
-      toast.error('Minimum people must be at least 1.');
-      return;
-    }
-    if (!data.totalDays || isNaN(parseInt(data.totalDays)) || parseInt(data.totalDays) < 1) {
-      toast.error('Total days must be at least 1.');
-      return;
-    }
-    if (!data.packageDuration?.trim()) {
-      toast.error('Package duration is required.');
-      return;
-    }
-    if (!data.tourRefNumber?.trim()) {
-      toast.error('Tour reference number is required.');
-      form.setError('tourRefNumber', { type: 'required', message: 'Tour reference number is required' });
-      return;
-    }
-    if (!data.days || data.days.length === 0) {
-      toast.error('At least one day is required.');
-      return;
-    }
-
-    // Validate days
-    for (let i = 0; i < data.days.length; i++) {
-      const day = data.days[i];
-      const dayNumber = parseInt(day.dayNumber);
-      if (isNaN(dayNumber) || dayNumber < 1) {
-        toast.error(`Day ${i + 1}: Day number must be at least 1.`);
-        return;
-      }
-      if (!day.topic?.trim()) {
-        toast.error(`Day ${i + 1}: Topic is required.`);
-        return;
-      }
-      if (!day.description?.trim()) {
-        toast.error(`Day ${i + 1}: Description is required.`);
-        return;
-      }
-      if (!day.image?.trim()) {
-        toast.error(`Day ${i + 1}: Day image is required.`);
-        // Set form error for inline display
-        form.setError(`days.${i}.image`, { type: 'required', message: 'Day image is required' });
-        return;
-      }
-    }
-
-    // Build payload matching DTO structure
-    const payload: CreateTourPackagePayload = {
-      name: data.name.trim(),
-      heroImage: data.heroImage.trim(),
-      shortDescription: data.shortDescription?.trim() || undefined,
-      description: data.description.trim(),
-      price: parseFloat(data.price),
-      packageType: data.packageType.trim(),
-      minPeople: parseInt(data.minPeople),
-      totalDays: parseInt(data.totalDays),
-      packageDuration: data.packageDuration.trim(),
-      tourRefNumber: data.tourRefNumber.trim(),
-      extraDetails: data.extraDetails?.trim() || undefined,
-      includes: Array.isArray(data.includes) ? data.includes.filter(item => item?.trim()) : [],
-      excludes: Array.isArray(data.excludes) ? data.excludes.filter(item => item?.trim()) : [],
-      tags: Array.isArray(data.tags) ? data.tags.filter(item => item?.trim()) : [],
-      days: data.days.map((day, index) => ({
-        dayNumber: parseInt(day.dayNumber) || index + 1,
-        location: day.location?.trim() || undefined,
-        topic: day.topic.trim(),
-        subTopic: day.subTopic?.trim() || undefined,
-        image: day.image?.trim() || undefined,
-        description: day.description.trim(),
-        mealPlan: day.mealPlan?.trim() || undefined,
-        accommodation: day.accommodation || false,
-        hotelName: day.hotelName?.trim() || undefined,
-        hotelLocation: day.hotelLocation?.trim() || undefined,
-        roomType: day.roomType?.trim() || undefined,
-        destinationIds: Array.isArray(day.destinationIds) ? day.destinationIds.filter(id => id != null).map(id => typeof id === 'number' ? id : parseInt(String(id))).filter(id => !isNaN(id)) : [],
-        thingToDoIds: Array.isArray(day.thingToDoIds) ? day.thingToDoIds.filter(id => id != null).map(id => typeof id === 'number' ? id : parseInt(String(id))).filter(id => !isNaN(id)) : [],
-      })),
+    // Helper to strip HTML tags
+    const stripHtml = (html: string) => {
+      if (!html) return '';
+      return html.replace(/<[^>]*>?/gm, '');
     };
 
-    console.log("TourForm payload:", payload);
+    // Transform data for API
+    const payload: CreateTourPackagePayload = {
+      ...data,
+      id: isEditMode ? Number(id) : undefined,
+      description: stripHtml(data.description), // Sanitize main description
+      price: parseFloat(data.price),
+      minPeople: parseInt(data.minPeople),
+      totalDays: data.days?.length || 1, // Auto-sync totalDays with itinerary length
+      status: status, // Use the status passed to the function
+      days: data.days.map((day: any) => {
+        // Create a clean day object with only whitelisted properties
+        const { destinations, thingsToDo, ...cleanDay } = day;
+        
+        return {
+          ...cleanDay,
+          description: stripHtml(day.description), // Sanitize day description
+          dayNumber: parseInt(day.dayNumber),
+          // Ensure arrays are present
+          destinationIds: day.destinationIds || [],
+          thingToDoIds: day.thingToDoIds || []
+        };
+      })
+    };
+    
+    console.log('Submitting payload:', payload);
 
-    if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload }, {
+    const handleError = (error: any) => {
+      console.error('Mutation failed:', error);
+      
+      // If global interceptor already handled the toast, don't show another one
+      if (error.isHandled) return;
+
+      let message = 'Failed to save tour package';
+      
+      const responseData = error.response?.data;
+
+      if (responseData) {
+        // User requested priority on 'message' field, but if it's generic "Validation failed", 
+        // we should try to get more specific details from 'errors'
+        const isGenericValidation = responseData.message === 'Validation failed' || 
+                                    responseData.message === 'Bad Request';
+
+        if (responseData.message && !isGenericValidation) {
+           message = responseData.message;
+        } else if (Array.isArray(responseData.errors) && responseData.errors.length > 0) {
+           message = responseData.errors.map((e: any) => e.message || JSON.stringify(e)).join(', ');
+        } else if (responseData.message) {
+           // Fallback to the generic message if no specific errors are found
+           message = responseData.message;
+        } else if (responseData.error) {
+           message = typeof responseData.error === 'string' ? responseData.error : JSON.stringify(responseData.error);
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      
+      toast.error(message);
+    };
+
+    if (isEditMode) {
+      updateMutation.mutate({ id: Number(id), data: payload }, {
         onSuccess: () => {
-          toast.success(`Tour package updated as ${status.toLowerCase()}`);
+          // Refetch to ensure UI is in sync
           navigate('/admin/tours');
         },
-        onError: () => {
-          toast.error("Failed to update tour package.");
-        },
+        onError: handleError
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => {
-          toast.success(`Tour package ${status === 'PUBLISHED' ? 'published' : 'saved as draft'} successfully`);
           navigate('/admin/tours');
         },
-        onError: () => {
-          toast.error("Failed to create tour package.");
-        },
+        onError: handleError
       });
     }
   };
+
 
   if (loading && isEditMode) {
     return (
@@ -954,15 +921,24 @@ export default function TourForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Package Name <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Package Name <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground w-12 text-right">
+                    {form.watch('name')?.length || 0}/100
+                  </span>
+                </div>
                 <Input
-                  {...form.register('name', { required: 'Package name is required' })}
+                  {...form.register('name', { 
+                    required: 'Package name is required',
+                    maxLength: { value: 100, message: 'Name must be 100 characters or less' }
+                  })}
                   placeholder="e.g., Sigiriya & Dambulla Day Tour"
                   className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.name 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
                   }`}
+                  maxLength={100}
                 />
                 {form.formState.errors.name && (
                   <p className="text-sm text-destructive flex items-center gap-1">
@@ -988,15 +964,24 @@ export default function TourForm() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Short Description <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Short Description <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground w-12 text-right">
+                    {form.watch('shortDescription')?.length || 0}/200
+                  </span>
+                </div>
                 <Textarea
-                  {...form.register('shortDescription', { required: 'Short description is required' })}
+                  {...form.register('shortDescription', { 
+                    required: 'Short description is required',
+                    maxLength: { value: 200, message: 'Short description must be 200 characters or less' }
+                  })}
                   placeholder="A brief summary of the tour (1-2 sentences)"
                   className={`min-h-[80px] bg-background border-2 resize-none focus:ring-1 focus:ring-primary ${
                     form.formState.errors.shortDescription 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
                   }`}
+                  maxLength={200}
                 />
                 {form.formState.errors.shortDescription && (
                   <p className="text-sm text-destructive flex items-center gap-1">
@@ -1193,31 +1178,20 @@ export default function TourForm() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
-                <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
+                </div>
+                <div className={`rounded-lg overflow-hidden bg-background ${
                   form.formState.errors.description 
                     ? 'border-destructive' 
                     : 'border-border'
                 }`}>
-                  <Controller
-                    control={form.control}
-                    name="description"
-                    rules={{ required: 'Description is required' }}
-                    render={({ field }) => (
-                      <div className="max-h-[400px] overflow-y-auto">
-                        <TiptapEditor
-                          value={field.value}
-                          onChange={(val) => {
-                            field.onChange(val);
-                            if (val && val.trim()) {
-                              form.clearErrors('description');
-                            }
-                          }}
-                          placeholder="Write the full tour description here..."
-                          className="min-h-[300px]"
-                        />
-                      </div>
-                    )}
+                  <Textarea
+                    {...form.register('description', { 
+                      required: 'Description is required'
+                    })}
+                    placeholder="Write the full tour description here..."
+                    className="min-h-[300px] bg-background resize-y border-2 focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 {form.formState.errors.description && (
@@ -1226,6 +1200,7 @@ export default function TourForm() {
                   </p>
                 )}
               </div>
+
             </CardContent>
           </Card>
 
@@ -1458,30 +1433,15 @@ export default function TourForm() {
                       {/* Description */}
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
-                        <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                        <div className={`rounded-lg overflow-hidden bg-background ${
                           (form.formState.errors.days as any)?.[index]?.description 
                             ? 'border-destructive' 
                             : 'border-border'
                         }`}>
-                          <Controller
-                            control={form.control}
-                            name={`days.${index}.description`}
-                            rules={{ required: true }}
-                            render={({ field }) => (
-                              <div className="max-h-[300px] overflow-y-auto">
-                                <TiptapEditor
-                                  value={field.value}
-                                  onChange={(val) => {
-                                    field.onChange(val);
-                                    if (val && val.trim()) {
-                                      form.clearErrors(`days.${index}.description`);
-                                    }
-                                  }}
-                                  placeholder="Describe the day's activities..."
-                                  className="min-h-[300px]"
-                                />
-                              </div>
-                            )}
+                          <Textarea
+                            {...form.register(`days.${index}.description`, { required: true })}
+                            placeholder="Describe the day's activities..."
+                            className="min-h-[150px] bg-background resize-y border-2 focus:ring-1 focus:ring-primary"
                           />
                         </div>
                         {(form.formState.errors.days as any)?.[index]?.description && (

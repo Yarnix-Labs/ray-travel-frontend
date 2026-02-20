@@ -428,7 +428,7 @@ export default function TourList() {
                           )}
                         </div>
                         <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-semibold text-foreground truncate">
+                          <span className="font-semibold text-foreground break-all">
                             {item.name}
                           </span>
                           <span className="text-xs text-muted-foreground font-mono">
@@ -511,18 +511,21 @@ export default function TourList() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
+                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                 onClick={() =>
                                   window.open(
                                     `/tour-packages/${item.slug}`,
                                     "_blank"
                                   )
                                 }
+                                disabled={viewMode === "drafts"}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>View</TooltipContent>
+                            <TooltipContent>
+                              {viewMode === "drafts" ? "Cannot view draft" : "View"}
+                            </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                         <TooltipProvider>

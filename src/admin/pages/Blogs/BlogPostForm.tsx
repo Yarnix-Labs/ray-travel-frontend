@@ -444,27 +444,21 @@ export default function BlogPostForm() {
     };
 
     if (isEditMode && id) {
-      // Update existing post content first
+      // Update existing post: on success close page (like TourForm), then sync status in background
       updateMutation.mutate(
         { id, data: payload },
         {
           onSuccess: () => {
-            // Then update status if needed
+            toast.success(
+              targetStatus === "PUBLISHED"
+                ? "Blog post saved & published successfully!"
+                : "Blog post saved as draft successfully!"
+            );
+            navigate("/admin/blog");
+            // Sync status in background (no need to wait to leave the page)
             updateStatusMutation.mutate(
               { id, status: targetStatus },
-              {
-                onSuccess: () => {
-                  toast.success(
-                    targetStatus === "PUBLISHED"
-                      ? "Blog post saved & published successfully!"
-                      : "Blog post saved as draft successfully!"
-                  );
-                  navigate("/admin/blog");
-                },
-                onError: () => {
-                  // Error toast already shown by axios interceptor
-                },
-              }
+              { onError: () => {} }
             );
           },
           onError: () => {
@@ -473,10 +467,9 @@ export default function BlogPostForm() {
         }
       );
     } else {
-      // Create new post first
+      // Create new post: navigate after both create + status update succeed (need created id for status)
       createMutation.mutate(payload as any, {
         onSuccess: (created) => {
-          // If target is DRAFT, we can just rely on backend default or explicitly set it
           updateStatusMutation.mutate(
             { id: created.id, status: targetStatus },
             {

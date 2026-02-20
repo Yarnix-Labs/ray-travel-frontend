@@ -97,29 +97,29 @@ const Destinations = () => {
                                                 alt={dest.title}
                                                 className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                                             />
-                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
-                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm line-clamp-1 max-w-[85%] sm:max-w-none">
+                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 right-3 sm:right-4 min-w-0 max-w-[calc(100%-1.5rem)]">
+                                                <span className="inline-block bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm truncate max-w-full" title={dest.title}>
                                                     {dest.title}
                                                 </span>
                                             </div>
                                         </div>
-                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
-                                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
-                                                <div className="flex items-center gap-1 min-w-0">
+                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0 overflow-hidden">
+                                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 min-w-0">
+                                                <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
                                                     <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                                                    <span>Best Time: {dest.bestTime}</span>
+                                                    <span className="truncate" title={dest.bestTime}>Best Time: {dest.bestTime}</span>
                                                 </div>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate" title={dest.title}>
                                                 {dest.title}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3">
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words">
                                                 {dest.excerpt}
                                             </p>
-                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2">
-                                                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0">
+                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2 min-w-0">
+                                                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0 overflow-hidden">
                                                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                                                    <span>{dest.tourCount}+ Tours</span>
+                                                    <span className="truncate">{dest.tourCount}+ Tours</span>
                                                 </div>
                                                 <Link to={`/destinations/${dest.slug}`} className="shrink-0">
                                                     <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary-foreground text-xs sm:text-sm h-8 px-2 sm:h-9 sm:px-3">

@@ -43,7 +43,7 @@ const ThingToDoDetail = () => {
         </div>
       </section>
 
-      {/* Overview Section - left-aligned for consistency across all thingstodo detail pages */}
+      {/* Overview Section - stable layout regardless of content length */}
       <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 bg-muted/30">
         <div className="container mx-auto max-w-4xl">
           <motion.div
@@ -55,9 +55,13 @@ const ThingToDoDetail = () => {
           >
             <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-foreground">Overview</h2>
             <div
-              className="prose prose-sm sm:prose-base prose-lg max-w-none text-left text-muted-foreground leading-relaxed break-words [&_p]:mb-3 [&_p:last-child]:mb-0 [&_p]:break-words [&_li]:break-words [&_td]:break-words"
-              dangerouslySetInnerHTML={{ __html: thingToDo.content || "" }}
-            />
+              className="min-h-[120px] sm:min-h-[140px] max-h-[50vh] overflow-y-auto text-base sm:text-lg text-muted-foreground leading-relaxed break-words text-justify rounded-lg border border-border/50 bg-background/50"
+              aria-label="Overview content"
+            >
+              <p className="whitespace-pre-wrap text-justify hyphens-auto">
+                {thingToDo.overview?.trim() || "No overview available."}
+              </p>
+            </div>
           </motion.div>
           <Link
             to="/things-to-do"
@@ -70,7 +74,7 @@ const ThingToDoDetail = () => {
         </div>
       </section>
 
-      {/* Experience Highlights Section */}
+      {/* Experience Highlights Section - stable layout per card */}
       {thingToDo.experienceHighlight && thingToDo.experienceHighlight.length > 0 && (
         <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6">
           <div className="container mx-auto max-w-6xl">
@@ -78,12 +82,12 @@ const ThingToDoDetail = () => {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="text-2xl sm:text-3xl font-bold text-center mb-8 sm:mb-12 text-foreground"
+              className="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8 text-foreground"
             >
               Experience Highlights
             </motion.h2>
 
-            <div className="space-y-16 sm:space-y-24">
+            <div className="space-y-10 sm:space-y-14">
               {thingToDo.experienceHighlight.map((highlight, index) => (
                 <motion.div
                   key={index}
@@ -91,33 +95,40 @@ const ThingToDoDetail = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.6, delay: index * 0.1 }}
-                  className={`flex flex-col ${index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-8 lg:gap-16 items-center`}
+                  className={`flex flex-col ${index % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-5 sm:gap-6 lg:gap-8 items-stretch`}
                 >
-                  {/* Image */}
-                  <div className="w-full lg:w-1/2 relative">
-                    <div className="relative overflow-hidden rounded-2xl shadow-xl">
+                  {/* Image - reduced size to match design */}
+                  <div className="w-full lg:w-1/2 relative min-h-[180px] sm:min-h-[220px]">
+                    <div className="relative overflow-hidden rounded-xl shadow-lg h-full min-h-[180px] sm:min-h-[220px] md:min-h-[260px]">
                       <img
                         src={highlight.image}
-                        alt={highlight.title}
-                        className="w-full h-[300px] md:h-[400px] object-cover transition-transform duration-700 hover:scale-110"
+                        alt={highlight.title || `Highlight ${index + 1}`}
+                        className="w-full h-full min-h-[180px] sm:min-h-[220px] md:min-h-[260px] max-h-[280px] object-cover transition-transform duration-700 hover:scale-110"
                       />
-                      <div className="absolute top-4 left-4 bg-coral text-white px-4 py-2 rounded-full text-sm font-semibold">
+                      <div className="absolute top-3 left-3 bg-coral text-white px-3 py-1.5 rounded-full text-xs font-semibold">
                         {String(index + 1).padStart(2, '0')}
                       </div>
                     </div>
                   </div>
 
-                  {/* Content */}
-                  <div className="w-full lg:w-1/2 space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-coral/10 rounded-full flex items-center justify-center shrink-0">
-                        <MapPin className="w-5 h-5 sm:w-6 sm:h-6 text-coral" />
+                  {/* Content - title single line, reduced font; stable layout */}
+                  <div className="w-full lg:w-1/2 flex flex-col min-h-[180px] sm:min-h-[200px]">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-h-[2rem]">
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 bg-coral/10 rounded-full flex items-center justify-center shrink-0">
+                        <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-coral" />
                       </div>
-                      <h3 className="text-xl sm:text-2xl font-bold text-foreground">{highlight.title}</h3>
+                      <h3 className="text-base sm:text-lg font-bold text-foreground truncate min-w-0" title={highlight.title?.trim() || undefined}>
+                        {highlight.title?.trim() || `Highlight ${index + 1}`}
+                      </h3>
                     </div>
-                    <p className="text-muted-foreground leading-relaxed text-base sm:text-lg">
-                      {highlight.description}
-                    </p>
+                    <div
+                      className="mt-2 sm:mt-3 min-h-[80px] max-h-[280px] overflow-y-auto text-muted-foreground text-sm sm:text-base leading-relaxed break-words text-justify hyphens-auto rounded-lg border border-border/50 bg-background/50 p-3 sm:p-4 flex-1"
+                      aria-label="Highlight description"
+                    >
+                      <p className="whitespace-pre-wrap">
+                        {highlight.description?.trim() || "No description available."}
+                      </p>
+                    </div>
                   </div>
                 </motion.div>
               ))}

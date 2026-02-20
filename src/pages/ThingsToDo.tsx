@@ -6,9 +6,38 @@ import { Link } from "react-router-dom";
 import { usePublicThingsToDoList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, ArrowRight, Activity } from "lucide-react";
+import { Clock, ArrowRight, Activity, ImageOff } from "lucide-react";
 import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
 import PageLoader from "@/components/PageLoader";
+import type { ThingToDo } from "@/lib/data/thingsToDo";
+
+/** Fixed-height image with fallback when missing or broken. Keeps layout stable. */
+function ActivityCardImage({ activity, className }: { activity: ThingToDo; className?: string }) {
+    const [failed, setFailed] = useState(false);
+    const src = activity.heroImage?.trim() || "";
+    const alt = (activity.title || "Experience").slice(0, 100);
+    const showPlaceholder = !src || failed;
+
+    return (
+        <div className={`w-full h-44 sm:h-48 md:h-52 shrink-0 bg-muted ${className ?? ""}`}>
+            {showPlaceholder ? (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted-foreground px-3">
+                    <ImageOff className="w-8 h-8 sm:w-10 sm:h-10" aria-hidden />
+                    <span className="text-xs sm:text-sm font-medium text-center line-clamp-2 break-words" title={activity.title}>
+                        {activity.title || "Experience"}
+                    </span>
+                </div>
+            ) : (
+                <img
+                    src={src}
+                    alt={alt}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    onError={() => setFailed(true)}
+                />
+            )}
+        </div>
+    );
+}
 
 const ThingsToDo = () => {
     const [page, setPage] = useState(1);
@@ -68,30 +97,28 @@ const ThingsToDo = () => {
                                 >
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <div className="relative overflow-hidden">
-                                            <img
-                                                src={activity.heroImage}
-                                                alt={activity.title}
-                                                className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
-                                            />
-                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
-                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 sm:px-3 sm:py-1 sm:text-sm">
-                                                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                                                    {activity.purpose}
+                                            <ActivityCardImage activity={activity} />
+                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 right-3 sm:right-4 min-w-0">
+                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 sm:px-3 sm:py-1 sm:text-sm max-w-full min-w-0">
+                                                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden />
+                                                    <span className="truncate" title={activity.purpose || undefined}>
+                                                        {activity.purpose?.trim() || "Experience"}
+                                                    </span>
                                                 </span>
                                             </div>
                                         </div>
-                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
-                                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
-                                                <div className="flex items-center gap-1">
-                                                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                                                    <span>{activity.duration}</span>
+                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0">
+                                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 min-w-0">
+                                                <div className="flex items-center gap-1 min-w-0">
+                                                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" aria-hidden />
+                                                    <span className="truncate">{activity.duration?.trim() || "—"}</span>
                                                 </div>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
-                                                {activity.title}
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap min-w-0" title={activity.title || undefined}>
+                                                {activity.title?.trim() || "Untitled experience"}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-1" title={activity.excerpt ?? undefined}>
-                                                {activity.excerpt}
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-1 min-h-[1.25rem] min-w-0 break-words" title={activity.excerpt ?? undefined}>
+                                                {activity.excerpt?.trim() || "—"}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
                                                 <Link to={`/things-to-do/${activity.slug}`} className="w-full">

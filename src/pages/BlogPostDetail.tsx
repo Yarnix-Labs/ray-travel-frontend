@@ -68,10 +68,15 @@ const BlogPostDetail = () => {
             transition={{ duration: 0.6 }}
             className="prose prose-sm sm:prose md:prose-lg max-w-none"
           >
-            <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed">
-              {post.excerpt}
-            </p>
-            <div className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 break-words">
+              {post.title}
+            </h1>
+            {post.excerpt && (
+              <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed break-words">
+                {post.excerpt}
+              </p>
+            )}
+            <div className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg break-words whitespace-pre-line text-justify">
               {post.content}
             </div>
           </motion.div>

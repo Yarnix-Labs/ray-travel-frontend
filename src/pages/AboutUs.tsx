@@ -86,12 +86,12 @@ const AboutUs = () => {
             className="text-center max-w-4xl mx-auto"
           >
             <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-foreground">Our Story</h2>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-4 sm:mb-6">
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-4 sm:mb-6 text-justify">
               Founded in 2015, RAV Lanka Travels began with a simple mission: to share the breathtaking beauty 
               and rich cultural heritage of Sri Lanka with travelers from around the globe. What started as a 
               small family business has grown into one of Sri Lanka's most trusted travel agencies.
             </p>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-justify">
               With over 8 years of experience and thousands of happy travelers, we pride ourselves on creating 
               unforgettable journeys that go beyond typical tourism. Our deep local knowledge, personalized 
               service, and commitment to sustainable travel set us apart.
@@ -189,12 +189,12 @@ const AboutUs = () => {
             </div>
             <div className="w-full lg:w-1/2 space-y-4 sm:space-y-6">
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Our Vision</h2>
-              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg">
+              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg text-justify">
                 To be the leading travel partner for exploring Sri Lanka, known for creating authentic, 
                 sustainable, and transformative travel experiences that connect people with the heart and 
                 soul of this beautiful island.
               </p>
-              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg">
+              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg text-justify">
                 We envision a future where every traveler leaves Sri Lanka with not just memories, but 
                 a deeper understanding and appreciation for its diverse cultures, stunning landscapes, 
                 and warm-hearted people.

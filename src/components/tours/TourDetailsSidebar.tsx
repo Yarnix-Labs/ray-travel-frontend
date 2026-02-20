@@ -6,48 +6,55 @@ interface TourDetailsSidebarProps {
 }
 
 export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => {
+    const tourRef = (packageData.tourRefNumber || (packageData as any).refNo || "").trim() || "Not specified";
+    const packageType = (packageData.packageType || (packageData as any).category || "").trim() || "Not specified";
+    const packageDuration = (packageData.packageDuration || `${packageData.totalDays || 0} Days` || "").trim() || "Not specified";
+    const minPeopleText = typeof packageData.minPeople === "number" && packageData.minPeople > 0
+        ? `${packageData.minPeople} Adult${packageData.minPeople > 1 ? "s" : ""}`
+        : "Not specified";
+
     return (
         <div className="mb-8">
             <h2 className="text-2xl font-bold mb-6 text-foreground">Tour Details</h2>
             <div className="bg-white rounded-xl shadow-sm border p-6">
                 <div className="space-y-6">
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
                             <Tag className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Tour Ref No:</p>
-                            <p className="font-bold text-foreground">{packageData.tourRefNumber || (packageData as any).refNo}</p>
+                            <p className="font-bold text-foreground break-words [overflow-wrap:anywhere]">{tourRef}</p>
                         </div>
                     </div>
 
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
                             <ArrowRight className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Type:</p>
-                            <p className="font-bold text-foreground">{packageData.packageType || (packageData as any).category}</p>
+                            <p className="font-bold text-foreground break-words [overflow-wrap:anywhere]">{packageType}</p>
                         </div>
                     </div>
 
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
                             <Clock className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Package Duration:</p>
-                            <p className="font-bold text-foreground">{packageData.packageDuration || `${packageData.totalDays} Days`}</p>
+                            <p className="font-bold text-foreground break-words [overflow-wrap:anywhere]">{packageDuration}</p>
                         </div>
                     </div>
 
-                    <div className="flex gap-4">
+                    <div className="flex gap-4 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
                             <Users className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Min no. of people:</p>
-                            <p className="font-bold text-foreground uppercase">{packageData.minPeople} Adult</p>
+                            <p className="font-bold text-foreground uppercase break-words [overflow-wrap:anywhere]">{minPeopleText}</p>
                         </div>
                     </div>
                 </div>

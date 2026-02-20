@@ -122,10 +122,11 @@ const TourPackageDetail = () => {
                 const dayImage = day.image || (dayImages[day.dayNumber]?.main) || dayImages[1]?.main || heroImage;
                 return (
                   <ItineraryDayCard
-                    key={day.id || day.dayNumber}
+                    key={day.id || `${day.dayNumber}-${index}`}
                     day={day}
                     image={dayImage}
                     isLast={index === tourPackage.days.length - 1}
+                    fallbackImage={heroImage}
                   />
                 );
               })}

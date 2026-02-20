@@ -48,9 +48,9 @@ const Blog = () => {
       {/* Blog Posts Grid */}
       <section className="py-10 sm:py-14 md:py-24">
         <div className="container mx-auto max-w-6xl px-4">
-          {/* Page title and intro - same style as Tour packages */}
+          {/* Page title and intro: one line for title, one for subtitle */}
           <div className="text-center mb-10 sm:mb-12 md:mb-14">
-            <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">Blog</h1>
+            <h1 className="section-script text-3xl md:text-4xl lg:text-5xl whitespace-nowrap overflow-hidden text-ellipsis max-w-full inline-block">Blog</h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
               Stories, tips and travel inspiration.
             </p>
@@ -58,7 +58,11 @@ const Blog = () => {
 
           {blogPosts.length > 0 ? (
             <>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
+              {/* Single horizontal row: flex-nowrap + overflow-x-auto + scroll-snap */}
+              <div
+                className="flex flex-nowrap gap-5 sm:gap-6 md:gap-8 overflow-x-auto pb-4 -mx-4 px-4 md:-mx-6 md:px-6 scroll-smooth snap-x snap-mandatory [scrollbar-width:thin]"
+                style={{ scrollbarGutter: "stable" }}
+              >
                 {blogPosts.map((post, index) => (
                   <motion.div
                     key={post.id}
@@ -66,6 +70,7 @@ const Blog = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
+                    className="flex-none w-[min(100%,320px)] sm:w-[min(100%,360px)] md:w-[min(100%,380px)] snap-center shrink-0"
                   >
                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                       <div className="relative overflow-hidden">
@@ -74,17 +79,18 @@ const Blog = () => {
                           alt={post.title}
                           className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                         />
-                        <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
-                          <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm">
+                        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 max-w-[calc(100%-1rem)] min-w-0">
+                          <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm block truncate" title={post.slug}>
                             {post.slug}
                           </span>
                         </div>
                       </div>
-                      <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
-                        <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
-                          <div className="flex items-center gap-1">
+                      <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0">
+                        {/* Meta: one line, no wrap */}
+                        <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 flex-nowrap overflow-hidden">
+                          <div className="flex items-center gap-1 shrink-0">
                             <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                            <span>
+                            <span className="whitespace-nowrap">
                               {new Date(post.publishedAt).toLocaleDateString('en-US', {
                                 year: 'numeric',
                                 month: 'long',
@@ -92,26 +98,27 @@ const Blog = () => {
                               })}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 shrink-0">
                             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                            <span>{post.readingTime}</span>
+                            <span className="whitespace-nowrap">{post.readingTime}</span>
                           </div>
                         </div>
-                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
+                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate min-w-0" title={post.title}>
                           {post.title}
                         </h3>
-                        <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3">
+                        <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 truncate min-w-0" title={post.excerpt}>
                           {post.excerpt}
                         </p>
-                        <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
-                          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0">
+                        {/* Footer: one line, no wrap */}
+                        <div className="flex items-center justify-between gap-2 mt-auto pt-3 sm:pt-4 border-t flex-nowrap min-w-0">
+                          <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0 shrink overflow-hidden">
                             <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                             <span className="truncate">{post.authorName}</span>
                           </div>
                           <Link to={`/blog/${post.slug}`} className="shrink-0">
-                            <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary text-xs sm:text-sm h-8 px-2 sm:h-9 sm:px-3">
+                            <Button variant="ghost" size="sm" className="group/btn text-primary hover:text-primary text-xs sm:text-sm h-8 px-2 sm:h-9 sm:px-3 whitespace-nowrap">
                               Read More
-                              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-0.5 sm:ml-1 transition-transform group-hover/btn:translate-x-1" />
+                              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-0.5 sm:ml-1 transition-transform group-hover/btn:translate-x-1 inline" />
                             </Button>
                           </Link>
                         </div>

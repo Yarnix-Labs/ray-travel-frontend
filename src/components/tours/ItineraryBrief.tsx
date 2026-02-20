@@ -17,9 +17,14 @@ export const ItineraryBrief = ({ days }: ItineraryBriefProps) => {
             </h2>
             <div className="border border-border/60 rounded-xl overflow-hidden shadow-sm">
                 {days.map((day, index) => {
-                    const title = day.subTopic
-                        ? `${day.topic} - ${day.subTopic}`
-                        : day.topic;
+                    const topic = (day.topic || "").trim();
+                    const subTopic = (day.subTopic || "").trim();
+                    const title = topic
+                        ? (subTopic ? `${topic} - ${subTopic}` : topic)
+                        : "Itinerary details will be updated soon";
+                    const dayNumber = typeof day.dayNumber === "number" && day.dayNumber > 0
+                        ? day.dayNumber
+                        : index + 1;
 
                     return (
                         <div
@@ -36,14 +41,14 @@ export const ItineraryBrief = ({ days }: ItineraryBriefProps) => {
                                         Day
                                     </span>
                                     <span className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">
-                                        {day.dayNumber}
+                                        {dayNumber}
                                     </span>
                                     <span className="hidden sm:inline text-muted-foreground text-sm">:</span>
                                 </div>
 
                                 {/* Activity */}
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm sm:text-base font-medium text-foreground leading-snug break-words">
+                                    <p className="text-sm sm:text-base font-medium text-foreground leading-snug truncate whitespace-nowrap">
                                         {title}
                                     </p>
                                 </div>

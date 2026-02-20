@@ -52,10 +52,10 @@ const DestinationDetail = () => {
                 <div className="absolute top-0 right-0 w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] bg-primary/5 rounded-full blur-3xl -mr-32 sm:-mr-48 md:-mr-64 -mt-32 sm:-mt-48 md:-mt-64" />
                 <div className="absolute bottom-0 left-0 w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] bg-primary/5 rounded-full blur-3xl -ml-32 sm:-ml-48 md:-ml-64 -mb-32 sm:-mb-48 md:-mb-64" />
 
-                <div className="container mx-auto max-w-6xl px-4 relative z-10">
-                    <div className="grid lg:grid-cols-3 gap-8 sm:gap-10 md:gap-14 lg:gap-16">
+                <div className="container mx-auto max-w-7xl px-4 sm:px-6 relative z-10">
+                    <div className="grid lg:grid-cols-[1fr_400px] gap-10 md:gap-14 lg:gap-20">
                         {/* Left Column: Content */}
-                        <div className="lg:col-span-2">
+                        <div className="min-w-0">
                             <Link to="/destinations" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors mb-6 sm:mb-8 md:mb-10 font-bold text-sm sm:text-base group">
                                 <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
                                 Back to Destinations
@@ -66,35 +66,37 @@ const DestinationDetail = () => {
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
-                                className="mb-12 sm:mb-16 md:mb-20"
+                                className="mb-12 sm:mb-16 md:mb-20 min-w-0"
                             >
-                                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 flex flex-wrap items-baseline gap-2 sm:gap-4">
-                                    <span className="text-primary hero-title-script text-4xl sm:text-5xl md:text-6xl">About</span>
-                                    <span>{destination.title}</span>
+                                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 flex items-baseline gap-2 sm:gap-x-4 min-w-0">
+                                    <span className="text-primary hero-title-script text-4xl sm:text-5xl md:text-6xl shrink-0">About</span>
+                                    <span className="truncate min-w-0" title={destination?.title ?? undefined}>
+                                        {destination?.title || "This Destination"}
+                                    </span>
                                 </h2>
 
                                 {destination.content ? (
-                                    <div className="relative pl-4 sm:pl-6 md:pl-8 border-l-2 border-primary/20">
-                                        <div className="text-muted-foreground leading-relaxed text-base sm:text-lg [&_p]:mb-3 [&_p:last-child]:mb-0"
+                                    <div className="relative pl-4 sm:pl-6 md:pl-8 border-l-2 border-primary/20 min-w-0">
+                                        <div className="text-muted-foreground leading-relaxed text-base sm:text-lg break-words text-justify [&_p]:mb-3 [&_p:last-child]:mb-0 [&_p]:text-justify"
                                             dangerouslySetInnerHTML={{ __html: destination.content }}
                                         />
                                     </div>
                                 ) : (
-                                    <p className="text-muted-foreground leading-relaxed text-base sm:text-lg md:text-xl">
+                                    <p className="text-muted-foreground leading-relaxed text-base sm:text-lg md:text-xl text-justify">
                                         No content available
                                     </p>
                                 )}
                             </motion.div>
 
                             {/* Highlights Section */}
-                            <div className="mb-12 sm:mb-16 md:mb-20">
-                                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 sm:mb-8 md:mb-10 flex items-center gap-2 sm:gap-3">
-                                    <span className="w-8 sm:w-10 md:w-12 h-1 bg-primary rounded-full shrink-0" />
-                                    Key Highlights
-                                </h3>
-                                <div className="grid sm:grid-cols-2 gap-4 sm:gap-5 md:gap-6">
-                                    {destination.keyHighlights && destination.keyHighlights.length > 0 ? (
-                                        destination.keyHighlights.map((highlight, idx) => (
+                            {destination.keyHighlights && destination.keyHighlights.length > 0 && (
+                                <div className="mb-12 sm:mb-16 md:mb-20 min-w-0">
+                                    <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 sm:mb-8 md:mb-10 flex items-center gap-2 sm:gap-3 min-w-0">
+                                        <span className="w-8 sm:w-10 md:w-12 h-1 bg-primary rounded-full shrink-0" />
+                                        <span className="truncate" title="Key Highlights">Key Highlights</span>
+                                    </h3>
+                                    <div className="grid sm:grid-cols-2 gap-4 sm:gap-5 md:gap-6">
+                                        {destination.keyHighlights.map((highlight, idx) => (
                                             <motion.div
                                                 key={idx}
                                                 initial={{ opacity: 0, x: -20 }}
@@ -106,18 +108,15 @@ const DestinationDetail = () => {
                                                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
                                                     <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <h4 className="font-bold text-base sm:text-lg md:text-xl mb-1 sm:mb-2">{highlight.title}</h4>
-                                                    <p className="text-muted-foreground text-sm sm:text-base">{highlight.description}</p>
+                                                <div className="min-w-0 flex-1 overflow-hidden">
+                                                    <h4 className="font-bold text-base sm:text-lg md:text-xl mb-1 sm:mb-2 truncate" title={highlight.title}>{highlight.title || "Highlight"}</h4>
+                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-justify">{highlight.description}</p>
                                                 </div>
                                             </motion.div>
-                                        ))
-                                    ) : (
-                                        <p className="text-muted-foreground col-span-2 text-sm sm:text-base">No highlights available.</p>
-                                    )}
-
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
 
                             {/* Image Gallery */}
                             {/* {destination.gallery && destination.gallery.length > 0 && (
@@ -166,51 +165,52 @@ const DestinationDetail = () => {
                         </div>
 
                         {/* Right Column: Sidebar */}
-                        <div className="lg:col-span-1">
+                        <div className="min-w-0">
                             <div className="sticky top-24 sm:top-28 md:top-32 space-y-6 sm:space-y-8">
-                                <Card className="p-4 sm:p-5 md:p-6 border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative border border-black/[0.03] rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem]">
-                                    <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 bg-primary/5 rounded-full -mr-12 sm:-mr-16 -mt-12 sm:-mt-16 blur-3xl" />
-                                    <CardContent className="p-0 relative z-10">
-                                        <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-5 text-[#1A2B3B]">Start Your Journey</h3>
-                                        <p className="text-muted-foreground mb-4 sm:mb-6 text-sm sm:text-base leading-relaxed">
-                                            Ready to experience the magic of {destination.title}? Let our travel experts craft the perfect itinerary for you.
+                                <Card className="p-6 sm:p-8 md:p-10 border-none shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] bg-white overflow-hidden relative rounded-[2.5rem] sm:rounded-[3rem] min-w-0">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
+                                    <CardContent className="p-0 relative z-10 min-w-0 overflow-hidden">
+                                        <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-5 text-[#1A2B3B] truncate min-w-0" title="Start Your Journey">Start Your Journey</h3>
+                                        <p className="text-muted-foreground mb-4 sm:mb-6 text-sm sm:text-base leading-relaxed break-words text-justify min-w-0">
+                                            Ready to experience the magic of {destination?.title || "this destination"}? Let our travel experts craft the perfect itinerary for you.
                                         </p>
 
-                                        <div className="space-y-4 sm:space-y-5 mb-6 sm:mb-8">
+                                        <div className="space-y-6 sm:space-y-7 mb-8 sm:mb-10">
                                             {[
                                                 { icon: Send, title: "Tailored Itineraries", desc: "Customized just for you" },
                                                 { icon: Clock, title: "Best Timing", desc: "Optimized for your schedule" },
                                                 { icon: CheckCircle2, title: "Expert Guides", desc: "Local knowledge & insights" }
                                             ].map((item, i) => (
-                                                <div key={i} className="flex items-center gap-3 sm:gap-4">
-                                                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-[#E6F7F7] flex items-center justify-center text-primary shrink-0 transition-transform hover:scale-105">
+                                                <div key={i} className="flex items-center gap-4 sm:gap-5">
+                                                    <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl bg-[#E6F7F7] flex items-center justify-center text-primary shrink-0 transition-transform hover:scale-105">
                                                         <item.icon className="w-5 h-5 sm:w-6 sm:h-6" />
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <p className="font-bold text-[#1A2B3B] text-sm sm:text-base">{item.title}</p>
-                                                        <p className="text-xs sm:text-sm text-muted-foreground">{item.desc}</p>
+                                                        <p className="font-bold text-[#1A2B3B] text-sm sm:text-base leading-tight">{item.title}</p>
+                                                        <p className="text-xs sm:text-sm text-muted-foreground mt-1">{item.desc}</p>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
 
                                         <Link to="/tour-packages">
-                                            <Button className="w-full py-4 sm:py-5 md:py-6 text-base sm:text-lg font-bold shadow-xl shadow-primary/20 rounded-xl sm:rounded-2xl bg-primary hover:bg-primary/90 transition-all active:scale-[0.98]">
+                                            <Button className="w-full py-5 sm:py-7 md:py-8 text-base sm:text-lg font-bold shadow-xl shadow-primary/20 rounded-xl sm:rounded-2xl bg-primary hover:bg-primary/90 transition-all active:scale-[0.98]">
                                                 Explore Packages
                                             </Button>
                                         </Link>
                                     </CardContent>
                                 </Card>
 
-                                {/* Explorer's Note */}
-                                <div className="bg-primary/10 backdrop-blur-md rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-6 md:p-8 border border-primary/20 relative overflow-hidden group">
-                                    <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-24 sm:w-32 h-24 sm:h-32 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors" />
-                                    <Sun className="w-8 h-8 sm:w-10 sm:h-10 text-primary mb-3 sm:mb-5 animate-pulse" />
-                                    <h4 className="text-primary hero-title-script text-2xl sm:text-3xl mb-2 sm:mb-3">Explorer's Note</h4>
-                                    <p className="text-sm sm:text-base leading-relaxed italic text-muted-foreground font-medium">
-                                        {destination.explorerNote}
-                                    </p>
-                                </div>
+                                {destination.explorerNote && (
+                                    <div className="bg-primary/10 backdrop-blur-md rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-6 md:p-8 border border-primary/20 relative overflow-hidden group min-w-0">
+                                        <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-24 sm:w-32 h-24 sm:h-32 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors" />
+                                        <Sun className="w-8 h-8 sm:w-10 sm:h-10 text-primary mb-3 sm:mb-5 animate-pulse shrink-0" />
+                                        <h4 className="text-primary hero-title-script text-2xl sm:text-3xl mb-2 sm:mb-3 truncate" title="Explorer's Note">Explorer's Note</h4>
+                                        <p className="text-sm sm:text-base leading-relaxed italic text-muted-foreground font-medium break-words text-justify">
+                                            {destination.explorerNote}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

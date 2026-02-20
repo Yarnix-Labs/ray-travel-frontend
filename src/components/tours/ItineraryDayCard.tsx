@@ -1,21 +1,30 @@
 import { DayItinerary } from "@/lib/data/tourPackages";
 import { ShieldCheck, Car, MapPin, Activity } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 
 interface ItineraryDayCardProps {
     day: DayItinerary;
     image: string;
     isLast: boolean;
+    fallbackImage: string;
 }
 
-export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) => {
+export const ItineraryDayCard = ({ day, image, isLast, fallbackImage }: ItineraryDayCardProps) => {
+    const [imgSrc, setImgSrc] = useState(image || fallbackImage);
+    const [imgFailed, setImgFailed] = useState(false);
     const destinations = day.destinations ?? [];
     const thingsToDo = day.thingsToDo ?? [];
 
     // Build title from topic and subTopic
-    const title = day.subTopic
-        ? `${day.topic} - ${day.subTopic}`
-        : day.topic;
+    const topic = (day.topic || "").trim();
+    const subTopic = (day.subTopic || "").trim();
+    const title = topic
+        ? (subTopic ? `${topic} - ${subTopic}` : topic)
+        : "Journey details will be updated soon";
+    const location = (day.location || "").trim();
+    const safeDayNumber = typeof day.dayNumber === "number" && day.dayNumber > 0 ? day.dayNumber : 1;
+    const descriptionHtml = (day.description || "").trim();
 
     return (
         <div className="flex gap-2 sm:gap-3 md:gap-4 relative group">
@@ -38,18 +47,18 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
 
                     {/* Header */}
                     <div className="relative z-10 border-b border-slate-50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 sm:gap-4 bg-white">
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                             <span className="bg-red-600 text-white font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm rounded shadow-sm whitespace-nowrap shrink-0">
-                                Day - {day.dayNumber}
+                                Day - {safeDayNumber}
                             </span>
-                            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-900 leading-tight break-words min-w-0">
+                            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-900 leading-tight min-w-0 truncate whitespace-nowrap">
                                 {title}
                             </h3>
                         </div>
-                        {day.location && (
+                        {location && (
                             <div className="flex items-center gap-2 text-muted-foreground shrink-0">
                                 <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
-                                <span className="text-xs sm:text-sm truncate">{day.location}</span>
+                                <span className="text-xs sm:text-sm truncate max-w-[220px]">{location}</span>
                             </div>
                         )}
                     </div>
@@ -57,11 +66,15 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                     {/* Body */}
                     <div className="relative z-10 p-4 sm:p-5 md:p-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4 sm:gap-6 md:gap-10">
                         <div className="space-y-3 sm:space-y-4 min-w-0">
-                            {day.description && (
-                                <div
-                                    className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed [&_strong]:font-semibold [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer hover:[&_a]:text-primary/80"
-                                    dangerouslySetInnerHTML={{ __html: day.description }}
-                                />
+                            {descriptionHtml ? (
+                                <div className="max-h-64 overflow-y-auto pr-1">
+                                    <div
+                                        className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed text-justify [text-align-last:left] [hyphens:auto] break-words [overflow-wrap:anywhere] [&_strong]:font-semibold [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer hover:[&_a]:text-primary/80"
+                                        dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+                                    />
+                                </div>
+                            ) : (
+                                <p className="text-muted-foreground">Description will be updated soon.</p>
                             )}
 
                             <div className="mt-4 pt-4 border-t border-slate-100 space-y-3">
@@ -73,14 +86,14 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                                 <Link
                                                     key={dest.id}
                                                     to={`/destinations/${dest.slug}`}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold hover:bg-blue-100 transition-colors border border-blue-100 min-w-0 max-w-full"
                                                 >
                                                     <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                                    {dest.title}
+                                                    <span className="truncate max-w-[220px]">{dest.title}</span>
                                                 </Link>
                                             ))
                                         ) : (
-                                            <span className="text-sm text-muted-foreground">Destinations</span>
+                                            <span className="text-sm text-muted-foreground">No destinations available.</span>
                                         )}
                                     </div>
                                 </div>
@@ -92,14 +105,14 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                                                 <Link
                                                     key={act.id}
                                                     to={`/things-to-do/${act.slug}`}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold hover:bg-green-100 transition-colors border border-green-100 min-w-0 max-w-full"
                                                 >
                                                     <Activity className="w-3.5 h-3.5 shrink-0" />
-                                                    {act.title}
+                                                    <span className="truncate max-w-[220px]">{act.title}</span>
                                                 </Link>
                                             ))
                                         ) : (
-                                            <span className="text-sm text-muted-foreground">Things to Do</span>
+                                            <span className="text-sm text-muted-foreground">No activities available.</span>
                                         )}
                                     </div>
                                 </div>
@@ -107,11 +120,24 @@ export const ItineraryDayCard = ({ day, image, isLast }: ItineraryDayCardProps) 
                         </div>
 
                         <div className="relative h-48 sm:h-56 md:h-64 lg:h-64 lg:min-h-0 shrink-0 rounded-lg overflow-hidden">
-                            <img
-                                src={image}
-                                alt={title}
-                                className="absolute inset-0 w-full h-full object-cover rounded-lg hover:scale-105 transition-transform duration-500"
-                            />
+                            {imgFailed ? (
+                                <div className="absolute inset-0 w-full h-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">
+                                    Image not available
+                                </div>
+                            ) : (
+                                <img
+                                    src={imgSrc}
+                                    alt={title}
+                                    className="absolute inset-0 w-full h-full object-cover rounded-lg hover:scale-105 transition-transform duration-500"
+                                    onError={() => {
+                                        if (imgSrc !== fallbackImage) {
+                                            setImgSrc(fallbackImage);
+                                            return;
+                                        }
+                                        setImgFailed(true);
+                                    }}
+                                />
+                            )}
                         </div>
                     </div>
 

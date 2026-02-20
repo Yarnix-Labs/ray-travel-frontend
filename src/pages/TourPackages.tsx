@@ -102,18 +102,18 @@ const TourPackages = () => {
                                                 </div>
                                             </div>
                                         </Link>
-                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6">
+                                        <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0">
                                             <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                                                 <div className="flex items-center gap-1 min-w-0">
                                                     <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                                                    <span>{tour.totalDays} Day{tour.totalDays !== 1 ? "s" : ""} Tour</span>
+                                                    <span className="truncate">{tour.totalDays} Day{tour.totalDays !== 1 ? "s" : ""} Tour</span>
                                                 </div>
                                                 <span className="font-bold text-primary shrink-0">${tour.price ?? 0}</span>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2">
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap">
                                                 {tour.name}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3">
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 truncate whitespace-nowrap">
                                                 {stripHtmlAndTruncate(tour.shortDescription, 120)}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">

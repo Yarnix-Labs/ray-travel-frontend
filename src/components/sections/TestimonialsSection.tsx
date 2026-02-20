@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { Star, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
 import { usePublicReviewsList } from "@/hooks/usePublicData";
 import type { PublicReview } from "@/api/services/public";
 
@@ -90,6 +90,9 @@ export const TestimonialsSection = () => {
   );
 };
 
+/** Character count above which we consider the review "long" and show expand. ~5 lines ≈ 200–250 chars. */
+const LONG_REVIEW_CHARS = 220;
+
 function TestimonialCard({
   review,
   index,
@@ -97,10 +100,12 @@ function TestimonialCard({
   review: PublicReview;
   index: number;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const name = review.name ?? review.customerName ?? "Customer";
   const rating = Math.min(5, Math.max(0, Number(review.rating) || 5));
   const text = review.comment ?? "";
   const role = review.tourName ? `Tour: ${review.tourName}` : "Customer";
+  const isLongReview = text.length > LONG_REVIEW_CHARS;
 
   return (
     <motion.div
@@ -120,20 +125,51 @@ function TestimonialCard({
           </div>
         </div>
 
-        <div className="bg-card rounded-2xl shadow-lg pt-20 pb-8 px-6 text-center">
-          <div className="flex items-center justify-center gap-1 mb-4">
+        <div className={`bg-card rounded-2xl shadow-lg pt-20 pb-8 px-6 text-center min-w-0 flex flex-col ${expanded ? "min-h-[360px]" : "h-[360px]"}`}>
+          <div className="flex items-center justify-center gap-1 mb-4 flex-shrink-0">
             {Array.from({ length: rating }).map((_, i) => (
               <Star key={i} className="w-5 h-5 text-gold fill-gold" />
             ))}
           </div>
-          {review.title && (
-            <p className="text-sm font-medium text-foreground mb-2">{review.title}</p>
+          {review.title ? (
+            <p className="text-sm font-medium text-foreground mb-2 truncate px-1 flex-shrink-0" title={review.title}>
+              {review.title}
+            </p>
+          ) : (
+            <div className="h-6 mb-2 flex-shrink-0" aria-hidden />
           )}
-          <p className="text-muted-foreground leading-relaxed mb-6 italic">
-            &ldquo;{text}&rdquo;
-          </p>
-          <h4 className="font-bold text-lg text-foreground">{name}</h4>
-          <span className="text-primary font-semibold text-sm uppercase tracking-wider">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <p
+              className={`text-muted-foreground leading-relaxed mb-2 italic break-words ${expanded ? "" : "line-clamp-5"}`}
+              style={expanded ? undefined : { display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden", textOverflow: "ellipsis" }}
+              title={text ? `"${text}"` : undefined}
+            >
+              &ldquo;{text || " "}&rdquo;
+            </p>
+            {isLongReview && (
+              <button
+                type="button"
+                onClick={() => setExpanded((e) => !e)}
+                className="flex items-center justify-center gap-1 text-primary font-medium text-sm hover:underline mt-1 flex-shrink-0 self-center"
+                aria-expanded={expanded}
+                aria-label={expanded ? "Show less" : "Read full review"}
+              >
+                {expanded ? (
+                  <>
+                    <ChevronUp className="w-4 h-4" /> Show less
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-4 h-4" /> Read full review
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+          <h4 className="font-bold text-lg text-foreground truncate flex-shrink-0 min-w-0 px-1 mt-4" title={name}>
+            {name}
+          </h4>
+          <span className="text-primary font-semibold text-sm uppercase tracking-wider truncate flex-shrink-0 min-w-0 block" title={role}>
             {role}
           </span>
         </div>

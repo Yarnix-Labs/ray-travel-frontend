@@ -61,6 +61,7 @@ export default function BlogPosts() {
         if (deleteId) {
             deleteMutation.mutate(deleteId, {
                 onSuccess: () => {
+                    toast.success('Blog post deleted successfully.');
                     // Refetch both lists and stats to update UI
                     refetchPublished();
                     refetchDrafts();
@@ -78,6 +79,7 @@ export default function BlogPosts() {
             {
                 onSuccess: async () => {
                     setStatusUpdatingId(null);
+                    toast.success(newStatus === "PUBLISHED" ? 'Blog post published.' : 'Blog post moved to drafts.');
                     // Refetch both lists and stats to update UI immediately
                     await Promise.all([
                         refetchPublished(),
@@ -322,7 +324,7 @@ export default function BlogPosts() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col gap-0.5 min-w-0">
-                                                    <span className="font-semibold text-foreground truncate">{item.title}</span>
+                                                    <span className="font-semibold text-foreground break-all">{item.title}</span>
                                                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                         <Calendar className="w-3 h-3" /> {item.publishedAt || "Unpublished"}
                                                     </span>
@@ -380,11 +382,12 @@ export default function BlogPosts() {
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/blog/${item.slug || item.id}`, '_blank')}
+                                                                disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
                                                         </TooltipTrigger>
-                                                        <TooltipContent>View</TooltipContent>
+                                                        <TooltipContent>{viewMode === "drafts" ? "Cannot view draft" : "View"}</TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <TooltipProvider>

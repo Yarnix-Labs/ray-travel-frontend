@@ -532,7 +532,7 @@ export default function BlogPostForm() {
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div>
-                  <h1 className="text-2xl font-bold text-foreground">
+              <h1 className="text-2xl font-bold text-foreground break-all">
                     {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
                   </h1>
                   <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
@@ -542,7 +542,7 @@ export default function BlogPostForm() {
                 </div>
               </div>
               <Button
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
@@ -606,16 +606,16 @@ export default function BlogPostForm() {
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
                   <span className="text-xs text-muted-foreground">
-                    {form.watch('excerpt')?.length || 0}/100
+                   {form.watch('excerpt')?.length || 0}/160
                   </span>
                 </div>
                 <Input
                   {...form.register('excerpt', { 
                     required: 'Excerpt is required',
-                    maxLength: { value: 100, message: 'Excerpt must be 100 characters or less' }
+                    maxLength: { value: 160, message: 'Excerpt must be 160 characters or less' }
                   })}
                   placeholder="Short summary of the post"
-                  maxLength={100}
+                  maxLength={160}
                   className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
@@ -811,7 +811,7 @@ export default function BlogPostForm() {
                 <ArrowLeft className="w-4 h-4" /> Back
               </Button>
               <Button
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()}
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >

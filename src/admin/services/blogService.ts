@@ -80,36 +80,21 @@ class BlogService extends ApiService<AdminBlogPost> {
     }
 
     async createBlog(payload: CreateBlogPayload): Promise<AdminBlogPost> {
-        try {
-            const { data } = await axiosInstance.post<BlogApiResponse>(ENDPOINTS.blogsCreate, payload);
-            return handleApiResponse(data, "Failed to create blog post");
-        } catch (error) {
-            handleAxiosError(error, "Failed to create blog post");
-            throw error; // This will never execute, but TypeScript needs it
-        }
+        const { data } = await axiosInstance.post<{ data?: AdminBlogPost }>(ENDPOINTS.blogsCreate, payload);
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async updateBlog(id: string | number, payload: CreateBlogPayload): Promise<AdminBlogPost> {
-        try {
-            const { data } = await axiosInstance.put<BlogApiResponse>(ENDPOINTS.blogsUpdate(id), payload);
-            return handleApiResponse(data, "Failed to update blog post");
-        } catch (error) {
-            handleAxiosError(error, "Failed to update blog post");
-            throw error; // This will never execute, but TypeScript needs it
-        }
+        const { data } = await axiosInstance.put<{ data?: AdminBlogPost }>(ENDPOINTS.blogsUpdate(id), payload);
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminBlogPost> {
-        try {
-            const { data } = await axiosInstance.put<BlogApiResponse>(
-                ENDPOINTS.blogsStatus(id),
-                { status } satisfies BlogStatusPayload
-            );
-            return handleApiResponse(data, "Failed to update blog post status");
-        } catch (error) {
-            handleAxiosError(error, "Failed to update blog post status");
-            throw error; // This will never execute, but TypeScript needs it
-        }
+        const { data } = await axiosInstance.put<{ data?: AdminBlogPost }>(
+            ENDPOINTS.blogsStatus(id),
+            { status } satisfies BlogStatusPayload
+        );
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async deleteBlog(id: string | number): Promise<void> {

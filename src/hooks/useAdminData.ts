@@ -252,7 +252,7 @@ export const useBlogMutations = () => {
             blogService.updateStatus(id, status),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["blogs"] });
-            queryClient.invalidateQueries({ queryKey: ["blogs", "stats"] }); // Invalidate stats to update counts
+            queryClient.invalidateQueries({ queryKey: ["blogs", "stats"] });
             toast.success("Blog post status updated successfully");
         },
     });

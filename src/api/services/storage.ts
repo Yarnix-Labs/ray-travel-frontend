@@ -24,6 +24,7 @@ export const uploadImage = async (file: File): Promise<string> => {
             headers: {
                 "Content-Type": "multipart/form-data",
             },
+            timeout: 60000, // 60 seconds timeout for image uploads
         }
     );
 
@@ -41,6 +42,7 @@ export const uploadAsset = async (file: File): Promise<string> => {
             headers: {
                 "Content-Type": "multipart/form-data",
             },
+            timeout: 60000, // 60 seconds timeout for asset uploads
         }
     );
 

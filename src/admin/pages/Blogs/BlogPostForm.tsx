@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
-import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
+import { Textarea } from '@/components/ui/textarea';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBlogById, useBlogMutations } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
@@ -43,8 +43,13 @@ const ImageUpload = ({ value, onChange, label = '', className = '' }: { value: s
       const url = await uploadImage(file);
       setPreview(url);
       onChange(url);
-    } catch {
-      toast.error('Image upload failed. Please try again.');
+    } catch (error: any) {
+      // Extract backend error message if available
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -233,8 +238,13 @@ const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange:
     try {
       const url = await uploadImage(file);
       onChange([...value, url]);
-    } catch {
-      toast.error('Image upload failed.');
+    } catch (error: any) {
+      // Extract backend error message if available
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -336,10 +346,15 @@ export default function BlogPostForm() {
   const isPublished = statusParam === 'draft' ? false : true;
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [isScrolled, setIsScrolled] = useState(false);
 
+  // Only call the API that matches the status parameter
   const { data: post, isLoading: loading } = useBlogById(id, isPublished);
-  const { createMutation, updateMutation } = useBlogMutations();
-  const saving = createMutation.isPending || updateMutation.isPending;
+  
+  const { createMutation, updateMutation, updateStatusMutation } = useBlogMutations();
+  const savingContent = createMutation.isPending || updateMutation.isPending;
+  const savingStatus = updateStatusMutation.isPending;
+  const saving = savingContent || savingStatus;
 
   const form = useForm({
     defaultValues: {
@@ -381,7 +396,7 @@ export default function BlogPostForm() {
     { id: 'metadata', label: 'Metadata & SEO' }
   ];
 
-  // Scroll-based navigation detection
+  // Scroll-based navigation detection and button position
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
@@ -398,6 +413,9 @@ export default function BlogPostForm() {
       }
 
       setActiveSection(currentSection);
+      
+      // Detect if scrolled past header (show bottom buttons)
+      setIsScrolled(window.scrollY > 100);
     };
 
     handleScroll();
@@ -408,7 +426,7 @@ export default function BlogPostForm() {
     };
   }, []);
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: any, targetStatus: "DRAFT" | "PUBLISHED") => {
     const relatedBlogs = Array.isArray(data.relatedBlogs)
       ? data.relatedBlogs.map((x: unknown) => (typeof x === 'number' ? x : Number(x))).filter((n: number) => !Number.isNaN(n))
       : [];
@@ -426,24 +444,52 @@ export default function BlogPostForm() {
     };
 
     if (isEditMode && id) {
-      updateMutation.mutate({ id, data: payload }, {
-        onSuccess: () => {
-          toast.success('Blog post updated successfully!');
-          navigate('/admin/blog');
-        },
-        onError: () => {
-          toast.error('Failed to update blog post');
+      // Update existing post: on success close page (like TourForm), then sync status in background
+      updateMutation.mutate(
+        { id, data: payload },
+        {
+          onSuccess: () => {
+            toast.success(
+              targetStatus === "PUBLISHED"
+                ? "Blog post saved & published successfully!"
+                : "Blog post saved as draft successfully!"
+            );
+            navigate("/admin/blog");
+            // Sync status in background (no need to wait to leave the page)
+            updateStatusMutation.mutate(
+              { id, status: targetStatus },
+              { onError: () => {} }
+            );
+          },
+          onError: () => {
+            // Error toast already shown by axios interceptor
+          },
         }
-      });
+      );
     } else {
+      // Create new post: navigate after both create + status update succeed (need created id for status)
       createMutation.mutate(payload as any, {
-        onSuccess: () => {
-          toast.success('Blog post created successfully!');
-          navigate('/admin/blog');
+        onSuccess: (created) => {
+          updateStatusMutation.mutate(
+            { id: created.id, status: targetStatus },
+            {
+              onSuccess: () => {
+                toast.success(
+                  targetStatus === "PUBLISHED"
+                    ? "Blog post created & published successfully!"
+                    : "Blog post created as draft successfully!"
+                );
+                navigate("/admin/blog");
+              },
+              onError: () => {
+                // Error toast already shown by axios interceptor
+              },
+            }
+          );
         },
         onError: () => {
-          toast.error('Failed to create blog post');
-        }
+          // Error toast already shown by axios interceptor
+        },
       });
     }
   };
@@ -466,37 +512,50 @@ export default function BlogPostForm() {
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
         <div className="flex-1 space-y-6 pb-48">
-          {/* Page Header with Back Button and Actions */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/admin/blog')}
-                className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
-                  {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
-                </p>
+          {/* Page Header with Buttons (shown when not scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => navigate('/admin/blog')}
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div>
+              <h1 className="text-2xl font-bold text-foreground break-all">
+                    {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                    {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex gap-3">
               <Button
-                onClick={() => form.handleSubmit(onSubmit)()}
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
                 className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Blog Post'}
+                  <Save className="w-4 h-4" /> Save Changes
                 </ButtonLoader>
               </Button>
+            </div>
+          </div>
+          
+          {/* Title only (shown when scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">
+                {isEditMode ? `Edit ${blogTitle || 'Blog Post'}` : 'Create New Blog Post'}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                {isEditMode ? 'Editing existing post' : 'Draft Mode - Fill in the details below'}
+              </p>
             </div>
           </div>
 
@@ -510,11 +569,20 @@ export default function BlogPostForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Blog Title <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Blog Title <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('title')?.length || 0}/100
+                  </span>
+                </div>
                 <Input
-                  {...form.register('title', { required: 'Blog title is required' })}
+                  {...form.register('title', { 
+                    required: 'Blog title is required',
+                    maxLength: { value: 100, message: 'Blog title must be 100 characters or less' }
+                  })}
                   placeholder="e.g., Top 10 Things to Do in Sri Lanka"
-                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  maxLength={100}
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -528,11 +596,20 @@ export default function BlogPostForm() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                   {form.watch('excerpt')?.length || 0}/160
+                  </span>
+                </div>
                 <Input
-                  {...form.register('excerpt', { required: 'Excerpt is required' })}
+                  {...form.register('excerpt', { 
+                    required: 'Excerpt is required',
+                    maxLength: { value: 160, message: 'Excerpt must be 160 characters or less' }
+                  })}
                   placeholder="Short summary of the post"
-                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  maxLength={160}
+                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -601,7 +678,7 @@ export default function BlogPostForm() {
                     <Input
                       {...form.register('readingTime')}
                       placeholder="e.g., 5 min read"
-                      className="h-11 pl-10 bg-background border-border focus:border-primary"
+                      className="h-11 pl-10 bg-background border-border focus:border-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     />
                   </div>
                 </div>
@@ -612,7 +689,7 @@ export default function BlogPostForm() {
                     <Input
                       {...form.register('authorName')}
                       placeholder="e.g., Travel Connection"
-                      className="h-11 pl-10 bg-background border-border focus:border-primary"
+                      className="h-11 pl-10 bg-background border-border focus:border-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     />
                   </div>
                 </div>
@@ -634,7 +711,7 @@ export default function BlogPostForm() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Full Content (HTML) <span className="text-destructive">*</span></Label>
+                <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
                 <Controller
                   control={form.control}
                   name="content"
@@ -643,15 +720,20 @@ export default function BlogPostForm() {
                     minLength: { value: 10, message: 'Content must be at least 10 characters' }
                   }}
                   render={({ field }) => (
-                    <TiptapEditor
-                      value={field.value}
-                      onChange={(val) => {
-                        field.onChange(val);
-                        if (val?.trim() && val.trim().length >= 10) {
+                    <Textarea
+                      {...field}
+                      placeholder="Write your blog content here..."
+                      className={`min-h-[300px] text-base bg-background border-2 focus:ring-1 focus:ring-primary resize-y ${
+                        form.formState.errors.content 
+                          ? 'border-destructive focus:border-destructive' 
+                          : 'border-border focus:border-primary'
+                      }`}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (e.target.value?.trim() && e.target.value.trim().length >= 10) {
                           form.clearErrors('content');
                         }
                       }}
-                      placeholder="Write your blog content here..."
                     />
                   )}
                 />
@@ -660,7 +742,7 @@ export default function BlogPostForm() {
                     <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground">The main content of your blog post with full HTML formatting</p>
+                <p className="text-xs text-muted-foreground">The main content of your blog post</p>
               </div>
             </CardContent>
           </Card>
@@ -710,6 +792,28 @@ export default function BlogPostForm() {
               </div> */}
             </CardContent>
           </Card>
+
+          {/* Floating Action Buttons at Bottom (shown when scrolled) */}
+          <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                variant="outline"
+                onClick={() => navigate('/admin/blog')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save Changes
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
 
         </div>
 

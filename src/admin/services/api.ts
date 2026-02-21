@@ -2,7 +2,7 @@ import axiosInstance from "@/api";
 
 // Generic Type for Entities
 export interface BaseEntity {
-    id: string;
+    id: string | number;
     [key: string]: any;
 }
 

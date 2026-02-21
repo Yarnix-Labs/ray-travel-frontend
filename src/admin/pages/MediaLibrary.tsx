@@ -46,8 +46,8 @@ export default function MediaLibrary() {
     const [editTitle, setEditTitle] = useState("");
     const [editDescription, setEditDescription] = useState("");
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedGallery(currentPage, viewMode === "published");
-    const { data: unpublishedData, isLoading: loadingUnpublished, isFetching: fetchingUnpublished } = useUnpublishedGallery(currentPage, viewMode === "unpublished");
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedGallery(currentPage);
+    const { data: unpublishedData, isLoading: loadingUnpublished, isFetching: fetchingUnpublished } = useUnpublishedGallery(currentPage);
     
     const isLoading = viewMode === "published" ? loadingPublished : loadingUnpublished;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingUnpublished;
@@ -311,7 +311,7 @@ export default function MediaLibrary() {
                 </div>
 
                 {/* Stats Cards */}
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Card className="border border-border bg-white dark:bg-card shadow-sm">
                         <CardContent className="p-4 flex items-center gap-3">
                             <div className="p-2.5 rounded-lg bg-blue-500/10">
@@ -472,7 +472,7 @@ export default function MediaLibrary() {
 
                                         {/* Pagination */}
                                         {paginationMeta && (
-                                            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                                            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border bg-muted/10">
                                                 <div className="text-sm text-muted-foreground">
                                                     Showing {Math.min((currentPage - 1) * paginationMeta.limit + 1, paginationMeta.total)} to {Math.min(currentPage * paginationMeta.limit, paginationMeta.total)} of {paginationMeta.total} records
                                                 </div>
@@ -541,18 +541,10 @@ export default function MediaLibrary() {
 
                 {/* Media Details Dialog */}
                 <Dialog open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
-                    <DialogContent className="max-w-5xl max-h-[95vh] p-0 overflow-hidden gap-0 bg-background border-border">
+                    <DialogContent className="max-w-5xl max-h-[95vh] p-0 overflow-hidden gap-0 bg-background border-border [&>button.absolute]:hidden">
                         <div className="grid grid-cols-1 lg:grid-cols-5 h-full max-h-[95vh]">
-                            {/* Preview Area */}
+                            {/* Preview Area - clean, no overlapping buttons */}
                             <div className="lg:col-span-3 bg-black/95 flex items-center justify-center relative min-h-[300px] lg:min-h-[600px]">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="absolute right-4 top-4 text-white/70 hover:text-white hover:bg-white/10 rounded-full z-10"
-                                    onClick={() => setSelectedItem(null)}
-                                >
-                                    <X className="h-5 w-5" />
-                                </Button>
                                 {selectedItem && (
                                     <img
                                         src={selectedItem.src}
@@ -564,6 +556,24 @@ export default function MediaLibrary() {
 
                             {/* Info Sidebar */}
                             <div className="lg:col-span-2 border-l border-border bg-card flex flex-col max-h-[95vh]">
+                                {/* Sticky Header with title + close */}
+                                <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border bg-card shrink-0">
+                                    <div className="flex flex-col min-w-0">
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Media Details</p>
+                                        <h2 className="text-base font-semibold text-foreground truncate mt-0.5" title={selectedItem?.title}>
+                                            {selectedItem?.title || '—'}
+                                        </h2>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-full mt-0.5"
+                                        onClick={() => setSelectedItem(null)}
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </Button>
+                                </div>
+
                                 {/* Scrollable Content */}
                                 <div className="flex-1 overflow-y-auto p-6">
                                     {isDetailLoading ? (
@@ -572,14 +582,26 @@ export default function MediaLibrary() {
                                         </div>
                                     ) : (
                                         <div className="space-y-6">
+                                            {(() => {
+                                                const TITLE_MAX = 50;
+                                                const DESC_MAX = 200;
+                                                return (
+                                                    <>
                                             {/* Title Section */}
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Title</Label>
+                                                <div className="flex items-center justify-between">
+                                                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Title</Label>
+                                                    <span className={`text-xs tabular-nums ${
+                                                        editTitle.length >= TITLE_MAX ? 'text-destructive font-semibold' :
+                                                        editTitle.length >= TITLE_MAX * 0.8 ? 'text-amber-500' : 'text-muted-foreground'
+                                                    }`}>{editTitle.length}/{TITLE_MAX}</span>
+                                                </div>
                                                 <Input
                                                     value={editTitle}
                                                     onChange={(e) => setEditTitle(e.target.value)}
                                                     placeholder="Enter media title"
-                                                    className="h-10"
+                                                    className="h-12 text-sm"
+                                                    maxLength={TITLE_MAX}
                                                 />
                                             </div>
 
@@ -613,14 +635,24 @@ export default function MediaLibrary() {
                                             
                                             {/* Description Section */}
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</Label>
+                                                <div className="flex items-center justify-between">
+                                                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</Label>
+                                                    <span className={`text-xs tabular-nums ${
+                                                        editDescription.length >= DESC_MAX ? 'text-destructive font-semibold' :
+                                                        editDescription.length >= DESC_MAX * 0.8 ? 'text-amber-500' : 'text-muted-foreground'
+                                                    }`}>{editDescription.length}/{DESC_MAX}</span>
+                                                </div>
                                                 <Textarea
                                                     value={editDescription}
                                                     onChange={(e) => setEditDescription(e.target.value)}
                                                     placeholder="Add a description for this media..."
                                                     className="min-h-[100px] resize-none"
+                                                    maxLength={DESC_MAX}
                                                 />
                                             </div>
+                                                    </>
+                                                );
+                                            })()}
 
                                             {/* Direct Link Section */}
                                             <div className="space-y-2">
@@ -629,7 +661,7 @@ export default function MediaLibrary() {
                                                     <Input
                                                         readOnly
                                                         value={selectedItem?.src ?? ""}
-                                                        className="h-10 bg-muted/50 font-mono text-xs flex-1"
+                                                        className="h-10 bg-muted/50 font-mono text-xs flex-1 min-w-0"
                                                     />
                                                     <Button
                                                         variant="outline"
@@ -779,22 +811,45 @@ export default function MediaLibrary() {
                                 </div>
                             )}
                             <div className="grid gap-4">
+                                {(() => {
+                                    const TITLE_MAX = 50;
+                                    const DESC_MAX = 200;
+                                    return (
+                                        <>
                                 <div className="space-y-1">
-                                    <Label>Title</Label>
+                                    <div className="flex items-center justify-between">
+                                        <Label>Title <span className="text-destructive">*</span></Label>
+                                        <span className={`text-xs tabular-nums ${
+                                            uploadTitle.length >= TITLE_MAX ? 'text-destructive font-semibold' :
+                                            uploadTitle.length >= TITLE_MAX * 0.8 ? 'text-amber-500' : 'text-muted-foreground'
+                                        }`}>{uploadTitle.length}/{TITLE_MAX}</span>
+                                    </div>
                                     <Input
                                         placeholder="Enter media title"
                                         value={uploadTitle}
                                         onChange={(e) => setUploadTitle(e.target.value)}
+                                        maxLength={TITLE_MAX}
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label>Description</Label>
-                                    <Input
+                                    <div className="flex items-center justify-between">
+                                        <Label>Description <span className="text-destructive">*</span></Label>
+                                        <span className={`text-xs tabular-nums ${
+                                            uploadDescription.length >= DESC_MAX ? 'text-destructive font-semibold' :
+                                            uploadDescription.length >= DESC_MAX * 0.8 ? 'text-amber-500' : 'text-muted-foreground'
+                                        }`}>{uploadDescription.length}/{DESC_MAX}</span>
+                                    </div>
+                                    <Textarea
                                         placeholder="Enter description"
                                         value={uploadDescription}
                                         onChange={(e) => setUploadDescription(e.target.value)}
+                                        className="resize-none min-h-[80px]"
+                                        maxLength={DESC_MAX}
                                     />
                                 </div>
+                                        </>
+                                    );
+                                })()}
                             </div>
                         </div>
                         <DialogFooter>

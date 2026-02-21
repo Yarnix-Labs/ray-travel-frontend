@@ -72,6 +72,19 @@ function StarRating({ rating }: { rating: number }) {
     );
 }
 
+function formatDate(raw: string | undefined | null): string {
+    if (!raw) return "—";
+    try {
+        return new Intl.DateTimeFormat("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        }).format(new Date(raw));
+    } catch {
+        return raw;
+    }
+}
+
 export default function CustomerReviews() {
     const navigate = useNavigate();
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -307,17 +320,17 @@ export default function CustomerReviews() {
                         </div>
                     </div>
 
-                    {/* Table */}
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
+                    {/* Desktop Table */}
+                    <div className="overflow-x-auto hidden sm:block">
+                        <table className="w-full min-w-[700px]">
                             <thead>
                                 <tr className="bg-muted/30 border-b border-border">
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[300px]">Customer</th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[200px]">Tour / Activity</th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Rating</th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[150px]">Date</th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Status</th>
-                                    <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Actions</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Customer</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tour / Activity</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[110px]">Rating</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[120px]">Date</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[110px]">Status</th>
+                                    <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[130px]">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -325,9 +338,11 @@ export default function CustomerReviews() {
                                     const statusLower = STATUS_UI[(item.status ?? "").toUpperCase()] ?? "pending";
                                     const displayName = item.name || item.customerName || "";
                                     const displayEmail = item.email || item.customerEmail || "";
+                                    const tourName = item.tourName ?? item.title ?? "—";
                                     return (
                                         <tr key={item.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                            <td className="px-4 py-4">
+                                            {/* Customer */}
+                                            <td className="px-4 py-4 max-w-[220px]">
                                                 <div className="flex items-center gap-3">
                                                     <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                                                         <span className="text-primary font-semibold text-sm">
@@ -335,20 +350,37 @@ export default function CustomerReviews() {
                                                         </span>
                                                     </div>
                                                     <div className="flex flex-col min-w-0">
-                                                        <span className="font-semibold text-sm text-foreground truncate">{displayName}</span>
-                                                        <span className="text-xs text-muted-foreground truncate">{displayEmail}</span>
+                                                        <span className="font-semibold text-sm text-foreground truncate max-w-[160px]">{displayName || "—"}</span>
+                                                        <span className="text-xs text-muted-foreground truncate max-w-[160px]">{displayEmail}</span>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-4">
-                                                <span className="text-sm text-foreground">{item.tourName ?? item.title ?? "—"}</span>
+                                            {/* Tour / Activity */}
+                                            <td className="px-4 py-4 max-w-[200px]">
+                                                <TooltipProvider delayDuration={300}>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <span className="text-sm text-foreground truncate block max-w-[180px] cursor-default">
+                                                                {tourName}
+                                                            </span>
+                                                        </TooltipTrigger>
+                                                        {tourName !== "—" && (
+                                                            <TooltipContent side="top" className="max-w-xs break-words">
+                                                                {tourName}
+                                                            </TooltipContent>
+                                                        )}
+                                                    </Tooltip>
+                                                </TooltipProvider>
                                             </td>
+                                            {/* Rating */}
                                             <td className="px-4 py-4">
                                                 <StarRating rating={item.rating} />
                                             </td>
-                                            <td className="px-4 py-4">
-                                                <span className="text-sm text-muted-foreground">{item.createdAt ?? "—"}</span>
+                                            {/* Date */}
+                                            <td className="px-4 py-4 whitespace-nowrap">
+                                                <span className="text-sm text-muted-foreground">{formatDate(item.createdAt)}</span>
                                             </td>
+                                            {/* Status */}
                                             <td className="px-4 py-4">
                                                 {statusLower === "approved" && (
                                                     <Badge className="bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 border-emerald-500/20">Approved</Badge>
@@ -360,9 +392,9 @@ export default function CustomerReviews() {
                                                     <Badge variant="destructive" className="bg-red-500/15 text-red-600 border-red-500/20">Rejected</Badge>
                                                 )}
                                             </td>
+                                            {/* Actions */}
                                             <td className="px-4 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-1">
-                                                    {/* Status Update Dropdown for Pending Reviews */}
                                                     {(item.status ?? "").toUpperCase() === "PENDING" && (
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
@@ -408,8 +440,7 @@ export default function CustomerReviews() {
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     )}
-                                                    
-                                                     <Button
+                                                    <Button
                                                         variant="ghost"
                                                         size="icon"
                                                         className="h-8 w-8 text-muted-foreground hover:text-primary"
@@ -417,15 +448,9 @@ export default function CustomerReviews() {
                                                     >
                                                         <Eye className="h-4 w-4" />
                                                     </Button>
-
-                                                    {/* Actions Dropdown */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                            >
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8">
                                                                 <MoreHorizontal className="h-4 w-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
@@ -458,6 +483,72 @@ export default function CustomerReviews() {
                                 })}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Mobile Card View */}
+                    <div className="sm:hidden divide-y divide-border">
+                        {filteredData.map((item) => {
+                            const statusLower = STATUS_UI[(item.status ?? "").toUpperCase()] ?? "pending";
+                            const displayName = item.name || item.customerName || "—";
+                            const displayEmail = item.email || item.customerEmail || "";
+                            const tourName = item.tourName ?? item.title ?? "—";
+                            return (
+                                <div key={item.id} className="p-4 space-y-3">
+                                    {/* Customer Row */}
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                                                <span className="text-primary font-semibold text-sm">
+                                                    {(displayName || "?").charAt(0).toUpperCase()}
+                                                </span>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
+                                                <p className="text-xs text-muted-foreground truncate">{displayEmail}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                                                onClick={() => setViewReview(item)}
+                                            >
+                                                <Eye className="h-4 w-4" />
+                                            </Button>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => navigate(`/admin/reviews/${item.id}`)} className="gap-2">
+                                                        <Edit className="h-4 w-4" />Edit
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        onClick={() => setDeleteId(item.id)}
+                                                        className="gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </div>
+                                    </div>
+                                    {/* Tour name */}
+                                    <p className="text-sm text-foreground break-words line-clamp-2">{tourName}</p>
+                                    {/* Meta row */}
+                                    <div className="flex items-center justify-between gap-2">
+                                        <StarRating rating={item.rating} />
+                                        <span className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</span>
+                                        {statusLower === "approved" && <Badge className="bg-emerald-500/15 text-emerald-600 border-emerald-500/20 text-xs">Approved</Badge>}
+                                        {statusLower === "pending" && <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 border-amber-500/20 text-xs">Pending</Badge>}
+                                        {statusLower === "rejected" && <Badge variant="destructive" className="bg-red-500/15 text-red-600 border-red-500/20 text-xs">Rejected</Badge>}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
 
                     {/* Pagination */}
@@ -549,7 +640,7 @@ export default function CustomerReviews() {
             </div>
 
             <Dialog open={!!viewReview} onOpenChange={(open) => !open && setViewReview(null)}>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-3xl overflow-hidden">
                     <DialogHeader>
                         <DialogTitle>Review Details</DialogTitle>
                         <DialogDescription>
@@ -559,7 +650,7 @@ export default function CustomerReviews() {
                     {viewReview && (
                         <div className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-1">
+                                <div className="space-y-1 min-w-0 overflow-hidden">
                                     <h4 className="text-sm font-medium text-muted-foreground">Customer</h4>
                                     <div className="flex items-center gap-2">
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -567,24 +658,24 @@ export default function CustomerReviews() {
                                                 {(viewReview.name || viewReview.customerName || "?").charAt(0).toUpperCase()}
                                             </span>
                                         </div>
-                                        <div className="flex flex-col">
-                                            <span className="font-medium text-sm">{viewReview.name || viewReview.customerName}</span>
-                                            <span className="text-xs text-muted-foreground">{viewReview.email || viewReview.customerEmail}</span>
+                                        <div className="flex flex-col min-w-0 overflow-hidden">
+                                            <span className="font-medium text-sm break-all">{viewReview.name || viewReview.customerName || "—"}</span>
+                                            <span className="text-xs text-muted-foreground break-all">{viewReview.email || viewReview.customerEmail}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="space-y-1">
+                                <div className="space-y-1 min-w-0 overflow-hidden">
                                     <h4 className="text-sm font-medium text-muted-foreground">Tour / Activity</h4>
-                                    <p className="text-sm font-medium">{viewReview.tourName || viewReview.title || "—"}</p>
+                                    <p className="text-sm font-medium break-all">{viewReview.tourName || viewReview.title || "—"}</p>
                                 </div>
-                                <div className="space-y-1">
+                                <div className="space-y-1 min-w-0 overflow-hidden">
                                     <h4 className="text-sm font-medium text-muted-foreground">Date</h4>
                                     <div className="flex items-center gap-2 text-sm">
-                                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                                        <span>{viewReview.createdAt}</span>
+                                        <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                        <span>{formatDate(viewReview.createdAt)}</span>
                                     </div>
                                 </div>
-                                <div className="space-y-1">
+                                <div className="space-y-1 min-w-0 overflow-hidden">
                                     <h4 className="text-sm font-medium text-muted-foreground">Rating & Status</h4>
                                     <div className="flex items-center gap-3">
                                         <StarRating rating={viewReview.rating} />
@@ -595,10 +686,12 @@ export default function CustomerReviews() {
 
                             <div className="space-y-2">
                                 <h4 className="text-sm font-medium text-muted-foreground">Review Content</h4>
-                                <div className="bg-muted/30 p-4 rounded-lg border border-border">
-                                    <h5 className="font-semibold text-foreground mb-1">{viewReview.title}</h5>
-                                    <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
-                                        {viewReview.comment}
+                                <div className="bg-muted/30 p-4 rounded-lg border border-border max-h-60 overflow-y-auto overflow-x-hidden">
+                                    {viewReview.title && (
+                                        <h5 className="font-semibold text-foreground mb-2 break-all">{viewReview.title}</h5>
+                                    )}
+                                    <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-all">
+                                        {viewReview.comment || "—"}
                                     </p>
                                 </div>
                             </div>
@@ -641,7 +734,7 @@ export default function CustomerReviews() {
                                 </Button>
                             </div>
                         )}
-                        <Button variant="secondary" onClick={() => setViewReview(null)}>Close</Button>
+                        
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

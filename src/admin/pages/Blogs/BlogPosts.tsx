@@ -32,13 +32,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BlogPosts() {
     const navigate = useNavigate();
-    const [deleteId, setDeleteId] = useState<string | null>(null);
-    const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
+    const [deleteId, setDeleteId] = useState<string | number | null>(null);
+    const [statusUpdatingId, setStatusUpdatingId] = useState<string | number | null>(null);
     const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
     const [currentPage, setCurrentPage] = useState(1);
 
-    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished } = usePublishedBlogs(currentPage, viewMode === "published");
-    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts } = useDraftBlogs(currentPage, viewMode === "drafts");
+    // Always fetch both lists so tab counts load immediately on page load
+    const { data: publishedData, isLoading: loadingPublished, isFetching: fetchingPublished, refetch: refetchPublished } = usePublishedBlogs(currentPage);
+    const { data: draftsData, isLoading: loadingDrafts, isFetching: fetchingDrafts, refetch: refetchDrafts } = useDraftBlogs(currentPage);
+    
+    // For counts - also fetch page 1 of each to always have totals in cache
+    const { data: publishedPage1 } = usePublishedBlogs(1);
+    const { data: draftsPage1 } = useDraftBlogs(1);
 
     const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
     const isFetching = viewMode === "published" ? fetchingPublished : fetchingDrafts;
@@ -55,23 +60,35 @@ export default function BlogPosts() {
     const handleDelete = async () => {
         if (deleteId) {
             deleteMutation.mutate(deleteId, {
+                onSuccess: () => {
+                    toast.success('Blog post deleted successfully.');
+                    // Refetch both lists and stats to update UI
+                    refetchPublished();
+                    refetchDrafts();
+                },
                 onSettled: () => setDeleteId(null)
             });
         }
     };
 
-    const handleTogglePublish = async (id: string) => {
+    const handleTogglePublish = async (id: string | number) => {
         setStatusUpdatingId(id);
         const newStatus = viewMode === "published" ? "DRAFT" : "PUBLISHED";
         updateStatusMutation.mutate(
             { id, status: newStatus },
             {
-                onSuccess: () => {
+                onSuccess: async () => {
                     setStatusUpdatingId(null);
+                    toast.success(newStatus === "PUBLISHED" ? 'Blog post published.' : 'Blog post moved to drafts.');
+                    // Refetch both lists and stats to update UI immediately
+                    await Promise.all([
+                        refetchPublished(),
+                        refetchDrafts()
+                    ]);
                 },
                 onError: () => {
                     setStatusUpdatingId(null);
-                    toast.error("Failed to update status");
+                    // Error toast already shown by axios interceptor
                 },
             }
         );
@@ -81,14 +98,17 @@ export default function BlogPosts() {
         setSearchQuery("");
     };
 
-    // Stats calculation
+    // Stats calculation - always available since both queries run on load
     const stats = useMemo(() => {
+        const publishedCount = publishedPage1?.meta?.total ?? publishedData?.meta?.total ?? 0;
+        const draftsCount = draftsPage1?.meta?.total ?? draftsData?.meta?.total ?? 0;
+        
         return {
-            total: paginationMeta?.total ?? posts.length,
-            published: publishedData?.meta?.total ?? 0,
-            drafts: draftsData?.meta?.total ?? 0,
+            total: publishedCount + draftsCount,
+            published: publishedCount,
+            drafts: draftsCount,
         };
-    }, [posts, paginationMeta, publishedData, draftsData]);
+    }, [publishedPage1?.meta?.total, draftsPage1?.meta?.total, publishedData?.meta?.total, draftsData?.meta?.total]);
 
     // Derived Data
     const filteredData = useMemo(() => {
@@ -129,7 +149,17 @@ export default function BlogPosts() {
     }
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 relative">
+            {/* Delete Loader Overlay */}
+            {deleteMutation.isPending && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                    <div className="bg-background rounded-lg p-8 flex flex-col items-center gap-4 shadow-xl">
+                        <Loader size="xl" />
+                        <p className="text-lg font-semibold text-foreground">Deleting blog post...</p>
+                        <p className="text-sm text-muted-foreground">Please wait</p>
+                    </div>
+                </div>
+            )}
             <div className="p-6 space-y-6 animate-in fade-in duration-500">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -290,7 +320,7 @@ export default function BlogPosts() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col gap-0.5 min-w-0">
-                                                    <span className="font-semibold text-foreground truncate">{item.title}</span>
+                                                    <span className="font-semibold text-foreground break-all">{item.title}</span>
                                                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                         <Calendar className="w-3 h-3" /> {item.publishedAt || "Unpublished"}
                                                     </span>
@@ -348,11 +378,12 @@ export default function BlogPosts() {
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
                                                                 onClick={() => window.open(`/blog/${item.slug || item.id}`, '_blank')}
+                                                                disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
                                                         </TooltipTrigger>
-                                                        <TooltipContent>View</TooltipContent>
+                                                        <TooltipContent>{viewMode === "drafts" ? "Cannot view draft" : "View"}</TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
                                                 <TooltipProvider>

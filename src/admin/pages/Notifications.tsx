@@ -271,9 +271,9 @@ export default function Notifications() {
                                 )}>
                                     {getIcon(notification.type || "")}
                                 </div>
-                                <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex-1 min-w-0 space-y-1 overflow-hidden">
                                     <div className="flex items-start justify-between gap-2">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 min-w-0">
                                             <h3 className={cn("text-sm font-medium truncate", !notification.isRead && "text-foreground font-semibold")}>
                                                 {notification.title}
                                             </h3>
@@ -360,6 +360,7 @@ export default function Notifications() {
                     <Tabs defaultValue="all" className="w-full" onValueChange={(value) => setActiveTab(value as any)}>
                         <div className="p-4 border-b border-border space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="overflow-x-auto">
                                 <TabsList className="bg-muted/50 p-1 h-10 w-fit">
                                     <TabsTrigger value="all" className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                                         All
@@ -382,9 +383,10 @@ export default function Notifications() {
                                         Favorites
                                     </TabsTrigger>
                                 </TabsList>
+                                </div>
 
                                 <div className="flex items-center gap-2 flex-1 sm:justify-end">
-                                    <div className="relative w-full max-w-xs">
+                                    <div className="relative w-full max-w-xs min-w-0">
                                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                                         <Input 
                                             placeholder="Search..." 
@@ -430,7 +432,7 @@ export default function Notifications() {
                             </ScrollArea>
                             
                             {/* Pagination */}
-                            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/10">
+                            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border bg-muted/10">
                                 <div className="text-sm text-muted-foreground">
                                     Showing page {currentPage} of {totalPages} ({totalItems} total)
                                 </div>

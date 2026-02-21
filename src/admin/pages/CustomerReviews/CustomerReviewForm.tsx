@@ -35,6 +35,11 @@ export default function CustomerReviewForm() {
     mode: 'onBlur'
   });
 
+  const TITLE_MAX = 100;
+  const COMMENT_MAX = 1000;
+  const titleValue = form.watch('title') ?? '';
+  const commentValue = form.watch('comment') ?? '';
+
   useEffect(() => {
     if (review) {
       form.reset({
@@ -280,26 +285,39 @@ export default function CustomerReviewForm() {
                   Review Title <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
-                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
+                  <FileText className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                  <Textarea
                     {...form.register('title', { 
                       required: 'Review title is required',
                       minLength: { value: 3, message: 'Title must be at least 3 characters' },
-                      maxLength: { value: 100, message: 'Title must be less than 100 characters' }
+                      maxLength: { value: TITLE_MAX, message: `Title must be less than ${TITLE_MAX} characters` }
                     })} 
-                    className={`h-11 pl-10 bg-background border focus:border-primary ${
+                    rows={2}
+                    className={`pl-10 bg-background border focus:border-primary resize-none ${
                       form.formState.errors.title ? 'border-destructive focus:border-destructive' : 'border-border'
-                    }`} 
-                    placeholder="e.g., Unforgettable Journey!" 
+                    }`}
+                    placeholder="e.g., Unforgettable Journey!"
+                    maxLength={TITLE_MAX}
                   />
                 </div>
-                {form.formState.errors.title ? (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <span className="inline-block">•</span> {form.formState.errors.title.message}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">A catchy headline that summarizes the review</p>
-                )}
+                <div className="flex items-center justify-between">
+                  {form.formState.errors.title ? (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.title.message}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">A catchy headline that summarizes the review</p>
+                  )}
+                  <span className={`text-xs tabular-nums shrink-0 ml-2 ${
+                    titleValue.length >= TITLE_MAX
+                      ? 'text-destructive font-semibold'
+                      : titleValue.length >= TITLE_MAX * 0.8
+                      ? 'text-amber-500'
+                      : 'text-muted-foreground'
+                  }`}>
+                    {titleValue.length}/{TITLE_MAX}
+                  </span>
+                </div>
               </div>
 
               {/* Review Comment */}
@@ -311,20 +329,32 @@ export default function CustomerReviewForm() {
                   {...form.register('comment', { 
                     required: 'Review comment is required',
                     minLength: { value: 10, message: 'Comment must be at least 10 characters' },
-                    maxLength: { value: 1000, message: 'Comment must be less than 1000 characters' }
+                    maxLength: { value: COMMENT_MAX, message: `Comment must be less than ${COMMENT_MAX} characters` }
                   })} 
                   placeholder="Enter the customer's detailed review here..." 
                   className={`min-h-[180px] text-base bg-background border focus:border-primary resize-y ${
                     form.formState.errors.comment ? 'border-destructive focus:border-destructive' : 'border-border'
                   }`}
+                  maxLength={COMMENT_MAX}
                 />
-                {form.formState.errors.comment ? (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <span className="inline-block">•</span> {form.formState.errors.comment.message}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">The detailed feedback from the customer</p>
-                )}
+                <div className="flex items-center justify-between">
+                  {form.formState.errors.comment ? (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <span className="inline-block">•</span> {form.formState.errors.comment.message}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">The detailed feedback from the customer</p>
+                  )}
+                  <span className={`text-xs tabular-nums shrink-0 ml-2 ${
+                    commentValue.length >= COMMENT_MAX
+                      ? 'text-destructive font-semibold'
+                      : commentValue.length >= COMMENT_MAX * 0.8
+                      ? 'text-amber-500'
+                      : 'text-muted-foreground'
+                  }`}>
+                    {commentValue.length}/{COMMENT_MAX}
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>

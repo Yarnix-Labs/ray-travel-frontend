@@ -507,12 +507,13 @@ export default function TourForm() {
   // Scroll state
   const [isScrolled, setIsScrolled] = useState(false);
   
-  // Track scroll for header/footer visibility
+  // Track scroll for sticky bottom bar visibility (same threshold as BlogPostForm)
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 100);
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll(); // run once on mount
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -1708,6 +1709,33 @@ export default function TourForm() {
               )}
             </CardContent>
           </Card>
+
+          {/* Sticky bottom bar: Back + Save (shown when scrolled) */}
+          <div
+            className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}
+            aria-hidden={!isScrolled}
+          >
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/tours')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button
+                type="button"
+                onClick={() => form.handleSubmit((data) => onSubmit(data, 'DRAFT'))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Package'}
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Sidebar Navigation */}

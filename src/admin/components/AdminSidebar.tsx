@@ -107,13 +107,9 @@ export function AdminSidebar() {
                                                 "relative h-10 px-3 text-sm transition-all duration-200 rounded-lg",
                                                 "group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10",
                                                 "group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
-                                                "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
-                                                // Active state: use data-[active=true] so Tailwind keeps these in prod and they override sidebar defaults
-                                                "data-[active=true]:bg-gradient-to-r data-[active=true]:from-blue-500 data-[active=true]:to-blue-600",
-                                                "data-[active=true]:text-white data-[active=true]:font-semibold",
-                                                "data-[active=true]:shadow-md data-[active=true]:shadow-blue-500/30",
-                                                "data-[active=true]:hover:from-blue-600 data-[active=true]:hover:to-blue-700"
+                                                !isActive && "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                             )}
+                                            style={isActive ? { background: "linear-gradient(to right, rgb(59 130 246), rgb(37 99 235))", color: "white", fontWeight: 600, boxShadow: "0 4px 6px -1px rgb(59 130 246 / 0.3)" } : undefined}
                                         >
                                             <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
                                                 <item.icon

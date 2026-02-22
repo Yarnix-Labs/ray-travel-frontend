@@ -857,21 +857,34 @@ export default function DestinationForm() {
               {highlightFields.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No highlights yet. Click Add to add one.</p>
               ) : (
-                highlightFields.map((field, index) => (
-                  <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
-                    <div className="flex-1 space-y-3">
-                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
-                      <Textarea 
-                        {...form.register(`keyHighlights.${index}.description`)} 
-                        placeholder="Description" 
-                        className="min-h-[60px] resize-y"
-                      />
+                <>
+                  {highlightFields.map((field, index) => (
+                    <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
+                      <div className="flex-1 space-y-3">
+                        <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
+                        <Textarea 
+                          {...form.register(`keyHighlights.${index}.description`)} 
+                          placeholder="Description" 
+                          className="min-h-[60px] resize-y"
+                        />
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
-                      <Trash2 className="w-4 h-4" />
+                  ))}
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendHighlight({ title: '', description: '' })}
+                      className="gap-2 border-dashed"
+                    >
+                      <Plus className="w-4 h-4" /> Add
                     </Button>
                   </div>
-                ))
+                </>
               )}
             </CardContent>
           </Card>

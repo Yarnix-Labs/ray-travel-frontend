@@ -232,7 +232,7 @@ const ContactUs = () => {
                 </div>
                 <h3 className="text-lg font-bold text-foreground mb-2">{info.title}</h3>
                 {info.details.map((detail, idx) => (
-                  <p key={idx} className="text-muted-foreground text-sm">{detail}</p>
+                  <p key={idx} className="text-foreground/90 text-sm">{detail}</p>
                 ))}
               </motion.div>
             ))}

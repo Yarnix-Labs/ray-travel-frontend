@@ -68,7 +68,7 @@ const AboutUs = () => {
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-4 sm:mb-6">
             <h1 className="section-script text-3xl md:text-4xl lg:text-5xl">About us</h1>
-            <p className="text-muted-foreground text-sm sm:text-base mt-2 max-w-xl mx-auto">
+            <p className="text-foreground/90 text-sm sm:text-base mt-2 max-w-xl mx-auto">
               Get to know our story, values and team.
             </p>
           </div>
@@ -86,12 +86,12 @@ const AboutUs = () => {
             className="text-center max-w-4xl mx-auto"
           >
             <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-foreground">Our Story</h2>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-4 sm:mb-6 text-justify">
+            <p className="text-base sm:text-lg text-foreground/90 leading-relaxed mb-4 sm:mb-6 text-justify">
               Founded in 2015, RAV Lanka Travels began with a simple mission: to share the breathtaking beauty 
               and rich cultural heritage of Sri Lanka with travelers from around the globe. What started as a 
               small family business has grown into one of Sri Lanka's most trusted travel agencies.
             </p>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-justify">
+            <p className="text-base sm:text-lg text-foreground/90 leading-relaxed text-justify">
               With over 8 years of experience and thousands of happy travelers, we pride ourselves on creating 
               unforgettable journeys that go beyond typical tourism. Our deep local knowledge, personalized 
               service, and commitment to sustainable travel set us apart.
@@ -126,7 +126,7 @@ const AboutUs = () => {
                   <value.icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-coral" />
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1.5 sm:mb-2">{value.title}</h3>
-                <p className="text-sm sm:text-base text-muted-foreground flex-1">{value.description}</p>
+                <p className="text-sm sm:text-base text-foreground/90 flex-1">{value.description}</p>
               </motion.div>
             ))}
           </div>
@@ -189,12 +189,12 @@ const AboutUs = () => {
             </div>
             <div className="w-full lg:w-1/2 space-y-4 sm:space-y-6">
               <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Our Vision</h2>
-              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg text-justify">
+              <p className="text-foreground/90 leading-relaxed text-base sm:text-lg text-justify">
                 To be the leading travel partner for exploring Sri Lanka, known for creating authentic, 
                 sustainable, and transformative travel experiences that connect people with the heart and 
                 soul of this beautiful island.
               </p>
-              <p className="text-muted-foreground leading-relaxed text-base sm:text-lg text-justify">
+              <p className="text-foreground/90 leading-relaxed text-base sm:text-lg text-justify">
                 We envision a future where every traveler leaves Sri Lanka with not just memories, but 
                 a deeper understanding and appreciation for its diverse cultures, stunning landscapes, 
                 and warm-hearted people.

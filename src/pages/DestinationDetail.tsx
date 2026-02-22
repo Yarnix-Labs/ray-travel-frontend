@@ -111,7 +111,7 @@ const DestinationDetail = () => {
                                                 </div>
                                                 <div className="min-w-0 flex-1 overflow-hidden">
                                                     <h4 className="font-bold text-sm sm:text-lg md:text-xl mb-1 sm:mb-2 break-words leading-snug" title={highlight.title}>{highlight.title || "Highlight"}</h4>
-                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-left sm:text-justify leading-relaxed line-clamp-4" title={highlight.description}>{highlight.description}</p>
+                                                    <p className="text-foreground/90 text-sm sm:text-base break-words text-left sm:text-justify leading-relaxed line-clamp-4" title={highlight.description}>{highlight.description}</p>
                                                 </div>
                                             </motion.div>
                                         ))}

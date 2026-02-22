@@ -11,10 +11,18 @@ import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
 import PageLoader from "@/components/PageLoader";
 import type { ThingToDo } from "@/lib/data/thingsToDo";
 
-/** Fixed-height image with fallback when missing or broken. Keeps layout stable. */
+/** If duration is only a number (e.g. "3"), show with "hours"; otherwise show as-is. */
+function formatDuration(duration: string | undefined): string {
+    if (!duration?.trim()) return "—";
+    const trimmed = duration.trim();
+    if (/^\d+$/.test(trimmed)) return `${trimmed} hours`;
+    return trimmed;
+}
+
+/** Fixed-height image: heroImage, then coverImage (same as detail page), then placeholder. */
 function ActivityCardImage({ activity, className }: { activity: ThingToDo; className?: string }) {
     const [failed, setFailed] = useState(false);
-    const src = activity.heroImage?.trim() || "";
+    const src = activity.heroImage?.trim() || activity.coverImage?.trim() || "";
     const alt = (activity.title || "Experience").slice(0, 100);
     const showPlaceholder = !src || failed;
 
@@ -98,8 +106,8 @@ const ThingsToDo = () => {
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <div className="relative overflow-hidden">
                                             <ActivityCardImage activity={activity} />
-                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 right-3 sm:right-4 min-w-0">
-                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium flex items-center gap-1 sm:px-3 sm:py-1 sm:text-sm max-w-full min-w-0">
+                                            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 min-w-0">
+                                                <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium inline-flex items-center gap-1 sm:px-3 sm:py-1 sm:text-sm w-fit max-w-full">
                                                     <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden />
                                                     <span className="truncate" title={activity.purpose || undefined}>
                                                         {activity.purpose?.trim() || "Experience"}
@@ -111,13 +119,15 @@ const ThingsToDo = () => {
                                             <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 min-w-0">
                                                 <div className="flex items-center gap-1 min-w-0">
                                                     <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" aria-hidden />
-                                                    <span className="truncate">{activity.duration?.trim() || "—"}</span>
+                                                    <span className="truncate">
+                                                        {formatDuration(activity.duration?.trim())}
+                                                    </span>
                                                 </div>
                                             </div>
                                             <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap min-w-0" title={activity.title || undefined}>
                                                 {activity.title?.trim() || "Untitled experience"}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-1 min-h-[1.25rem] min-w-0 break-words" title={activity.excerpt ?? undefined}>
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-h-[1.25rem] min-w-0 break-words" title={activity.excerpt ?? undefined}>
                                                 {activity.excerpt?.trim() || "—"}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">

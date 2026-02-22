@@ -45,20 +45,20 @@ const ThingToDoDetail = () => {
 
       {/* Overview Section - stable layout regardless of content length */}
       <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 bg-muted/30">
-        <div className="container mx-auto max-w-4xl">
+        <div className="container mx-auto max-w-4xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="text-left"
+            className="text-center"
           >
             <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-foreground">Overview</h2>
             <div
-              className="min-h-[120px] sm:min-h-[140px] max-h-[50vh] overflow-y-auto text-base sm:text-lg text-muted-foreground leading-relaxed break-words text-justify rounded-lg border border-border/50 bg-background/50"
+              className="min-h-[120px] sm:min-h-[140px] max-h-[50vh] overflow-y-auto text-base sm:text-lg text-foreground/90 leading-relaxed break-words text-center rounded-lg border border-border/50 bg-background/50 mx-auto max-w-3xl"
               aria-label="Overview content"
             >
-              <p className="whitespace-pre-wrap text-justify hyphens-auto">
+              <p className="whitespace-pre-wrap hyphens-auto">
                 {thingToDo.overview?.trim() || "No overview available."}
               </p>
             </div>
@@ -82,12 +82,12 @@ const ThingToDoDetail = () => {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="text-xl sm:text-2xl font-bold text-center mb-6 sm:mb-8 text-foreground"
+              className="text-xl sm:text-2xl font-bold text-center mb-10 sm:mb-14 text-foreground"
             >
               Experience Highlights
             </motion.h2>
 
-            <div className="space-y-10 sm:space-y-14">
+            <div className="space-y-14 sm:space-y-20">
               {thingToDo.experienceHighlight.map((highlight, index) => (
                 <motion.div
                   key={index}
@@ -122,7 +122,7 @@ const ThingToDoDetail = () => {
                       </h3>
                     </div>
                     <div
-                      className="mt-2 sm:mt-3 min-h-[80px] max-h-[280px] overflow-y-auto text-muted-foreground text-sm sm:text-base leading-relaxed break-words text-justify hyphens-auto rounded-lg border border-border/50 bg-background/50 p-3 sm:p-4 flex-1"
+                      className="mt-2 sm:mt-3 min-h-[80px] max-h-[280px] overflow-y-auto text-foreground/90 text-sm sm:text-base leading-relaxed break-words text-justify hyphens-auto rounded-lg border border-border/50 bg-background/50 p-3 sm:p-4 flex-1"
                       aria-label="Highlight description"
                     >
                       <p className="whitespace-pre-wrap">

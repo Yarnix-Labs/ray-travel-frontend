@@ -401,42 +401,68 @@ export default function DestinationForm() {
       return;
     }
     const payload = buildPayload(data);
+
+    const handleError = (error: any) => {
+      if (error.isHandled) return;
+      let message = 'Failed to save destination';
+      const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
+      if (responseData) {
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          const known = ['title', 'excerpt', 'slug', 'content', 'coverImage', 'specificName', 'bestTime', 'tourCount', 'location', 'explorerNote', 'images', 'tags'];
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown' && known.includes(f.field)) path = f.field;
+            if (!path && typeof msg === 'string') {
+              const m = msg.match(/^keyHighlights\.(\d+)\.(\w+)/);
+              if (m) path = `keyHighlights.${m[1]}.${m[2]}`;
+            }
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
+          });
+        } else if (responseData.message) {
+          message = responseData.message;
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      toast.error(message);
+    };
+
     if (isEditMode && id) {
       updateMutation.mutate(
         { id, data: payload as unknown as Record<string, unknown> },
         {
           onSuccess: () => {
-            // Update status after updating destination
             updateStatusMutation.mutate(
               { id, status },
               {
                 onSuccess: () => {
                   toast.success(`Destination ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                  navigate('/admin/destinations');
                 },
-                onError: () => {
-                  // Error toast already shown by axios interceptor
-                  navigate('/admin/destinations');
-                },
+                onError: () => {},
               }
             );
           },
-          onError: () => {
-            // Error toast already shown by axios interceptor
-          },
+          onError: handleError,
         }
       );
     } else {
       createMutation.mutate(payload as unknown as Parameters<typeof createMutation.mutate>[0], {
         onSuccess: (response) => {
-          // Extract ID from response - handle different response structures
           const destinationId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (destinationId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(destinationId), status: "DRAFT" },
               {
@@ -445,7 +471,6 @@ export default function DestinationForm() {
                   navigate('/admin/destinations');
                 },
                 onError: () => {
-                  // Error toast already shown by axios interceptor
                   navigate('/admin/destinations');
                 },
               }
@@ -458,9 +483,7 @@ export default function DestinationForm() {
             navigate('/admin/destinations');
           }
         },
-        onError: () => {
-          // Error toast already shown by axios interceptor
-        },
+        onError: handleError,
       });
     }
   };
@@ -513,12 +536,25 @@ export default function DestinationForm() {
     );
   }
 
-  // Show error if failed to load
+  // Show error if failed to load (backend shape: message + error.fields)
   if (isEditMode && !loading && !destination && destinationError) {
-    // Extract backend error message if available
-    const errorMessage = (destinationError as any)?.response?.data?.message || 
-                        (destinationError as any)?.message || 
-                        `${isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.`;
+    const err: any = destinationError;
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+    const errorObj = data?.error;
+    const fields = Array.isArray(errorObj?.fields) ? errorObj.fields : [];
+    const errorMessage =
+      data?.message ||
+      (fields.length > 0
+        ? fields.map((f: any) => f.message || f).filter(Boolean).slice(0, 3).join(' • ')
+        : null) ||
+      err?.message ||
+      `${isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.`;
+    if (status === 404) {
+      toast.error(errorMessage);
+      navigate('/admin/destinations', { replace: true });
+      return null;
+    }
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="text-center space-y-4">
@@ -821,21 +857,34 @@ export default function DestinationForm() {
               {highlightFields.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No highlights yet. Click Add to add one.</p>
               ) : (
-                highlightFields.map((field, index) => (
-                  <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
-                    <div className="flex-1 space-y-3">
-                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
-                      <Textarea 
-                        {...form.register(`keyHighlights.${index}.description`)} 
-                        placeholder="Description" 
-                        className="min-h-[60px] resize-y"
-                      />
+                <>
+                  {highlightFields.map((field, index) => (
+                    <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
+                      <div className="flex-1 space-y-3">
+                        <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
+                        <Textarea 
+                          {...form.register(`keyHighlights.${index}.description`)} 
+                          placeholder="Description" 
+                          className="min-h-[60px] resize-y"
+                        />
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
-                      <Trash2 className="w-4 h-4" />
+                  ))}
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendHighlight({ title: '', description: '' })}
+                      className="gap-2 border-dashed"
+                    >
+                      <Plus className="w-4 h-4" /> Add
                     </Button>
                   </div>
-                ))
+                </>
               )}
             </CardContent>
           </Card>

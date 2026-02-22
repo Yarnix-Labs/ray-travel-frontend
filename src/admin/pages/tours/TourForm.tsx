@@ -874,26 +874,34 @@ export default function TourForm() {
 
       let message = 'Failed to save tour package';
       const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
 
       if (responseData) {
-        const isGenericValidation =
-          responseData.message === 'Validation failed' || responseData.message === 'Bad Request';
-
-        if (responseData.message && !isGenericValidation) {
-          message = responseData.message;
-        } else if (Array.isArray(responseData.errors) && responseData.errors.length > 0) {
-          message = responseData.errors.map((e: any) => e.message || JSON.stringify(e)).join(', ');
-          // Set form errors for field-specific validation (e.g. tourRefNumber, slug)
-          responseData.errors.forEach((e: any) => {
-            const path = e.path?.[0] ?? e.field;
-            if (path && typeof path === 'string' && (path === 'tourRefNumber' || path === 'slug' || path === 'name')) {
-              form.setError(path as 'tourRefNumber' | 'name', { type: 'server', message: e.message || message });
+        // Backend shape: { message, error: { code, fields: [{ field, message }] } }
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          // Set form errors from error.fields (support field + message with path like "days.0.description")
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown') {
+              const known = ['name', 'tourRefNumber', 'slug', 'heroImage', 'description', 'price', 'packageType', 'minPeople', 'totalDays', 'packageDuration'];
+              if (known.includes(f.field)) path = f.field;
             }
+            if (!path && typeof msg === 'string') {
+              const match = msg.match(/^days\.(\d+)\.(\w+)/);
+              if (match) path = `days.${match[1]}.${match[2]}`;
+            }
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
           });
         } else if (responseData.message) {
           message = responseData.message;
-        } else if (responseData.error) {
-          message = typeof responseData.error === 'string' ? responseData.error : JSON.stringify(responseData.error);
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
         }
       } else if (error.message) {
         message = error.message;
@@ -905,14 +913,14 @@ export default function TourForm() {
     if (isEditMode) {
       updateMutation.mutate({ id: Number(id), data: payload }, {
         onSuccess: () => {
-          // Refetch to ensure UI is in sync
-          navigate('/admin/tours');
+          toast.success('Tour package saved successfully.');
         },
         onError: handleError
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => {
+          toast.success('Tour package created successfully.');
           navigate('/admin/tours');
         },
         onError: handleError
@@ -932,14 +940,17 @@ export default function TourForm() {
     );
   }
 
-  // Show error if failed to load (404 → redirect to list with message; other errors show backend message)
+  // Show error if failed to load (404 → redirect; use backend shape: message + error.fields)
   if (isEditMode && !loading && !tour && tourError) {
     const err: any = tourError;
     const status = err?.response?.status;
+    const data = err?.response?.data;
+    const errorObj = data?.error;
+    const fields = Array.isArray(errorObj?.fields) ? errorObj.fields : [];
     const backendMessage =
-      err?.response?.data?.message ||
-      (Array.isArray(err?.response?.data?.errors)
-        ? err.response.data.errors.map((e: any) => e.message || e).join(', ')
+      data?.message ||
+      (fields.length > 0
+        ? fields.map((f: any) => f.message || f).filter(Boolean).slice(0, 3).join(' • ')
         : null) ||
       err?.message;
 
@@ -1455,7 +1466,8 @@ export default function TourForm() {
                   <p className="text-muted-foreground">No days added yet. Click "Add Day" to start building your itinerary.</p>
                 </div>
               ) : (
-                daysFields.map((field, index) => (
+                <>
+                {daysFields.map((field, index) => (
                   <div key={field.id} className="border border-border rounded-lg p-6 bg-background hover:border-primary/50 transition-colors">
                     <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-3">
@@ -1705,7 +1717,19 @@ export default function TourForm() {
                      
                     </div>
                   </div>
-                ))
+                ))}
+                <div className="flex justify-center pt-2 pb-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addDay}
+                    className="gap-2 border-border hover:bg-muted border-2 border-dashed"
+                  >
+                    <Plus className="w-4 h-4" /> Add Day
+                  </Button>
+                </div>
+                </>
               )}
             </CardContent>
           </Card>

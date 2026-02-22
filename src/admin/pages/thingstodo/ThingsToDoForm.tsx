@@ -384,39 +384,70 @@ export default function ThingsToDoForm() {
       };
     }
 
+    const handleError = (error: any) => {
+      if (error.isHandled) return;
+      let message = 'Failed to save activity';
+      const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
+      if (responseData) {
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          const known = ['title', 'excerpt', 'content', 'purpose', 'duration', 'location', 'overview', 'tags', 'images'];
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown' && known.includes(f.field)) path = f.field;
+            if (!path && typeof msg === 'string') {
+              const m = msg.match(/^experienceHighlight\.(\d+)\.(\w+)/);
+              if (m) path = `experienceHighlight.${m[1]}.${m[2]}`;
+              else {
+                const visionMatch = msg.match(/^(vision\.\w+)/);
+                if (visionMatch) path = visionMatch[1];
+              }
+            }
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
+          });
+        } else if (responseData.message) {
+          message = responseData.message;
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      toast.error(message);
+    };
+
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {
         onSuccess: () => {
-          // Update status after updating activity
           updateStatusMutation.mutate(
             { id, status },
             {
               onSuccess: () => {
                 toast.success(`Activity ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                navigate('/admin/things-to-do');
               },
               onError: () => {
                 toast.success('Activity updated, but failed to update status.');
-                navigate('/admin/things-to-do');
               },
             }
           );
         },
-        onError: (error: any) => {
-          if (!error.isHandled) toast.error('Failed to update activity.');
-        },
+        onError: handleError,
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: (response) => {
-          // ... existing success logic ...
           const activityId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (activityId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(activityId), status: "DRAFT" },
               {
@@ -438,9 +469,7 @@ export default function ThingsToDoForm() {
             navigate('/admin/things-to-do');
           }
         },
-        onError: (error: any) => {
-          if (!error.isHandled) toast.error('Failed to create activity.');
-        },
+        onError: handleError,
       });
     }
   };
@@ -456,14 +485,31 @@ export default function ThingsToDoForm() {
     );
   }
 
-  // Show error if failed to load
+  // Show error if failed to load (backend shape: message + error.fields)
   if (isEditMode && !loading && !thing && thingError) {
+    const err: any = thingError;
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+    const errorObj = data?.error;
+    const fields = Array.isArray(errorObj?.fields) ? errorObj.fields : [];
+    const errorMessage =
+      data?.message ||
+      (fields.length > 0
+        ? fields.map((f: any) => f.message || f).filter(Boolean).slice(0, 3).join(' • ')
+        : null) ||
+      err?.message ||
+      `${isPublished ? 'Published' : 'Draft'} activity not found. Make sure you're accessing it from the correct tab.`;
+    if (status === 404) {
+      toast.error(errorMessage);
+      navigate('/admin/things-to-do', { replace: true });
+      return null;
+    }
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="text-center space-y-4">
           <p className="text-destructive font-medium">Failed to load activity</p>
           <p className="text-sm text-muted-foreground">
-            {isPublished ? 'Published' : 'Draft'} activity not found. Make sure you're accessing it from the correct tab.
+            {errorMessage}
           </p>
           <Button onClick={() => navigate('/admin/things-to-do')} variant="outline">
             Back to Activities

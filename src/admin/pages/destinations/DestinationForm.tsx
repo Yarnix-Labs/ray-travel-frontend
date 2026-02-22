@@ -238,11 +238,10 @@ export default function DestinationForm() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
-  // Determine if destination is published or draft from URL params or default to published
+  // Use draft API only when status=draft; use published API only when status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: destination, isLoading: loading, error: destinationError } = useDestinationById(id, isPublished);
   
   const { createMutation, updateMutation, updateStatusMutation } = useDestinationMutations();

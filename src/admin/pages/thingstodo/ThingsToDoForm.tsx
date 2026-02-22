@@ -207,11 +207,10 @@ export default function ThingsToDoForm() {
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  // Determine if thing is published or draft from URL params or default to published
+  // Use draft API unless status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: thing, isLoading: loading, error: thingError } = useThingToDoById(id, isPublished);
   const { createMutation, updateMutation, updateStatusMutation } = useThingsToDoMutations();
   const saving = createMutation.isPending || updateMutation.isPending || updateStatusMutation.isPending;

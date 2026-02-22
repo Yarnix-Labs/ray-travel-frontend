@@ -601,11 +601,10 @@ export default function TourForm() {
 
 
 
-  // Determine if tour is published or draft from URL params or default to published
+  // Use draft API only when status=draft; use published API only when status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: tour, isLoading: loading, error: tourError } = useTourById(id, isPublished);
   const { createMutation, updateMutation } = useTourMutations();
   const saving = createMutation.isPending || updateMutation.isPending;

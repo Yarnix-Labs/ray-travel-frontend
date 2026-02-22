@@ -22,22 +22,49 @@ const refreshClient = axios.create({
     timeout: 15000,
 });
 
+// Only one refresh in flight; others wait and reuse the result
+let refreshPromise: Promise<{ accessToken: string; refreshToken: string } | null> | null = null;
+
 const refreshAccessToken = async (): Promise<{ accessToken: string; refreshToken: string } | null> => {
     const refreshToken = localStorage.getItem("ray_refresh_token");
     if (!refreshToken) {
+        if (import.meta.env.DEV) console.warn("[Auth] No refresh token in storage");
         return null;
     }
 
-    try {
-        const { data } = await refreshClient.post<{
-            success: boolean;
-            data: { accessToken: string; refreshToken: string };
-        }>(ENDPOINTS.authRefresh, { refreshToken });
-
-        return data.data;
-    } catch {
-        return null;
+    if (refreshPromise) {
+        return refreshPromise;
     }
+
+    refreshPromise = (async () => {
+        try {
+            // Backend: POST /auth/refresh with body { "refreshToken": "..." }
+            const { data } = await refreshClient.post(ENDPOINTS.authRefresh, { refreshToken });
+            // Support common response shapes: data.data, data.tokens, or data itself
+            const raw = data as Record<string, unknown>;
+            const tokens =
+                (raw?.data as { accessToken?: string; refreshToken?: string } | undefined) ||
+                (raw?.tokens as { accessToken?: string; refreshToken?: string } | undefined) ||
+                (raw as { accessToken?: string; refreshToken?: string });
+            const access = tokens?.accessToken ?? (tokens as { access_token?: string })?.access_token;
+            const refresh = tokens?.refreshToken ?? (tokens as { refresh_token?: string })?.refresh_token;
+            if (access && refresh) {
+                return { accessToken: access, refreshToken: refresh };
+            }
+            if (import.meta.env.DEV) console.warn("[Auth] Refresh response missing accessToken/refreshToken", data);
+            return null;
+        } catch (err: unknown) {
+            const ax = err as { response?: { status?: number; data?: unknown } };
+            if (import.meta.env.DEV) {
+                console.warn("[Auth] Refresh failed", ax.response?.status, ax.response?.data ?? (err as Error).message);
+            }
+            return null;
+        } finally {
+            refreshPromise = null;
+        }
+    })();
+
+    return refreshPromise;
 };
 
 // Request interceptor: attach auth token when present (admin)

@@ -116,8 +116,10 @@ export function AdminSidebar() {
                                         >
                                             <Link
                                                 to={url}
-                                                className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out"
-                                                style={isActive ? { background: "linear-gradient(to right, rgb(59 130 246), rgb(37 99 235))", color: "white", fontWeight: 600, boxShadow: "0 4px 6px -1px rgb(59 130 246 / 0.3)" } : undefined}
+                                                className={cn(
+                                                    "flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out",
+                                                    isActive && "admin-sidebar-link-active"
+                                                )}
                                             >
                                                 <item.icon
                                                     className={cn(

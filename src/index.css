@@ -135,14 +135,14 @@
   }
 }
 
-/* Admin sidebar: force blue active state (survives Tailwind purge and Vercel build) */
-[data-sidebar="menu-button"][data-active="true"] {
+/* Admin sidebar: active item (class on Link so it works in all envs including Vercel) */
+.admin-sidebar-link-active {
   background: linear-gradient(to right, rgb(59 130 246), rgb(37 99 235)) !important;
   color: white !important;
-  font-weight: 600;
+  font-weight: 600 !important;
   box-shadow: 0 4px 6px -1px rgb(59 130 246 / 0.3);
 }
-[data-sidebar="menu-button"][data-active="true"]:hover {
+.admin-sidebar-link-active:hover {
   background: linear-gradient(to right, rgb(37 99 235), rgb(29 78 216)) !important;
   color: white !important;
 }

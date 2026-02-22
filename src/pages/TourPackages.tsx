@@ -9,7 +9,7 @@ import { usePublicTourPackagesList } from "@/hooks/usePublicData";
 import PageLoader from "@/components/PageLoader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { stripHtmlAndTruncate } from "@/lib/utils";
+import { htmlToPlainText } from "@/lib/utils";
 
 const TourPackages = () => {
     const [page, setPage] = useState(1);
@@ -113,8 +113,8 @@ const TourPackages = () => {
                                             <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap">
                                                 {tour.name}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 truncate whitespace-nowrap">
-                                                {stripHtmlAndTruncate(tour.shortDescription, 120)}
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words" title={htmlToPlainText(tour.shortDescription)}>
+                                                {htmlToPlainText(tour.shortDescription)}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
                                                 <Link to={`/tour-packages/${tour.slug}`} className="w-full">

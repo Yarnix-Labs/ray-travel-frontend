@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { usePublicBlogPostBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Clock, User, Tag } from "lucide-react";
 import PageLoader from "@/components/PageLoader";
 
 const BlogPostDetail = () => {
@@ -68,16 +68,46 @@ const BlogPostDetail = () => {
             transition={{ duration: 0.6 }}
             className="prose prose-sm sm:prose md:prose-lg max-w-none"
           >
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 break-words">
+            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-6 break-words">
               {post.title}
             </h1>
-            {post.excerpt && (
-              <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed break-words">
-                {post.excerpt}
-              </p>
-            )}
+
             <div className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg break-words whitespace-pre-line text-justify">
               {post.content}
+            </div>
+
+            {/* Meta below content: author, date, reading time, category */}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm sm:text-base text-muted-foreground mt-8 pt-6 border-t border-border/60">
+              {post.authorName && (
+                <span className="flex items-center gap-1.5">
+                  <User className="w-4 h-4 shrink-0" />
+                  {post.authorName}
+                </span>
+              )}
+              {post.publishedAt && (
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 shrink-0" />
+                  {new Date(post.publishedAt).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </span>
+              )}
+              {post.readingTime && (
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  {post.readingTime}
+                </span>
+              )}
+              {post.slug && (
+                <span className="flex items-center gap-1.5">
+                  <Tag className="w-4 h-4 shrink-0" />
+                  <span className="bg-primary/10 text-primary px-2.5 py-0.5 rounded-full text-xs font-medium">
+                    {post.slug}
+                  </span>
+                </span>
+              )}
             </div>
           </motion.div>
         </div>

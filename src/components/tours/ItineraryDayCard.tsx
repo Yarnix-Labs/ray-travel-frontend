@@ -27,10 +27,10 @@ export const ItineraryDayCard = ({ day, image, isLast, fallbackImage }: Itinerar
     const descriptionHtml = (day.description || "").trim();
 
     return (
-        <div className="flex gap-2 sm:gap-3 md:gap-4 relative group">
-            {/* Timeline Column */}
-            <div className="flex flex-col items-center shrink-0 w-8 sm:w-10 md:w-12 pt-2">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full bg-white border-2 sm:border-4 border-cyan-500 flex items-center justify-center z-10 shadow-sm">
+        <div className="flex gap-1.5 sm:gap-3 md:gap-4 relative group">
+            {/* Timeline Column - slimmer on small screens to give more room to content */}
+            <div className="flex flex-col items-center shrink-0 w-6 sm:w-10 md:w-12 pt-2">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full bg-white border-2 sm:border-4 border-cyan-500 flex items-center justify-center z-10 shadow-sm">
                     <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-cyan-500 rounded-full" />
                 </div>
                 {!isLast && (
@@ -43,31 +43,31 @@ export const ItineraryDayCard = ({ day, image, isLast, fallbackImage }: Itinerar
                 <div className="relative bg-white rounded-lg sm:rounded-xl shadow-sm border border-slate-100 overflow-hidden group hover:shadow-md transition-shadow">
 
                     {/* Arrow pointing to timeline */}
-                    <div className="absolute top-4 sm:top-5 -left-2 sm:-left-2.5 w-4 h-4 sm:w-5 sm:h-5 bg-white border-l border-b border-slate-100 transform rotate-45 z-0" />
+                    <div className="absolute top-4 sm:top-5 -left-1.5 sm:-left-2.5 w-3 h-3 sm:w-5 sm:h-5 bg-white border-l border-b border-slate-100 transform rotate-45 z-0" />
 
-                    {/* Header */}
-                    <div className="relative z-10 border-b border-slate-50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 sm:gap-4 bg-white">
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    {/* Header - tighter padding on small screens */}
+                    <div className="relative z-10 border-b border-slate-50 p-3 sm:p-5 flex flex-col md:flex-row md:items-center gap-3 sm:gap-4 bg-white">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 flex-wrap">
                             <span className="bg-red-600 text-white font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm rounded shadow-sm whitespace-nowrap shrink-0">
                                 Day - {safeDayNumber}
                             </span>
-                            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-900 leading-tight min-w-0 truncate whitespace-nowrap">
+                            <h3 className="text-base sm:text-xl md:text-2xl font-bold text-blue-900 leading-tight min-w-0 break-words">
                                 {title}
                             </h3>
                         </div>
                         {location && (
                             <div className="flex items-center gap-2 text-muted-foreground shrink-0">
                                 <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
-                                <span className="text-xs sm:text-sm truncate max-w-[220px]">{location}</span>
+                                <span className="text-xs sm:text-sm truncate max-w-[180px] sm:max-w-[220px]">{location}</span>
                             </div>
                         )}
                     </div>
 
-                    {/* Body */}
-                    <div className="relative z-10 p-4 sm:p-5 md:p-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4 sm:gap-6 md:gap-10">
+                    {/* Body - tighter padding on small screens for wider text area */}
+                    <div className="relative z-10 p-3 sm:p-5 md:p-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4 sm:gap-6 md:gap-10">
                         <div className="space-y-3 sm:space-y-4 min-w-0">
                             {descriptionHtml ? (
-                                <div className="max-h-64 overflow-y-auto pr-1">
+                                <div className="max-h-64 overflow-y-auto pr-0.5 sm:pr-1">
                                     <div
                                         className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed text-justify [text-align-last:left] [hyphens:auto] break-words [overflow-wrap:anywhere] [&_strong]:font-semibold [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer hover:[&_a]:text-primary/80"
                                         dangerouslySetInnerHTML={{ __html: descriptionHtml }}
@@ -141,8 +141,8 @@ export const ItineraryDayCard = ({ day, image, isLast, fallbackImage }: Itinerar
                         </div>
                     </div>
 
-                    {/* Footer - Driver & vehicle (common for all tours) */}
-                    <div className="bg-slate-50 border-t p-3 sm:p-4 md:p-6">
+                    {/* Footer - Driver & vehicle (common for all tours) - compact on small screens */}
+                    <div className="bg-slate-50 border-t p-2.5 sm:p-4 md:p-6">
                         <div className="flex flex-wrap gap-y-3 sm:gap-y-4 gap-x-6 sm:gap-x-8">
                             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">

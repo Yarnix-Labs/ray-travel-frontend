@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, MapPin, Calendar, CheckCircle2, Navigation, Info, Clock, Globe, Sun, ChevronLeft, ChevronRight, Send } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import PageLoader from "@/components/PageLoader";
+import { htmlToPlainText } from "@/lib/utils";
 
 
 const DestinationDetail = () => {
@@ -77,25 +78,25 @@ const DestinationDetail = () => {
 
                                 {destination.content ? (
                                     <div className="relative pl-4 sm:pl-6 md:pl-8 border-l-2 border-primary/20 min-w-0">
-                                        <div className="text-muted-foreground leading-relaxed text-base sm:text-lg break-words text-justify [&_p]:mb-3 [&_p:last-child]:mb-0 [&_p]:text-justify"
-                                            dangerouslySetInnerHTML={{ __html: destination.content }}
-                                        />
+                                        <p className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg break-words text-justify whitespace-pre-line">
+                                            {htmlToPlainText(destination.content)}
+                                        </p>
                                     </div>
                                 ) : (
-                                    <p className="text-muted-foreground leading-relaxed text-base sm:text-lg md:text-xl text-justify">
+                                    <p className="text-foreground/90 leading-relaxed text-sm sm:text-base md:text-lg text-justify">
                                         No content available
                                     </p>
                                 )}
                             </motion.div>
 
-                            {/* Highlights Section */}
+                            {/* Key Highlights Section - responsive layout and typography */}
                             {destination.keyHighlights && destination.keyHighlights.length > 0 && (
-                                <div className="mb-12 sm:mb-16 md:mb-20 min-w-0">
+                                <div className="mb-12 sm:mb-16 md:mb-20 min-w-0 w-full">
                                     <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-6 sm:mb-8 md:mb-10 flex items-center gap-2 sm:gap-3 min-w-0">
                                         <span className="w-8 sm:w-10 md:w-12 h-1 bg-primary rounded-full shrink-0" />
-                                        <span className="truncate" title="Key Highlights">Key Highlights</span>
+                                        <span className="min-w-0 break-words" title="Key Highlights">Key Highlights</span>
                                     </h3>
-                                    <div className="grid sm:grid-cols-2 gap-4 sm:gap-5 md:gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 md:gap-6 w-full min-w-0">
                                         {destination.keyHighlights.map((highlight, idx) => (
                                             <motion.div
                                                 key={idx}
@@ -103,14 +104,14 @@ const DestinationDetail = () => {
                                                 whileInView={{ opacity: 1, x: 0 }}
                                                 viewport={{ once: true }}
                                                 transition={{ delay: idx * 0.1 }}
-                                                className="flex items-start gap-3 sm:gap-4 p-4 sm:p-5 md:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group"
+                                                className="flex items-start gap-2.5 sm:gap-4 p-3 sm:p-5 md:p-6 lg:p-8 rounded-xl sm:rounded-2xl md:rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group min-w-0 w-full"
                                             >
-                                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                                    <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
+                                                <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors flex-shrink-0">
+                                                    <CheckCircle2 className="w-4 h-4 sm:w-6 sm:h-6" />
                                                 </div>
                                                 <div className="min-w-0 flex-1 overflow-hidden">
-                                                    <h4 className="font-bold text-base sm:text-lg md:text-xl mb-1 sm:mb-2 truncate" title={highlight.title}>{highlight.title || "Highlight"}</h4>
-                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-justify">{highlight.description}</p>
+                                                    <h4 className="font-bold text-sm sm:text-lg md:text-xl mb-1 sm:mb-2 break-words leading-snug" title={highlight.title}>{highlight.title || "Highlight"}</h4>
+                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-left sm:text-justify leading-relaxed">{highlight.description}</p>
                                                 </div>
                                             </motion.div>
                                         ))}
@@ -164,9 +165,9 @@ const DestinationDetail = () => {
                             )} */}
                         </div>
 
-                        {/* Right Column: Sidebar */}
+                        {/* Right Column: Sidebar - no sticky on small screens to avoid content clipping */}
                         <div className="min-w-0">
-                            <div className="sticky top-24 sm:top-28 md:top-32 space-y-6 sm:space-y-8">
+                            <div className="static md:sticky md:top-24 space-y-6 sm:space-y-8">
                                 <Card className="p-6 sm:p-8 md:p-10 border-none shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] bg-white overflow-hidden relative rounded-[2.5rem] sm:rounded-[3rem] min-w-0">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
                                     <CardContent className="p-0 relative z-10 min-w-0 overflow-hidden">
@@ -202,13 +203,17 @@ const DestinationDetail = () => {
                                 </Card>
 
                                 {destination.explorerNote && (
-                                    <div className="bg-primary/10 backdrop-blur-md rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-6 md:p-8 border border-primary/20 relative overflow-hidden group min-w-0">
-                                        <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-24 sm:w-32 h-24 sm:h-32 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors" />
-                                        <Sun className="w-8 h-8 sm:w-10 sm:h-10 text-primary mb-3 sm:mb-5 animate-pulse shrink-0" />
-                                        <h4 className="text-primary hero-title-script text-2xl sm:text-3xl mb-2 sm:mb-3 truncate" title="Explorer's Note">Explorer's Note</h4>
-                                        <p className="text-sm sm:text-base leading-relaxed italic text-muted-foreground font-medium break-words text-justify">
-                                            {destination.explorerNote}
-                                        </p>
+                                    <div className="bg-primary/10 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-5 sm:p-6 md:p-8 border border-primary/20 relative overflow-visible min-w-0">
+                                        {/* No backdrop-blur on small screens - avoids paint/clipping bugs */}
+                                        <div className="absolute -top-8 -right-8 sm:-top-10 sm:-right-10 w-24 sm:w-32 h-24 sm:h-32 bg-primary/20 rounded-full blur-2xl z-0 pointer-events-none" aria-hidden />
+                                        {/* Content always visible, no clipping */}
+                                        <div className="relative z-10 overflow-visible">
+                                            <Sun className="w-8 h-8 sm:w-10 sm:h-10 text-primary mb-3 sm:mb-5 shrink-0" />
+                                            <h4 className="text-primary hero-title-script text-2xl sm:text-3xl mb-2 sm:mb-3" title="Explorer's Note">Explorer's Note</h4>
+                                            <p className="text-sm sm:text-base leading-relaxed italic text-foreground/90 font-medium break-words text-justify">
+                                                {destination.explorerNote}
+                                            </p>
+                                        </div>
                                     </div>
                                 )}
                             </div>

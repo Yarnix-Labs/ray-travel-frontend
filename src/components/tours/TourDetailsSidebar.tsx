@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import { TourPackage } from "@/lib/data/tourPackages";
-import { Tag, Clock, Users, ArrowRight, Phone, Mail } from "lucide-react";
+import { Tag, Clock, Users, ArrowRight, Phone, Mail, CalendarCheck } from "lucide-react";
 
 interface TourDetailsSidebarProps {
     packageData: TourPackage;
@@ -17,6 +18,14 @@ export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => 
         <div className="mb-8">
             <h2 className="text-2xl font-bold mb-6 text-foreground">Tour Details</h2>
             <div className="bg-white rounded-xl shadow-sm border p-6">
+                {/* Book now - matching the tour detail box style */}
+                <Link
+                    to={`/book/${packageData.slug}`}
+                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-sm sm:text-base hover:bg-primary/90 transition-colors mb-6 border border-primary/20"
+                >
+                    <CalendarCheck className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    Book now
+                </Link>
                 <div className="space-y-6">
                     <div className="flex gap-4 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">

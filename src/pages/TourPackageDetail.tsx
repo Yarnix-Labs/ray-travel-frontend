@@ -83,6 +83,14 @@ const TourPackageDetail = () => {
             <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
             Back to Tour Packages
           </Link>
+
+          {/* Package title - plain blue style like Back to Tour Packages */}
+          <div className="text-center mb-10 sm:mb-12 md:mb-14">
+            <h1 className="text-primary font-bold text-xl sm:text-2xl md:text-3xl lg:text-4xl">
+              {tourPackage.name}
+            </h1>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-12">
 
             {/* Left Column - Main Content */}
@@ -102,10 +110,10 @@ const TourPackageDetail = () => {
         </div>
       </section>
 
-      {/* Highlights Section */}
+      {/* Highlights Section - reduced padding on small screens for wider content */}
       {tourPackage.days && tourPackage.days.length > 0 && (
-        <section className="py-10 sm:py-12 md:py-16 lg:py-24 bg-sky-50 px-4 sm:px-6">
-          <div className="container mx-auto max-w-7xl">
+        <section className="py-10 sm:py-12 md:py-16 lg:py-24 bg-sky-50 px-2 sm:px-4 md:px-6">
+          <div className="container mx-auto max-w-7xl w-full">
             <div className="flex flex-col items-center mb-8 sm:mb-10 md:mb-12 lg:mb-16 text-center">
               <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-blue-950 mb-3 sm:mb-4 max-w-xl mx-auto leading-tight">
                 Highlights Of Your Journey
@@ -117,7 +125,7 @@ const TourPackageDetail = () => {
               </div>
             </div>
 
-            <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8">
+            <div className="max-w-6xl mx-auto w-full space-y-6 sm:space-y-8">
               {tourPackage.days.map((day, index) => {
                 const dayImage = day.image || (dayImages[day.dayNumber]?.main) || dayImages[1]?.main || heroImage;
                 return (
@@ -143,7 +151,7 @@ const TourPackageDetail = () => {
                 to={`/book/${tourPackage.slug}`}
                 className="group relative inline-flex items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto min-w-0 px-5 py-3.5 sm:px-6 sm:py-2.5 bg-blue-600 text-white rounded-full font-bold text-sm sm:text-base hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 sm:hover:-translate-y-1 max-w-xs sm:max-w-none"
               >
-                Book This Package
+                Book now
                 <span className="group-hover:translate-x-1 transition-transform duration-300 shrink-0">
                   <svg width="18" height="18" className="sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                 </span>

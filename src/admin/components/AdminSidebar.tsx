@@ -72,12 +72,12 @@ export function AdminSidebar() {
     return (
         <Sidebar collapsible="icon" className="border-r-0">
             <SidebarHeader className="border-b border-sidebar-border">
-                <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-200">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-200 p-1.5">
+                <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-300 ease-out p-1.5">
                         <img 
                             src={rayLogo} 
                             alt="Rav Lanka Travels" 
-                            className="h-full w-full object-contain rounded-full transition-all duration-200"
+                            className="h-full w-full object-contain rounded-full transition-transform duration-300 ease-out"
                         />
                     </div>
                     <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
@@ -98,23 +98,30 @@ export function AdminSidebar() {
                                     (item.path === "/" && location.pathname === url);
 
                                 return (
-                                    <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuItem
+                                        key={item.title}
+                                        className="transition-all duration-300 ease-out"
+                                    >
                                         <SidebarMenuButton
                                             asChild
                                             isActive={isActive}
                                             tooltip={item.title}
                                             className={cn(
-                                                "relative h-10 px-3 text-sm transition-all duration-200 rounded-lg",
+                                                "relative h-10 px-3 text-sm rounded-lg",
+                                                "transition-all duration-300 ease-out",
                                                 "group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10",
                                                 "group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
-                                                !isActive && "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                                !isActive && "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-0.5 active:scale-[0.98]"
                                             )}
-                                            style={isActive ? { background: "linear-gradient(to right, rgb(59 130 246), rgb(37 99 235))", color: "white", fontWeight: 600, boxShadow: "0 4px 6px -1px rgb(59 130 246 / 0.3)" } : undefined}
                                         >
-                                            <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
+                                            <Link
+                                                to={url}
+                                                className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out"
+                                                style={isActive ? { background: "linear-gradient(to right, rgb(59 130 246), rgb(37 99 235))", color: "white", fontWeight: 600, boxShadow: "0 4px 6px -1px rgb(59 130 246 / 0.3)" } : undefined}
+                                            >
                                                 <item.icon
                                                     className={cn(
-                                                        "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
+                                                        "h-[18px] w-[18px] shrink-0 transition-transform duration-300 ease-out",
                                                         isActive ? "scale-110" : "group-hover:scale-105"
                                                     )}
                                                 />
@@ -138,7 +145,7 @@ export function AdminSidebar() {
                             onClick={handleLogout}
                             disabled={isLoggingOut}
                             tooltip="Logout"
-                            className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 transition-all duration-200 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium"
+                            className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium transition-all duration-300 ease-out active:scale-[0.98]"
                         >
                             {isLoggingOut ? (
                                 <Loader size="sm" />

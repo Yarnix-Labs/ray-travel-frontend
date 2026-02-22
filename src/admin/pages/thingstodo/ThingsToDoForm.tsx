@@ -453,16 +453,20 @@ export default function ThingsToDoForm() {
               {
                 onSuccess: () => {
                   toast.success('Activity saved as draft.');
+                  navigate('/admin/things-to-do');
                 },
                 onError: (error: any) => {
                   if (!error.isHandled) toast.success('Activity created, but failed to set as draft.');
+                  navigate('/admin/things-to-do');
                 },
               }
             );
           } else if (status === "PUBLISHED") {
             toast.success('Activity created and published.');
+            navigate('/admin/things-to-do');
           } else {
             toast.success('Activity created.');
+            navigate('/admin/things-to-do');
           }
         },
         onError: handleError,

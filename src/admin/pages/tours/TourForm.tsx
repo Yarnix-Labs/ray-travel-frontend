@@ -921,6 +921,7 @@ export default function TourForm() {
       createMutation.mutate(payload, {
         onSuccess: () => {
           toast.success('Tour package created successfully.');
+          navigate('/admin/tours');
         },
         onError: handleError
       });

@@ -503,6 +503,7 @@ export default function BlogPostForm() {
                     ? "Blog post created & published successfully!"
                     : "Blog post created as draft successfully!"
                 );
+                navigate("/admin/blog");
               },
               onError: () => {},
             }

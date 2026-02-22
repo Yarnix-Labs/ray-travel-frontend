@@ -468,14 +468,19 @@ export default function DestinationForm() {
               {
                 onSuccess: () => {
                   toast.success('Destination saved as draft.');
+                  navigate('/admin/destinations');
                 },
-                onError: () => {},
+                onError: () => {
+                  navigate('/admin/destinations');
+                },
               }
             );
           } else if (status === "PUBLISHED") {
             toast.success('Destination created and published.');
+            navigate('/admin/destinations');
           } else {
             toast.success('Destination created.');
+            navigate('/admin/destinations');
           }
         },
         onError: handleError,

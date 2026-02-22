@@ -1465,7 +1465,8 @@ export default function TourForm() {
                   <p className="text-muted-foreground">No days added yet. Click "Add Day" to start building your itinerary.</p>
                 </div>
               ) : (
-                daysFields.map((field, index) => (
+                <>
+                {daysFields.map((field, index) => (
                   <div key={field.id} className="border border-border rounded-lg p-6 bg-background hover:border-primary/50 transition-colors">
                     <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-3">
@@ -1715,7 +1716,19 @@ export default function TourForm() {
                      
                     </div>
                   </div>
-                ))
+                ))}
+                <div className="flex justify-center pt-2 pb-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addDay}
+                    className="gap-2 border-border hover:bg-muted border-2 border-dashed"
+                  >
+                    <Plus className="w-4 h-4" /> Add Day
+                  </Button>
+                </div>
+                </>
               )}
             </CardContent>
           </Card>

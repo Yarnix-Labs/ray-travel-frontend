@@ -343,12 +343,11 @@ export default function BlogPostForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
 
   const [activeSection, setActiveSection] = useState('basic');
   const [isScrolled, setIsScrolled] = useState(false);
 
-  // Only call the API that matches the status parameter
   const { data: post, isLoading: loading } = useBlogById(id, isPublished);
   
   const { createMutation, updateMutation, updateStatusMutation } = useBlogMutations();

@@ -443,6 +443,36 @@ export default function BlogPostForm() {
       ...(Array.isArray(data.tags) && data.tags.length > 0 && { tags: data.tags }),
     };
 
+    const handleError = (error: any) => {
+      if (error.isHandled) return;
+      let message = 'Failed to save blog post';
+      const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
+      if (responseData) {
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          const known = ['title', 'excerpt', 'content', 'coverImage', 'category', 'readingTime', 'authorName', 'tags', 'images', 'relatedBlogs'];
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown' && known.includes(f.field)) path = f.field;
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
+          });
+        } else if (responseData.message) {
+          message = responseData.message;
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      toast.error(message);
+    };
+
     if (isEditMode && id) {
       updateMutation.mutate(
         { id, data: payload },
@@ -458,9 +488,7 @@ export default function BlogPostForm() {
               { onError: () => {} }
             );
           },
-          onError: () => {
-            // Error toast already shown by axios interceptor
-          },
+          onError: handleError,
         }
       );
     } else {
@@ -476,15 +504,11 @@ export default function BlogPostForm() {
                     : "Blog post created as draft successfully!"
                 );
               },
-              onError: () => {
-                // Error toast already shown by axios interceptor
-              },
+              onError: () => {},
             }
           );
         },
-        onError: () => {
-          // Error toast already shown by axios interceptor
-        },
+        onError: handleError,
       });
     }
   };

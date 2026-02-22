@@ -913,15 +913,14 @@ export default function TourForm() {
     if (isEditMode) {
       updateMutation.mutate({ id: Number(id), data: payload }, {
         onSuccess: () => {
-          // Refetch to ensure UI is in sync
-          navigate('/admin/tours');
+          toast.success('Tour package saved successfully.');
         },
         onError: handleError
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => {
-          navigate('/admin/tours');
+          toast.success('Tour package created successfully.');
         },
         onError: handleError
       });

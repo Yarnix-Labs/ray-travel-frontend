@@ -387,17 +387,14 @@ export default function ThingsToDoForm() {
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {
         onSuccess: () => {
-          // Update status after updating activity
           updateStatusMutation.mutate(
             { id, status },
             {
               onSuccess: () => {
                 toast.success(`Activity ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                navigate('/admin/things-to-do');
               },
               onError: () => {
                 toast.success('Activity updated, but failed to update status.');
-                navigate('/admin/things-to-do');
               },
             }
           );
@@ -409,33 +406,27 @@ export default function ThingsToDoForm() {
     } else {
       createMutation.mutate(payload, {
         onSuccess: (response) => {
-          // ... existing success logic ...
           const activityId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (activityId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(activityId), status: "DRAFT" },
               {
                 onSuccess: () => {
                   toast.success('Activity saved as draft.');
-                  navigate('/admin/things-to-do');
                 },
                 onError: (error: any) => {
                   if (!error.isHandled) toast.success('Activity created, but failed to set as draft.');
-                  navigate('/admin/things-to-do');
                 },
               }
             );
           } else if (status === "PUBLISHED") {
             toast.success('Activity created and published.');
-            navigate('/admin/things-to-do');
           } else {
             toast.success('Activity created.');
-            navigate('/admin/things-to-do');
           }
         },
         onError: (error: any) => {

@@ -406,17 +406,14 @@ export default function DestinationForm() {
         { id, data: payload as unknown as Record<string, unknown> },
         {
           onSuccess: () => {
-            // Update status after updating destination
             updateStatusMutation.mutate(
               { id, status },
               {
                 onSuccess: () => {
                   toast.success(`Destination ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                  navigate('/admin/destinations');
                 },
                 onError: () => {
                   // Error toast already shown by axios interceptor
-                  navigate('/admin/destinations');
                 },
               }
             );
@@ -429,33 +426,27 @@ export default function DestinationForm() {
     } else {
       createMutation.mutate(payload as unknown as Parameters<typeof createMutation.mutate>[0], {
         onSuccess: (response) => {
-          // Extract ID from response - handle different response structures
           const destinationId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (destinationId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(destinationId), status: "DRAFT" },
               {
                 onSuccess: () => {
                   toast.success('Destination saved as draft.');
-                  navigate('/admin/destinations');
                 },
                 onError: () => {
                   // Error toast already shown by axios interceptor
-                  navigate('/admin/destinations');
                 },
               }
             );
           } else if (status === "PUBLISHED") {
             toast.success('Destination created and published.');
-            navigate('/admin/destinations');
           } else {
             toast.success('Destination created.');
-            navigate('/admin/destinations');
           }
         },
         onError: () => {

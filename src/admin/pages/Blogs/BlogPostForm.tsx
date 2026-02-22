@@ -444,7 +444,6 @@ export default function BlogPostForm() {
     };
 
     if (isEditMode && id) {
-      // Update existing post: on success close page (like TourForm), then sync status in background
       updateMutation.mutate(
         { id, data: payload },
         {
@@ -454,8 +453,6 @@ export default function BlogPostForm() {
                 ? "Blog post saved & published successfully!"
                 : "Blog post saved as draft successfully!"
             );
-            navigate("/admin/blog");
-            // Sync status in background (no need to wait to leave the page)
             updateStatusMutation.mutate(
               { id, status: targetStatus },
               { onError: () => {} }
@@ -467,7 +464,6 @@ export default function BlogPostForm() {
         }
       );
     } else {
-      // Create new post: navigate after both create + status update succeed (need created id for status)
       createMutation.mutate(payload as any, {
         onSuccess: (created) => {
           updateStatusMutation.mutate(
@@ -479,7 +475,6 @@ export default function BlogPostForm() {
                     ? "Blog post created & published successfully!"
                     : "Blog post created as draft successfully!"
                 );
-                navigate("/admin/blog");
               },
               onError: () => {
                 // Error toast already shown by axios interceptor

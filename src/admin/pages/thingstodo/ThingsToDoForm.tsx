@@ -906,6 +906,17 @@ export default function ThingsToDoForm() {
                       </div>
                     </div>
                   ))}
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addExperienceHighlight}
+                      className="gap-2 border-dashed"
+                    >
+                      <Plus className="w-4 h-4" /> Add Highlight
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>

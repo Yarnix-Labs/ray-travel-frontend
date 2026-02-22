@@ -31,6 +31,7 @@ import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { useUser } from "@/admin/context/UserContext";
 import { Loader } from "@/admin/components/ui/Loader";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import rayLogo from "@/assets/images/ray_logo.png";
 
 const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
@@ -91,31 +92,39 @@ export function AdminSidebar() {
                         <SidebarMenu className="gap-1 px-2">
                             {menuItems.map((item) => {
                                 const url = getAdminPath(item.path);
-                                const isActive = location.pathname === url || 
+                                const isActive =
+                                    location.pathname === url ||
                                     (item.path !== "/" && location.pathname.startsWith(`${url}/`)) ||
                                     (item.path === "/" && location.pathname === url);
-                                
+
                                 return (
                                     <SidebarMenuItem key={item.title}>
                                         <SidebarMenuButton
                                             asChild
                                             isActive={isActive}
                                             tooltip={item.title}
-                                            className={`
-                                                relative h-10 px-3 text-sm transition-all duration-200 rounded-lg
-                                                group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10
-                                                group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center
-                                                ${isActive 
-                                                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md shadow-blue-500/30 font-semibold hover:from-blue-600 hover:to-blue-700' 
-                                                    : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                                                }
-                                            `}
+                                            className={cn(
+                                                "relative h-10 px-3 text-sm transition-all duration-200 rounded-lg",
+                                                "group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10",
+                                                "group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
+                                                "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                                                // Active state: use data-[active=true] so Tailwind keeps these in prod and they override sidebar defaults
+                                                "data-[active=true]:bg-gradient-to-r data-[active=true]:from-blue-500 data-[active=true]:to-blue-600",
+                                                "data-[active=true]:text-white data-[active=true]:font-semibold",
+                                                "data-[active=true]:shadow-md data-[active=true]:shadow-blue-500/30",
+                                                "data-[active=true]:hover:from-blue-600 data-[active=true]:hover:to-blue-700"
+                                            )}
                                         >
                                             <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
-                                                <item.icon className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
+                                                <item.icon
+                                                    className={cn(
+                                                        "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
+                                                        isActive ? "scale-110" : "group-hover:scale-105"
+                                                    )}
+                                                />
                                                 <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                                 {isActive && (
-                                                    <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden" />
+                                                    <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden pointer-events-none" />
                                                 )}
                                             </Link>
                                         </SidebarMenuButton>

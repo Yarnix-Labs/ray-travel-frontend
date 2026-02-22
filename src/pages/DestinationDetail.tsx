@@ -96,7 +96,7 @@ const DestinationDetail = () => {
                                         <span className="w-8 sm:w-10 md:w-12 h-1 bg-primary rounded-full shrink-0" />
                                         <span className="min-w-0 break-words" title="Key Highlights">Key Highlights</span>
                                     </h3>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 md:gap-6 w-full min-w-0">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 md:gap-5 w-full min-w-0">
                                         {destination.keyHighlights.map((highlight, idx) => (
                                             <motion.div
                                                 key={idx}
@@ -104,14 +104,14 @@ const DestinationDetail = () => {
                                                 whileInView={{ opacity: 1, x: 0 }}
                                                 viewport={{ once: true }}
                                                 transition={{ delay: idx * 0.1 }}
-                                                className="flex items-start gap-2.5 sm:gap-4 p-3 sm:p-5 md:p-6 lg:p-8 rounded-xl sm:rounded-2xl md:rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group min-w-0 w-full"
+                                                className="flex items-start gap-2.5 sm:gap-4 p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl md:rounded-3xl bg-muted/50 border border-border/50 hover:border-primary/30 hover:bg-card transition-all duration-300 group min-w-0 w-full"
                                             >
                                                 <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors flex-shrink-0">
                                                     <CheckCircle2 className="w-4 h-4 sm:w-6 sm:h-6" />
                                                 </div>
                                                 <div className="min-w-0 flex-1 overflow-hidden">
                                                     <h4 className="font-bold text-sm sm:text-lg md:text-xl mb-1 sm:mb-2 break-words leading-snug" title={highlight.title}>{highlight.title || "Highlight"}</h4>
-                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-left sm:text-justify leading-relaxed">{highlight.description}</p>
+                                                    <p className="text-muted-foreground text-sm sm:text-base break-words text-left sm:text-justify leading-relaxed line-clamp-4" title={highlight.description}>{highlight.description}</p>
                                                 </div>
                                             </motion.div>
                                         ))}

@@ -44,18 +44,23 @@ export default function TourList() {
   const [viewMode, setViewMode] = useState<"published" | "drafts">("published");
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Always fetch both lists so tab counts load immediately on page load
   const {
     data: publishedData,
     isLoading: loadingPublished,
     isFetching: fetchingPublished,
     error: publishedError,
-  } = usePublishedTours(currentPage, viewMode === "published");
+  } = usePublishedTours(currentPage);
   const {
     data: draftsData,
     isLoading: loadingDrafts,
     isFetching: fetchingDrafts,
     error: draftsError,
-  } = useDraftTours(currentPage, viewMode === "drafts");
+  } = useDraftTours(currentPage);
+
+  // For counts - also fetch page 1 of each to always have totals in cache
+  const { data: publishedPage1 } = usePublishedTours(1);
+  const { data: draftsPage1 } = useDraftTours(1);
 
   const isLoading = viewMode === "published" ? loadingPublished : loadingDrafts;
   const isFetching =
@@ -179,14 +184,16 @@ export default function TourList() {
     );
   };
 
-  // Stats calculation
+  // Stats calculation - always available since both queries run on load
   const stats = useMemo(() => {
+    const publishedCount = publishedPage1?.meta?.total ?? publishedData?.meta?.total ?? 0;
+    const draftsCount = draftsPage1?.meta?.total ?? draftsData?.meta?.total ?? 0;
     return {
-      total: paginationMeta?.total ?? tours.length,
-      published: publishedData?.meta?.total ?? 0,
-      drafts: draftsData?.meta?.total ?? 0,
+      total: publishedCount + draftsCount,
+      published: publishedCount,
+      drafts: draftsCount,
     };
-  }, [tours, paginationMeta, publishedData, draftsData]);
+  }, [publishedPage1?.meta?.total, draftsPage1?.meta?.total, publishedData?.meta?.total, draftsData?.meta?.total]);
 
   // Filtered data (client-side search only)
   const filteredData = useMemo(() => {
@@ -428,7 +435,7 @@ export default function TourList() {
                           )}
                         </div>
                         <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-semibold text-foreground truncate">
+                          <span className="font-semibold text-foreground break-all">
                             {item.name}
                           </span>
                           <span className="text-xs text-muted-foreground font-mono">
@@ -511,18 +518,21 @@ export default function TourList() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
+                                className="h-8 w-8 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                                 onClick={() =>
                                   window.open(
                                     `/tour-packages/${item.slug}`,
                                     "_blank"
                                   )
                                 }
+                                disabled={viewMode === "drafts"}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>View</TooltipContent>
+                            <TooltipContent>
+                              {viewMode === "drafts" ? "Cannot view draft" : "View"}
+                            </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                         <TooltipProvider>

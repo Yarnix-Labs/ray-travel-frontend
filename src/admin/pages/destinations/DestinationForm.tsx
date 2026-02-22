@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
-import { TiptapEditor } from '@/admin/components/ui/TiptapEditor';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDestinationById, useDestinationMutations } from '@/hooks/useAdminData';
 import { uploadImage } from '@/api/services/storage';
@@ -113,8 +112,13 @@ const ImageUpload = ({
       const url = await uploadImage(file);
       setPreview(url);
       onChange(url);
-    } catch {
-      toast.error('Image upload failed. Please try again.');
+    } catch (error: any) {
+      // Extract backend error message if available
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -231,6 +235,7 @@ export default function DestinationForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [isScrolled, setIsScrolled] = useState(false);
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
   // Determine if destination is published or draft from URL params or default to published
@@ -306,7 +311,7 @@ export default function DestinationForm() {
     { id: 'highlights', label: 'Key highlights' },
   ];
 
-  // Scroll-based navigation detection
+  // Scroll-based navigation detection and button position
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 150;
@@ -323,6 +328,9 @@ export default function DestinationForm() {
       }
 
       setActiveSection(currentSection);
+      
+      // Detect if scrolled past header (show bottom buttons)
+      setIsScrolled(window.scrollY > 100);
     };
 
     handleScroll();
@@ -379,53 +387,82 @@ export default function DestinationForm() {
   };
 
   const onSubmit = async (data: FormValues, status: "PUBLISHED" | "DRAFT" = "PUBLISHED") => {
+    // Use form validation instead of toast errors
     if (!data.title.trim()) {
-      toast.error('Title is required.');
+      form.setError('title', { type: 'required', message: 'Title is required' });
       return;
     }
     if (data.title.trim().length < 3) {
-      toast.error('Title must be at least 3 characters.');
+      form.setError('title', { type: 'minLength', message: 'Title must be at least 3 characters' });
       return;
     }
     if (!data.content || data.content.trim().length < 10) {
-      toast.error('Content is required and must be at least 10 characters.');
+      form.setError('content', { type: 'minLength', message: 'Content is required and must be at least 10 characters' });
       return;
     }
     const payload = buildPayload(data);
+
+    const handleError = (error: any) => {
+      if (error.isHandled) return;
+      let message = 'Failed to save destination';
+      const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
+      if (responseData) {
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          const known = ['title', 'excerpt', 'slug', 'content', 'coverImage', 'specificName', 'bestTime', 'tourCount', 'location', 'explorerNote', 'images', 'tags'];
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown' && known.includes(f.field)) path = f.field;
+            if (!path && typeof msg === 'string') {
+              const m = msg.match(/^keyHighlights\.(\d+)\.(\w+)/);
+              if (m) path = `keyHighlights.${m[1]}.${m[2]}`;
+            }
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
+          });
+        } else if (responseData.message) {
+          message = responseData.message;
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      toast.error(message);
+    };
+
     if (isEditMode && id) {
       updateMutation.mutate(
         { id, data: payload as unknown as Record<string, unknown> },
         {
           onSuccess: () => {
-            // Update status after updating destination
             updateStatusMutation.mutate(
               { id, status },
               {
                 onSuccess: () => {
                   toast.success(`Destination ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                  navigate('/admin/destinations');
                 },
-                onError: () => {
-                  toast.success('Destination updated, but failed to update status.');
-                  navigate('/admin/destinations');
-                },
+                onError: () => {},
               }
             );
           },
-          onError: () => toast.error('Failed to update destination.'),
+          onError: handleError,
         }
       );
     } else {
       createMutation.mutate(payload as unknown as Parameters<typeof createMutation.mutate>[0], {
         onSuccess: (response) => {
-          // Extract ID from response - handle different response structures
           const destinationId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (destinationId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(destinationId), status: "DRAFT" },
               {
@@ -434,7 +471,6 @@ export default function DestinationForm() {
                   navigate('/admin/destinations');
                 },
                 onError: () => {
-                  toast.success('Destination created, but failed to set as draft.');
                   navigate('/admin/destinations');
                 },
               }
@@ -447,7 +483,7 @@ export default function DestinationForm() {
             navigate('/admin/destinations');
           }
         },
-        onError: () => toast.error('Failed to create destination.'),
+        onError: handleError,
       });
     }
   };
@@ -468,8 +504,13 @@ export default function DestinationForm() {
         const url = await uploadImage(file);
         form.setValue('images', [...form.getValues('images'), url]);
         toast.success('Image uploaded successfully');
-      } catch {
-        toast.error('Image upload failed.');
+      } catch (error: any) {
+        // Extract backend error message if available
+        const errorMessage = 
+          error?.response?.data?.message || 
+          error?.message || 
+          'Image upload failed. Please try again.';
+        toast.error(errorMessage);
       } finally {
         setUploadingGalleryImage(false);
       }
@@ -495,14 +536,31 @@ export default function DestinationForm() {
     );
   }
 
-  // Show error if failed to load
+  // Show error if failed to load (backend shape: message + error.fields)
   if (isEditMode && !loading && !destination && destinationError) {
+    const err: any = destinationError;
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+    const errorObj = data?.error;
+    const fields = Array.isArray(errorObj?.fields) ? errorObj.fields : [];
+    const errorMessage =
+      data?.message ||
+      (fields.length > 0
+        ? fields.map((f: any) => f.message || f).filter(Boolean).slice(0, 3).join(' • ')
+        : null) ||
+      err?.message ||
+      `${isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.`;
+    if (status === 404) {
+      toast.error(errorMessage);
+      navigate('/admin/destinations', { replace: true });
+      return null;
+    }
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="text-center space-y-4">
           <p className="text-destructive font-medium">Failed to load destination</p>
           <p className="text-sm text-muted-foreground">
-            {isPublished ? 'Published' : 'Draft'} destination not found. Make sure you're accessing it from the correct tab.
+            {errorMessage}
           </p>
           <Button onClick={() => navigate('/admin/destinations')} variant="outline">
             Back to Destinations
@@ -518,30 +576,50 @@ export default function DestinationForm() {
     <div className="min-h-screen bg-muted/50">
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         <div className="flex-1 space-y-6 pb-48">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" onClick={() => navigate('/admin/destinations')} className="h-10 w-10 rounded-lg">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
-                </p>
+          {/* Page Header with Buttons (shown when not scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => navigate('/admin/destinations')}
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted shrink-0"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-2xl font-bold text-foreground break-all">
+                    {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                    {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex gap-3">
-              <Button 
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md shrink-0"
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Destination'}
+                  <Save className="w-4 h-4" /> Save Changes
                 </ButtonLoader>
               </Button>
+            </div>
+          </div>
+          
+          {/* Title only (shown when scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground break-all">
+                {isEditMode ? `Edit ${destinationTitle || 'Destination'}` : 'Create New Destination'}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                {isEditMode ? 'Editing existing destination' : 'Fill in the details below'}
+              </p>
             </div>
           </div>
 
@@ -552,11 +630,20 @@ export default function DestinationForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
-                <Input 
-                  {...form.register('title', { required: 'Title is required' })} 
-                  placeholder="e.g. Anuradhapura" 
-                  className={`h-11 bg-background border-2 focus:ring-1 focus:ring-primary ${
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('title')?.length || 0}/100
+                  </span>
+                </div>
+                <Textarea 
+                  {...form.register('title', { 
+                    required: 'Title is required',
+                    maxLength: { value: 100, message: 'Title must be 100 characters or less' }
+                  })} 
+                  placeholder="e.g. Anuradhapura"
+                  maxLength={100}
+                  className={`min-h-[60px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary break-words ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -569,10 +656,19 @@ export default function DestinationForm() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('excerpt')?.length || 0}/200
+                  </span>
+                </div>
                 <Textarea 
-                  {...form.register('excerpt', { required: 'Excerpt is required' })} 
-                  placeholder="Short description" 
+                  {...form.register('excerpt', { 
+                    required: 'Excerpt is required',
+                    maxLength: { value: 200, message: 'Excerpt must be 200 characters or less' }
+                  })} 
+                  placeholder="Short description"
+                  maxLength={200}
                   className={`min-h-[80px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
@@ -588,11 +684,11 @@ export default function DestinationForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Specific name</Label>
-                  <Input {...form.register('specificName')} placeholder="specificName" className="h-11" />
+                  <Input {...form.register('specificName')} placeholder="specificName" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
                 <div className="space-y-2">
                   <Label>Best time to visit</Label>
-                  <Input {...form.register('bestTime')} placeholder="e.g. Dec–Mar" className="h-11" />
+                  <Input {...form.register('bestTime')} placeholder="e.g. Dec–Mar" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -607,7 +703,7 @@ export default function DestinationForm() {
                 </div>
                 <div className="space-y-2">
                   <Label>Location</Label>
-                  <Input {...form.register('location')} placeholder="e.g. Central Province" className="h-11" />
+                  <Input {...form.register('location')} placeholder="e.g. Central Province" className="h-11 overflow-hidden text-ellipsis whitespace-nowrap" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -632,53 +728,38 @@ export default function DestinationForm() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Detailed content <span className="text-destructive">*</span></Label>
-                <div className="w-full max-w-full overflow-hidden">
-                  <style>{`
-                    .content-editor-wrapper .ProseMirror {
-                      word-wrap: break-word !important;
-                      overflow-wrap: break-word !important;
-                      word-break: break-word !important;
-                      white-space: pre-wrap !important;
-                      max-width: 100% !important;
-                    }
-                    .content-editor-wrapper .ProseMirror p,
-                    .content-editor-wrapper .ProseMirror div,
-                    .content-editor-wrapper .ProseMirror span {
-                      word-wrap: break-word !important;
-                      overflow-wrap: break-word !important;
-                      word-break: break-word !important;
-                      max-width: 100% !important;
-                    }
-                  `}</style>
-                  <Controller
-                    control={form.control}
-                    name="content"
-                    rules={{ 
-                      required: 'Content is required',
-                      minLength: { value: 10, message: 'Content must be at least 10 characters' }
-                    }}
-                    render={({ field }) => (
-                      <div className="content-editor-wrapper">
-                        <TiptapEditor 
-                          value={field.value} 
-                          onChange={(val) => {
-                            field.onChange(val);
-                            if (val?.trim() && val.trim().length >= 10) {
-                              form.clearErrors('content');
-                            }
-                          }} 
-                          placeholder="Enter detailed content here..." 
-                        />
-                      </div>
-                    )}
-                  />
-                </div>
+                <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
+                <Controller
+                  control={form.control}
+                  name="content"
+                  rules={{ 
+                    required: 'Content is required',
+                    minLength: { value: 10, message: 'Content must be at least 10 characters' }
+                  }}
+                  render={({ field }) => (
+                    <Textarea
+                      {...field}
+                      placeholder="Enter detailed content here..."
+                      className={`min-h-[300px] text-base bg-background border-2 focus:ring-1 focus:ring-primary resize-y ${
+                        form.formState.errors.content 
+                          ? 'border-destructive focus:border-destructive' 
+                          : 'border-border focus:border-primary'
+                      }`}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (e.target.value?.trim() && e.target.value.trim().length >= 10) {
+                          form.clearErrors('content');
+                        }
+                      }}
+                    />
+                  )}
+                />
                 {form.formState.errors.content && (
                   <p className="text-sm text-destructive flex items-center gap-1">
                     <span className="text-xs">●</span> {String(form.formState.errors.content.message)}
                   </p>
                 )}
+                <p className="text-xs text-muted-foreground">The main content of your destination</p>
               </div>
             </CardContent>
           </Card>
@@ -776,24 +857,60 @@ export default function DestinationForm() {
               {highlightFields.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No highlights yet. Click Add to add one.</p>
               ) : (
-                highlightFields.map((field, index) => (
-                  <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
-                    <div className="flex-1 space-y-3">
-                      <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10" />
-                      <Textarea 
-                        {...form.register(`keyHighlights.${index}.description`)} 
-                        placeholder="Description" 
-                        className="min-h-[60px] resize-y"
-                      />
+                <>
+                  {highlightFields.map((field, index) => (
+                    <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
+                      <div className="flex-1 space-y-3">
+                        <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
+                        <Textarea 
+                          {...form.register(`keyHighlights.${index}.description`)} 
+                          placeholder="Description" 
+                          className="min-h-[60px] resize-y"
+                        />
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
-                      <Trash2 className="w-4 h-4" />
+                  ))}
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendHighlight({ title: '', description: '' })}
+                      className="gap-2 border-dashed"
+                    >
+                      <Plus className="w-4 h-4" /> Add
                     </Button>
                   </div>
-                ))
+                </>
               )}
             </CardContent>
           </Card>
+
+          {/* Floating Action Buttons at Bottom (shown when scrolled) */}
+          <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                variant="outline"
+                onClick={() => navigate('/admin/destinations')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save Changes
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
+
         </div>
 
         {/* Sidebar Navigation */}

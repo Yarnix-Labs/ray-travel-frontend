@@ -407,8 +407,8 @@ export default function ContactMessages() {
                         </div>
                     </div>
                 )}
-                <div className="rounded-md border">
-                    <Table>
+                <div className="rounded-md border overflow-x-auto">
+                    <Table className="min-w-[600px]">
                         <TableHeader>
                             <TableRow className="bg-muted/50">
                                 <TableHead className="w-[100px]">Status</TableHead>
@@ -445,10 +445,10 @@ export default function ContactMessages() {
                                         onClick={() => handleViewMessage(msg)}
                                     >
                                         <TableCell>{getStatusBadge(msg.status)}</TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium">{msg.name}</span>
-                                                <span className="text-xs text-muted-foreground">{msg.email}</span>
+                                        <TableCell className="max-w-[180px]">
+                                            <div className="flex flex-col min-w-0">
+                                                <span className="font-medium truncate" title={msg.name}>{msg.name}</span>
+                                                <span className="text-xs text-muted-foreground truncate" title={msg.email}>{msg.email}</span>
                                             </div>
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell font-medium max-w-[200px] truncate">
@@ -479,7 +479,7 @@ export default function ContactMessages() {
                     </Table>
                 </div>
                 {meta && messages.length > 0 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/10">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t bg-muted/10">
                         <div className="text-sm text-muted-foreground">
                             Showing {Math.min((currentPage - 1) * 10 + 1, meta.total)} to{" "}
                             {Math.min(currentPage * 10, meta.total)} of {meta.total} records
@@ -548,9 +548,9 @@ export default function ContactMessages() {
                             </SheetDescription>
                             {/* Header with Name and Status */}
                             <div className="flex items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-2xl font-bold">{selectedMessage.name}</h2>
-                                    <p className="text-sm text-muted-foreground mt-1">
+                                <div className="min-w-0 flex-1 overflow-hidden">
+                                    <h2 className="text-2xl font-bold break-words">{selectedMessage.name}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1 break-words">
                                         {selectedMessage.subject}
                                     </p>
                                 </div>
@@ -612,20 +612,20 @@ export default function ContactMessages() {
 
                             {/* Info Grid */}
                             <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div className="flex items-center gap-2">
-                                    <Mail className="h-4 w-4 text-muted-foreground" />
-                                    <a href={`mailto:${selectedMessage.email}`} className="hover:underline">
+                                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                                    <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+                                    <a href={`mailto:${selectedMessage.email}`} className="hover:underline break-all min-w-0">
                                         {selectedMessage.email}
                                     </a>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <Phone className="h-4 w-4 text-muted-foreground" />
-                                    <a href={`tel:${selectedMessage.phoneNumber}`} className="hover:underline">
+                                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+                                    <a href={`tel:${selectedMessage.phoneNumber}`} className="hover:underline break-all">
                                         {selectedMessage.phoneNumber}
                                     </a>
                                 </div>
                                 <div className="flex items-center gap-2 col-span-2">
-                                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                                    <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                                     <span>
                                         Arrival: {new Date(selectedMessage.createdAt).toLocaleDateString(undefined, {
                                             month: '2-digit',
@@ -642,9 +642,12 @@ export default function ContactMessages() {
                             <Separator />
 
                             {/* Client Message */}
-                            <div className="space-y-2">
-                                <h3 className="text-sm font-semibold">Client Message</h3>
-                                <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <MessageSquare className="h-4 w-4 text-primary" />
+                                    <h3 className="text-sm font-semibold">Client Message</h3>
+                                </div>
+                                <div className="bg-muted/30 border border-border rounded-xl p-4 text-sm whitespace-pre-wrap break-words max-h-72 overflow-y-auto leading-relaxed">
                                     {selectedMessage.message || "No message content available."}
                                 </div>
                             </div>

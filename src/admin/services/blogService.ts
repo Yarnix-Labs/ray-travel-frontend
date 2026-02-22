@@ -1,21 +1,40 @@
 import axiosInstance from "@/api";
 import { ApiService } from "./api";
 import { ENDPOINTS } from "@/api/endpoints";
-import type { BlogPost } from "@/lib/data/blogPosts";
+import { handleApiResponse, handleAxiosError, type ApiResponse } from "./errorHandler";
 
-export interface AdminBlogPost extends BlogPost {
+// Standalone Admin Blog Post interface - separate from public BlogPost
+export interface AdminBlogPost {
+    // Core fields (same as BlogPost but independent)
+    id: number;
+    slug: string;
+    title: string;
+    excerpt: string;
+    readingTime: string;
+    coverImage: string;
+    tags: string[];
+    views: number;
+    content: string;
+    publishedAt: string;
+    createdAt: string;
+    updatedAt: string;
+    authorName: string;
+    
+    // Additional fields used in admin forms
+    category?: string;
+    
+    // Admin-specific fields
     published?: boolean;
-    publishedAt?: string;
     headerTitle?: string;
     headerImage?: string;
     contentBlocks?: { type?: string; content?: string; title?: string; image?: string; description?: string }[];
-    /** API create/update shape */
-    coverImage?: string;
-    readingTime?: string;
-    authorName?: string;
     relatedBlogs?: number[];
     images?: string[];
-    tags?: string[];
+    
+    // Fallback fields for backward compatibility (API might return these)
+    image?: string; // fallback for coverImage
+    readTime?: string; // fallback for readingTime
+    author?: string; // fallback for authorName
 }
 
 export interface CreateBlogPayload {
@@ -47,6 +66,14 @@ export interface BlogListResponse {
     };
 }
 
+export interface BlogStats {
+    total: number;
+    published: number;
+    drafts: number;
+}
+
+export type BlogApiResponse = ApiResponse<AdminBlogPost>;
+
 class BlogService extends ApiService<AdminBlogPost> {
     constructor() {
         super(ENDPOINTS.blogs);
@@ -54,12 +81,12 @@ class BlogService extends ApiService<AdminBlogPost> {
 
     async createBlog(payload: CreateBlogPayload): Promise<AdminBlogPost> {
         const { data } = await axiosInstance.post<{ data?: AdminBlogPost }>(ENDPOINTS.blogsCreate, payload);
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async updateBlog(id: string | number, payload: CreateBlogPayload): Promise<AdminBlogPost> {
         const { data } = await axiosInstance.put<{ data?: AdminBlogPost }>(ENDPOINTS.blogsUpdate(id), payload);
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async updateStatus(id: string | number, status: "PUBLISHED" | "DRAFT"): Promise<AdminBlogPost> {
@@ -67,7 +94,7 @@ class BlogService extends ApiService<AdminBlogPost> {
             ENDPOINTS.blogsStatus(id),
             { status } satisfies BlogStatusPayload
         );
-        return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+        return (data as { data?: AdminBlogPost })?.data ?? (data as unknown as AdminBlogPost);
     }
 
     async deleteBlog(id: string | number): Promise<void> {
@@ -96,6 +123,16 @@ class BlogService extends ApiService<AdminBlogPost> {
     async getDraftById(id: string | number): Promise<AdminBlogPost> {
         const { data } = await axiosInstance.get<{ data?: AdminBlogPost }>(ENDPOINTS.blogsDraftById(id));
         return (data as { data?: AdminBlogPost })?.data ?? (data as AdminBlogPost);
+    }
+
+    async getStats(): Promise<BlogStats> {
+        try {
+            const { data } = await axiosInstance.get<ApiResponse<BlogStats>>(ENDPOINTS.blogsStats);
+            return handleApiResponse(data, "Failed to fetch blog stats");
+        } catch (error) {
+            handleAxiosError(error, "Failed to fetch blog stats");
+            throw error; // This will never execute, but TypeScript needs it
+        }
     }
 }
 

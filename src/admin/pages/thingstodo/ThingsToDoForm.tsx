@@ -205,6 +205,7 @@ export default function ThingsToDoForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   // Determine if thing is published or draft from URL params or default to published
   const statusParam = searchParams.get('status');
@@ -250,7 +251,7 @@ export default function ThingsToDoForm() {
   useEffect(() => {
     if (thing && isEditMode) {
       console.log('Loading thing data:', thing);
-      const t = thing as {
+      const t = thing as unknown as {
         title?: string;
         name?: string;
         excerpt?: string;
@@ -267,8 +268,11 @@ export default function ThingsToDoForm() {
         gallery?: string[];
         tags?: string[];
         experienceHighlight?: Array<{ image: string; title: string; description: string }>;
-        vision?: { image: string; title: string; description: string };
+        vision?: { image: string; title: string; description: string } | Array<{ image: string; title: string; description: string }>;
       };
+
+      // Handle vision which might be array in legacy data or object in new data
+      const visionData = Array.isArray(t.vision) ? t.vision[0] : t.vision;
 
       const formData = {
         title: t.title || t.name || '',
@@ -282,7 +286,7 @@ export default function ThingsToDoForm() {
         images: t.images || t.gallery || [''],
         tags: t.tags || [],
         experienceHighlight: t.experienceHighlight || [],
-        vision: t.vision || { image: '', title: '', description: '' }
+        vision: visionData || { image: '', title: '', description: '' }
       };
       
       console.log('Form data being set:', formData);
@@ -315,6 +319,7 @@ export default function ThingsToDoForm() {
       }
 
       setActiveSection(currentSection);
+      setIsScrolled(window.scrollY > 50);
     };
 
     handleScroll();
@@ -379,37 +384,70 @@ export default function ThingsToDoForm() {
       };
     }
 
+    const handleError = (error: any) => {
+      if (error.isHandled) return;
+      let message = 'Failed to save activity';
+      const responseData = error.response?.data;
+      const err = responseData?.error;
+      const fields = Array.isArray(err?.fields) ? err.fields : [];
+      if (responseData) {
+        if (fields.length > 0) {
+          const messages = fields.map((f: any) => f.message || f).filter(Boolean);
+          message = responseData.message && responseData.message !== 'Validation failed'
+            ? responseData.message
+            : messages.slice(0, 5).join(' • ').concat(messages.length > 5 ? ` (+${messages.length - 5} more)` : '');
+          const known = ['title', 'excerpt', 'content', 'purpose', 'duration', 'location', 'overview', 'tags', 'images'];
+          fields.forEach((f: any) => {
+            const msg = f.message || '';
+            let path: string | null = null;
+            if (f.field && f.field !== 'unknown' && known.includes(f.field)) path = f.field;
+            if (!path && typeof msg === 'string') {
+              const m = msg.match(/^experienceHighlight\.(\d+)\.(\w+)/);
+              if (m) path = `experienceHighlight.${m[1]}.${m[2]}`;
+              else {
+                const visionMatch = msg.match(/^(vision\.\w+)/);
+                if (visionMatch) path = visionMatch[1];
+              }
+            }
+            if (path) form.setError(path as any, { type: 'server', message: msg || 'Invalid' });
+          });
+        } else if (responseData.message) {
+          message = responseData.message;
+        } else if (err) {
+          message = typeof err === 'string' ? err : (err.message || JSON.stringify(err));
+        }
+      } else if (error.message) {
+        message = error.message;
+      }
+      toast.error(message);
+    };
+
     if (isEditMode && id) {
       updateMutation.mutate({ id, data: payload }, {
         onSuccess: () => {
-          // Update status after updating activity
           updateStatusMutation.mutate(
             { id, status },
             {
               onSuccess: () => {
                 toast.success(`Activity ${status === "DRAFT" ? "saved as draft" : "updated and published"}.`);
-                navigate('/admin/things-to-do');
               },
               onError: () => {
                 toast.success('Activity updated, but failed to update status.');
-                navigate('/admin/things-to-do');
               },
             }
           );
         },
-        onError: () => toast.error('Failed to update activity.'),
+        onError: handleError,
       });
     } else {
       createMutation.mutate(payload, {
         onSuccess: (response) => {
-          // Extract ID from response - handle different response structures
           const activityId = 
             (response as { id?: string | number })?.id || 
             (response as unknown as { data?: { id?: string | number } })?.data?.id ||
             (response as unknown as { data?: { data?: { id?: string | number } } })?.data?.data?.id;
           
           if (activityId && status === "DRAFT") {
-            // Update status to DRAFT after creation
             updateStatusMutation.mutate(
               { id: String(activityId), status: "DRAFT" },
               {
@@ -417,8 +455,8 @@ export default function ThingsToDoForm() {
                   toast.success('Activity saved as draft.');
                   navigate('/admin/things-to-do');
                 },
-                onError: () => {
-                  toast.success('Activity created, but failed to set as draft.');
+                onError: (error: any) => {
+                  if (!error.isHandled) toast.success('Activity created, but failed to set as draft.');
                   navigate('/admin/things-to-do');
                 },
               }
@@ -431,7 +469,7 @@ export default function ThingsToDoForm() {
             navigate('/admin/things-to-do');
           }
         },
-        onError: () => toast.error('Failed to create activity.'),
+        onError: handleError,
       });
     }
   };
@@ -447,14 +485,31 @@ export default function ThingsToDoForm() {
     );
   }
 
-  // Show error if failed to load
+  // Show error if failed to load (backend shape: message + error.fields)
   if (isEditMode && !loading && !thing && thingError) {
+    const err: any = thingError;
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+    const errorObj = data?.error;
+    const fields = Array.isArray(errorObj?.fields) ? errorObj.fields : [];
+    const errorMessage =
+      data?.message ||
+      (fields.length > 0
+        ? fields.map((f: any) => f.message || f).filter(Boolean).slice(0, 3).join(' • ')
+        : null) ||
+      err?.message ||
+      `${isPublished ? 'Published' : 'Draft'} activity not found. Make sure you're accessing it from the correct tab.`;
+    if (status === 404) {
+      toast.error(errorMessage);
+      navigate('/admin/things-to-do', { replace: true });
+      return null;
+    }
     return (
       <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="text-center space-y-4">
           <p className="text-destructive font-medium">Failed to load activity</p>
           <p className="text-sm text-muted-foreground">
-            {isPublished ? 'Published' : 'Draft'} activity not found. Make sure you're accessing it from the correct tab.
+            {errorMessage}
           </p>
           <Button onClick={() => navigate('/admin/things-to-do')} variant="outline">
             Back to Activities
@@ -471,37 +526,50 @@ export default function ThingsToDoForm() {
       <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
         {/* Main Form */}
         <div className="flex-1 space-y-6 pb-48">
-          {/* Page Header with Back Button and Actions */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => navigate('/admin/things-to-do')}
-                className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  {isEditMode ? `Edit ${activityTitle || 'Activity'}` : 'Create New Activity'}
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
-                  {isEditMode ? 'Editing existing activity' : 'Draft Mode - Fill in the details below'}
-                </p>
+          {/* Page Header with Buttons (shown when not scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-0 pointer-events-none h-0 overflow-hidden' : 'opacity-100'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => navigate('/admin/things-to-do')}
+                  className="h-10 w-10 rounded-lg border-border bg-card hover:bg-muted shrink-0"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-2xl font-bold text-foreground break-all">
+                    {isEditMode ? `Edit ${activityTitle || 'Activity'}` : 'Create New Activity'}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                    {isEditMode ? 'Editing existing activity' : 'Fill in the details below'}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex gap-3">
               <Button 
-                onClick={() => form.handleSubmit((data) => onSubmit(data, "DRAFT"))()} 
-                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90" 
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()} 
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md shrink-0" 
                 disabled={saving}
               >
                 <ButtonLoader loading={saving}>
-                  <Save className="w-4 h-4" /> {isEditMode ? 'Save Changes' : 'Save Activity'}
+                  <Save className="w-4 h-4" /> Save Changes
                 </ButtonLoader>
               </Button>
+            </div>
+          </div>
+
+          {/* Title only (shown when scrolled) */}
+          <div className={`mb-6 transition-opacity duration-300 ${isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none h-0 overflow-hidden'}`}>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground break-all">
+                {isEditMode ? `Edit ${activityTitle || 'Activity'}` : 'Create New Activity'}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full ${isEditMode ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+                {isEditMode ? 'Editing existing activity' : 'Fill in the details below'}
+              </p>
             </div>
           </div>
 
@@ -515,11 +583,23 @@ export default function ThingsToDoForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
-                <Input
-                  {...form.register('title', { required: 'Title is required' })}
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('title')?.length || 0}/100
+                  </span>
+                </div>
+                <Textarea
+                  {...form.register('title', { 
+                    required: 'Title is required',
+                    maxLength: {
+                      value: 100,
+                      message: 'Title cannot exceed 100 characters'
+                    }
+                  })}
                   placeholder="e.g., Sigiriya Rock Climbing Adventure"
-                  className={`h-12 text-base bg-background border-2 focus:ring-1 focus:ring-primary ${
+                  maxLength={100}
+                  className={`min-h-[60px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary break-words ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
                       : 'border-border focus:border-primary'
@@ -533,10 +613,22 @@ export default function ThingsToDoForm() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Excerpt <span className="text-destructive">*</span></Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('excerpt')?.length || 0}/160
+                  </span>
+                </div>
                 <Textarea
-                  {...form.register('excerpt', { required: 'Excerpt is required' })}
+                  {...form.register('excerpt', { 
+                    required: 'Excerpt is required',
+                    maxLength: {
+                      value: 160,
+                      message: 'Excerpt cannot exceed 160 characters'
+                    }
+                  })}
                   placeholder="A brief summary of the activity (1-2 sentences)"
+                  maxLength={160}
                   className={`min-h-[80px] bg-background border-2 focus:ring-1 focus:ring-primary resize-none ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
@@ -551,9 +643,9 @@ export default function ThingsToDoForm() {
                 <p className="text-xs text-muted-foreground">Short description shown in preview cards</p>
               </div>
 
-              <div className="space-y-2">
+                <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
-                <div className={`border-2 rounded-lg overflow-hidden bg-background ${
+                <div className={`rounded-lg overflow-hidden bg-background ${
                   form.formState.errors.content 
                     ? 'border-destructive' 
                     : 'border-border'
@@ -561,15 +653,16 @@ export default function ThingsToDoForm() {
                   <Controller
                     control={form.control}
                     name="content"
-                    rules={{ required: 'Content is required' }}
+                    rules={{ 
+                      required: 'Content is required',
+                      minLength: { value: 10, message: 'Content must be at least 10 characters' }
+                    }}
                     render={({ field }) => (
-                      <div className="max-h-[400px] overflow-y-auto">
-                        <TiptapEditor
-                          value={field.value}
-                          onChange={field.onChange}
-                          placeholder="Write detailed content about this activity..."
-                        />
-                      </div>
+                      <Textarea
+                        {...field}
+                        placeholder="Write detailed content about this activity..."
+                        className="min-h-[300px] text-base bg-background border-2 focus:ring-1 focus:ring-primary resize-y"
+                      />
                     )}
                   />
                 </div>
@@ -851,6 +944,28 @@ export default function ThingsToDoForm() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Floating Action Buttons at Bottom (shown when scrolled) */}
+          <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>
+            <div className="flex items-center justify-between gap-4">
+              <Button
+                variant="outline"
+                onClick={() => navigate('/admin/things-to-do')}
+                className="gap-2 h-10 px-5"
+              >
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button
+                onClick={() => form.handleSubmit((data) => onSubmit(data, isPublished ? "PUBLISHED" : "DRAFT"))()}
+                className="gap-2 h-10 px-5 bg-primary hover:bg-primary/90 shadow-md"
+                disabled={saving}
+              >
+                <ButtonLoader loading={saving}>
+                  <Save className="w-4 h-4" /> Save Changes
+                </ButtonLoader>
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Sidebar Navigation */}

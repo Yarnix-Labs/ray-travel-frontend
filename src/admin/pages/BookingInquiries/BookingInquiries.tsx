@@ -351,8 +351,8 @@ export default function BookingInquiries() {
                         </div>
                     </div>
                 )}
-                <div className="rounded-md border">
-                    <Table>
+                <div className="rounded-md border overflow-x-auto">
+                    <Table className="min-w-[640px]">
                         <TableHeader>
                             <TableRow className="bg-muted/50">
                                 <TableHead className="w-[100px]">Status</TableHead>
@@ -393,11 +393,12 @@ export default function BookingInquiries() {
                                         <TableCell className="font-medium whitespace-nowrap">
                                             {new Date(inq.arrivalDate).toLocaleDateString()}
                                         </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium">{inq.name}</span>
-                                                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                                    <Mail className="w-3 h-3" /> {inq.email}
+                                        <TableCell className="max-w-[180px]">
+                                            <div className="flex flex-col min-w-0">
+                                                <span className="font-medium truncate" title={inq.name}>{inq.name}</span>
+                                                <span className="text-xs text-muted-foreground flex items-center gap-1 min-w-0">
+                                                    <Mail className="w-3 h-3 shrink-0" />
+                                                    <span className="truncate" title={inq.email}>{inq.email}</span>
                                                 </span>
                                             </div>
                                         </TableCell>
@@ -429,7 +430,7 @@ export default function BookingInquiries() {
                     </Table>
                 </div>
                 {meta && inquiries.length > 0 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/10">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t bg-muted/10">
                         <div className="text-sm text-muted-foreground">
                             Showing {Math.min((currentPage - 1) * meta.limit + 1, meta.total)} to{" "}
                             {Math.min(currentPage * meta.limit, meta.total)} of {meta.total} records
@@ -498,9 +499,9 @@ export default function BookingInquiries() {
                             </SheetDescription>
                             {/* Header with Name and Status */}
                             <div className="flex items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-2xl font-bold">{selectedInquiry.name}</h2>
-                                    <p className="text-sm text-muted-foreground mt-1">
+                                <div className="min-w-0 flex-1 overflow-hidden">
+                                    <h2 className="text-2xl font-bold break-words">{selectedInquiry.name}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1 break-words">
                                         {selectedInquiry.passengers} Passengers • Arrival: {new Date(selectedInquiry.arrivalDate).toLocaleDateString()}
                                     </p>
                                 </div>
@@ -527,21 +528,21 @@ export default function BookingInquiries() {
 
                             {/* Info Grid */}
                             <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div className="flex items-center gap-2">
-                                    <Mail className="h-4 w-4 text-muted-foreground" />
-                                    <a href={`mailto:${selectedInquiry.email}`} className="hover:underline">
+                                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                                    <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+                                    <a href={`mailto:${selectedInquiry.email}`} className="hover:underline break-all min-w-0">
                                         {selectedInquiry.email}
                                     </a>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <Phone className="h-4 w-4 text-muted-foreground" />
-                                    <a href={`tel:${selectedInquiry.phoneNumber}`} className="hover:underline">
+                                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+                                    <a href={`tel:${selectedInquiry.phoneNumber}`} className="hover:underline break-all">
                                         {selectedInquiry.phoneNumber}
                                     </a>
                                 </div>
                                 <div className="flex items-center gap-2 col-span-2">
-                                    <Globe className="h-4 w-4 text-muted-foreground" />
-                                    <span>{selectedInquiry.country}</span>
+                                    <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+                                    <span className="break-words">{selectedInquiry.country}</span>
                                 </div>
                                 <div className="flex items-center gap-2 text-muted-foreground">
                                     <span className="text-xs">ID: {selectedInquiry.id}</span>
@@ -551,10 +552,13 @@ export default function BookingInquiries() {
                             <Separator />
 
                             {/* Client Message */}
-                            <div className="space-y-2">
-                                <h3 className="text-sm font-semibold">Client Message</h3>
-                                <div className="bg-muted/30 p-4 rounded-lg text-sm whitespace-pre-wrap">
-                                    {selectedInquiry.clientMessage}
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <MessageSquare className="h-4 w-4 text-primary" />
+                                    <h3 className="text-sm font-semibold">Client Message</h3>
+                                </div>
+                                <div className="bg-muted/30 border border-border rounded-xl p-4 text-sm whitespace-pre-wrap break-words max-h-72 overflow-y-auto leading-relaxed">
+                                    {selectedInquiry.clientMessage || "No message content available."}
                                 </div>
                             </div>
 

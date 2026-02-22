@@ -81,8 +81,8 @@ export default function EmailList() {
 
       <Card className="border-none shadow-sm overflow-hidden">
         <CardContent className="p-0">
-          <div className="rounded-md border bg-card">
-            <Table>
+          <div className="rounded-md border bg-card overflow-x-auto">
+            <Table className="min-w-[500px]">
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead className="w-[60px]">#</TableHead>
@@ -113,12 +113,12 @@ export default function EmailList() {
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {(meta.page - 1) * meta.limit + index + 1}
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="p-1.5 bg-primary/10 rounded-full text-primary">
+                      <TableCell className="max-w-[260px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="p-1.5 bg-primary/10 rounded-full text-primary shrink-0">
                             <Mail className="h-3.5 w-3.5" />
                           </div>
-                          <span className="font-medium text-sm">{subscriber.email}</span>
+                          <span className="font-medium text-sm truncate" title={subscriber.email}>{subscriber.email}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -134,9 +134,9 @@ export default function EmailList() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-muted-foreground text-sm font-mono">
+                      <TableCell className="text-right text-muted-foreground text-sm whitespace-nowrap">
                          <div className="flex items-center justify-end gap-2">
-                            <Calendar className="h-3.5 w-3.5 text-muted-foreground/70" />
+                            <Calendar className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                             {format(new Date(subscriber.createdAt), "MMM d, yyyy HH:mm")}
                          </div>
                       </TableCell>
@@ -148,7 +148,7 @@ export default function EmailList() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between px-4 py-4 border-t bg-muted/20">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 border-t bg-muted/20">
             <div className="text-xs text-muted-foreground">
               Showing {subscribers.length} of {meta.total} subscribers
             </div>

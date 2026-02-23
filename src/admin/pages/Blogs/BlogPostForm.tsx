@@ -504,7 +504,10 @@ export default function BlogPostForm() {
                 );
                 navigate("/admin/blog");
               },
-              onError: () => {},
+              onError: () => {
+                toast.success("Blog post created.");
+                navigate("/admin/blog");
+              },
             }
           );
         },

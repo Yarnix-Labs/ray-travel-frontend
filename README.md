@@ -39,3 +39,7 @@ npm run dev
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
 - `npm run test` - Run tests
+
+## Deployment
+
+For Vercel and **admin on a separate domain** (e.g. `admin.ravlankatravels.com`), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for required env (`VITE_API_URL`) and API CORS setup so login and refresh token work.

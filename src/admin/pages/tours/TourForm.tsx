@@ -601,11 +601,10 @@ export default function TourForm() {
 
 
 
-  // Determine if tour is published or draft from URL params or default to published
+  // Use draft API only when status=draft; use published API only when status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: tour, isLoading: loading, error: tourError } = useTourById(id, isPublished);
   const { createMutation, updateMutation } = useTourMutations();
   const saving = createMutation.isPending || updateMutation.isPending;
@@ -1298,6 +1297,8 @@ export default function TourForm() {
                 </div>
               </div>
 
+              {/* Extra Details - commented out */}
+              {false && (
               <div className="space-y-2 mt-6">
                 <Label className="text-sm font-semibold text-foreground">Extra Details</Label>
                 <Textarea
@@ -1306,6 +1307,7 @@ export default function TourForm() {
                   className="min-h-[100px] bg-background border-border focus:border-primary resize-none"
                 />
               </div>
+              )}
             </CardContent>
           </Card>
 
@@ -1576,7 +1578,8 @@ export default function TourForm() {
                         </div>
                       </div>
 
-                      {/* Sub Topic */}
+                      {/* Sub Topic - commented out */}
+                      {false && (
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-foreground">Sub Topic</Label>
                         <Input
@@ -1585,18 +1588,28 @@ export default function TourForm() {
                           className="bg-background border-border"
                         />
                       </div>
+                      )}
 
                       {/* Description */}
                       <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm font-semibold text-foreground">Description <span className="text-destructive">*</span></Label>
+                          <span className="text-xs text-muted-foreground">
+                            {form.watch(`days.${index}.description`)?.length || 0}/650
+                          </span>
+                        </div>
                         <div className={`rounded-lg overflow-hidden bg-background ${
                           (form.formState.errors.days as any)?.[index]?.description 
                             ? 'border-destructive' 
                             : 'border-border'
                         }`}>
                           <Textarea
-                            {...form.register(`days.${index}.description`, { required: 'Description is required' })}
+                            {...form.register(`days.${index}.description`, {
+                              required: 'Description is required',
+                              maxLength: { value: 650, message: 'Description cannot exceed 650 characters' },
+                            })}
                             placeholder="Describe the day's activities..."
+                            maxLength={650}
                             className="min-h-[150px] bg-background resize-y border-2 focus:ring-1 focus:ring-primary"
                           />
                         </div>
@@ -1607,7 +1620,8 @@ export default function TourForm() {
                         )}
                       </div>
 
-                      {/* Meal Plan */}
+                      {/* Meal Plan - commented out */}
+                      {false && (
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-foreground">Meal Plan</Label>
                         <Input
@@ -1616,10 +1630,12 @@ export default function TourForm() {
                           className="bg-background border-border"
                         />
                       </div>
+                      )}
 
                       <Separator />
 
-                      {/* Accommodation Section */}
+                      {/* Accommodation Section - commented out */}
+                      {false && (
                       <div>
                         <div className="flex items-center justify-between mb-4">
                           <Label className="text-sm font-semibold text-foreground">Accommodation Details</Label>
@@ -1669,6 +1685,7 @@ export default function TourForm() {
                           </div>
                         )}
                       </div>
+                      )}
 
                    
                       <Separator />

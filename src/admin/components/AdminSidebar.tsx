@@ -31,6 +31,7 @@ import { useAdminAuth } from "@/admin/context/AdminAuth";
 import { useUser } from "@/admin/context/UserContext";
 import { Loader } from "@/admin/components/ui/Loader";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import rayLogo from "@/assets/images/ray_logo.png";
 
 const getAdminPath = (path: string) => (path === "/" ? "/admin" : `/admin${path}`);
@@ -71,12 +72,12 @@ export function AdminSidebar() {
     return (
         <Sidebar collapsible="icon" className="border-r-0">
             <SidebarHeader className="border-b border-sidebar-border">
-                <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-200">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-200 p-1.5">
+                <div className="flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full overflow-hidden bg-white shadow-lg shrink-0 group-data-[collapsible=icon]:h-11 group-data-[collapsible=icon]:w-11 transition-all duration-300 ease-out p-1.5">
                         <img 
                             src={rayLogo} 
                             alt="Rav Lanka Travels" 
-                            className="h-full w-full object-contain rounded-full transition-all duration-200"
+                            className="h-full w-full object-contain rounded-full transition-transform duration-300 ease-out"
                         />
                     </div>
                     <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
@@ -91,31 +92,44 @@ export function AdminSidebar() {
                         <SidebarMenu className="gap-1 px-2">
                             {menuItems.map((item) => {
                                 const url = getAdminPath(item.path);
-                                const isActive = location.pathname === url || 
+                                const isActive =
+                                    location.pathname === url ||
                                     (item.path !== "/" && location.pathname.startsWith(`${url}/`)) ||
                                     (item.path === "/" && location.pathname === url);
-                                
+
                                 return (
-                                    <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuItem
+                                        key={item.title}
+                                        className="transition-all duration-300 ease-out"
+                                    >
                                         <SidebarMenuButton
                                             asChild
                                             isActive={isActive}
                                             tooltip={item.title}
-                                            className={`
-                                                relative h-10 px-3 text-sm transition-all duration-200 rounded-lg
-                                                group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10
-                                                group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center
-                                                ${isActive 
-                                                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md shadow-blue-500/30 font-semibold hover:from-blue-600 hover:to-blue-700' 
-                                                    : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                                                }
-                                            `}
+                                            className={cn(
+                                                "relative h-10 px-3 text-sm rounded-lg",
+                                                "transition-all duration-300 ease-out",
+                                                "group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10",
+                                                "group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center",
+                                                !isActive && "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-0.5 active:scale-[0.98]"
+                                            )}
                                         >
-                                            <Link to={url} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center">
-                                                <item.icon className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-105'}`} />
+                                            <Link
+                                                to={url}
+                                                className={cn(
+                                                    "flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center transition-all duration-300 ease-out",
+                                                    isActive && "admin-sidebar-link-active"
+                                                )}
+                                            >
+                                                <item.icon
+                                                    className={cn(
+                                                        "h-[18px] w-[18px] shrink-0 transition-transform duration-300 ease-out",
+                                                        isActive ? "scale-110" : "group-hover:scale-105"
+                                                    )}
+                                                />
                                                 <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                                 {isActive && (
-                                                    <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden" />
+                                                    <div className="absolute inset-0 rounded-lg bg-white/10 group-data-[collapsible=icon]:hidden pointer-events-none" />
                                                 )}
                                             </Link>
                                         </SidebarMenuButton>
@@ -133,7 +147,7 @@ export function AdminSidebar() {
                             onClick={handleLogout}
                             disabled={isLoggingOut}
                             tooltip="Logout"
-                            className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 transition-all duration-200 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium"
+                            className="h-11 px-3 text-sidebar-foreground/70 hover:bg-red-50 hover:text-red-600 rounded-lg group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center font-medium transition-all duration-300 ease-out active:scale-[0.98]"
                         >
                             {isLoggingOut ? (
                                 <Loader size="sm" />

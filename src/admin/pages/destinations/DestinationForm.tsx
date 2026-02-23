@@ -238,11 +238,10 @@ export default function DestinationForm() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
 
-  // Determine if destination is published or draft from URL params or default to published
+  // Use draft API only when status=draft; use published API only when status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: destination, isLoading: loading, error: destinationError } = useDestinationById(id, isPublished);
   
   const { createMutation, updateMutation, updateStatusMutation } = useDestinationMutations();
@@ -659,16 +658,16 @@ export default function DestinationForm() {
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-semibold text-foreground">Short description (excerpt) <span className="text-destructive">*</span></Label>
                   <span className="text-xs text-muted-foreground">
-                    {form.watch('excerpt')?.length || 0}/200
+                    {form.watch('excerpt')?.length || 0}/100
                   </span>
                 </div>
                 <Textarea 
                   {...form.register('excerpt', { 
                     required: 'Excerpt is required',
-                    maxLength: { value: 200, message: 'Excerpt must be 200 characters or less' }
+                    maxLength: { value: 100, message: 'Excerpt cannot exceed 100 characters' }
                   })} 
                   placeholder="Short description"
-                  maxLength={200}
+                  maxLength={100}
                   className={`min-h-[80px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary ${
                     form.formState.errors.excerpt 
                       ? 'border-destructive focus:border-destructive' 
@@ -861,12 +860,48 @@ export default function DestinationForm() {
                   {highlightFields.map((field, index) => (
                     <div key={field.id} className="flex gap-4 items-start p-4 rounded-lg border border-border bg-muted/10">
                       <div className="flex-1 space-y-3">
-                        <Input {...form.register(`keyHighlights.${index}.title`)} placeholder="Title" className="h-10 overflow-hidden text-ellipsis whitespace-nowrap" />
-                        <Textarea 
-                          {...form.register(`keyHighlights.${index}.description`)} 
-                          placeholder="Description" 
-                          className="min-h-[60px] resize-y"
-                        />
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium text-foreground">Title</Label>
+                            <span className="text-xs text-muted-foreground">
+                              {form.watch(`keyHighlights.${index}.title`)?.length || 0}/20
+                            </span>
+                          </div>
+                          <Input
+                            {...form.register(`keyHighlights.${index}.title`, {
+                              maxLength: { value: 20, message: 'Title cannot exceed 20 characters' },
+                            })}
+                            placeholder="Title"
+                            maxLength={20}
+                            className="h-10 overflow-hidden text-ellipsis whitespace-nowrap"
+                          />
+                          {form.formState.errors?.keyHighlights?.[index]?.title && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> {String(form.formState.errors.keyHighlights[index].title?.message)}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium text-foreground">Description</Label>
+                            <span className="text-xs text-muted-foreground">
+                              {form.watch(`keyHighlights.${index}.description`)?.length || 0}/100
+                            </span>
+                          </div>
+                          <Textarea 
+                            {...form.register(`keyHighlights.${index}.description`, {
+                              maxLength: { value: 100, message: 'Description cannot exceed 100 characters' },
+                            })} 
+                            placeholder="Description" 
+                            maxLength={100}
+                            className="min-h-[60px] resize-y"
+                          />
+                          {form.formState.errors?.keyHighlights?.[index]?.description && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> {String(form.formState.errors.keyHighlights[index].description?.message)}
+                            </p>
+                          )}
+                        </div>
                       </div>
                       <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
                         <Trash2 className="w-4 h-4" />

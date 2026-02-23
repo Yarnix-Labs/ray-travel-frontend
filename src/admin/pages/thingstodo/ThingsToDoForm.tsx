@@ -207,11 +207,10 @@ export default function ThingsToDoForm() {
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  // Determine if thing is published or draft from URL params or default to published
+  // Use draft API unless status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
-  const isPublished = statusParam === 'draft' ? false : true;
+  const isPublished = statusParam === 'published';
   
-  // Use the correct endpoint based on status
   const { data: thing, isLoading: loading, error: thingError } = useThingToDoById(id, isPublished);
   const { createMutation, updateMutation, updateStatusMutation } = useThingsToDoMutations();
   const saving = createMutation.isPending || updateMutation.isPending || updateStatusMutation.isPending;
@@ -340,10 +339,7 @@ export default function ThingsToDoForm() {
       toast.error('Title is required.');
       return;
     }
-    if (!data.content?.trim()) {
-      toast.error('Content is required.');
-      return;
-    }
+    // Content section is commented out; content is optional and defaults to empty HTML
 
     // Filter out empty image URLs
     const filteredImages = data.images?.filter((img: string) => img && img.trim() !== '') || [];
@@ -586,19 +582,19 @@ export default function ThingsToDoForm() {
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-semibold text-foreground">Title <span className="text-destructive">*</span></Label>
                   <span className="text-xs text-muted-foreground">
-                    {form.watch('title')?.length || 0}/100
+                    {form.watch('title')?.length || 0}/25
                   </span>
                 </div>
                 <Textarea
                   {...form.register('title', { 
                     required: 'Title is required',
                     maxLength: {
-                      value: 100,
-                      message: 'Title cannot exceed 100 characters'
+                      value: 25,
+                      message: 'Title cannot exceed 25 characters'
                     }
                   })}
                   placeholder="e.g., Sigiriya Rock Climbing Adventure"
-                  maxLength={100}
+                  maxLength={25}
                   className={`min-h-[60px] resize-y bg-background border-2 focus:ring-1 focus:ring-primary break-words ${
                     form.formState.errors.title 
                       ? 'border-destructive focus:border-destructive' 
@@ -643,6 +639,8 @@ export default function ThingsToDoForm() {
                 <p className="text-xs text-muted-foreground">Short description shown in preview cards</p>
               </div>
 
+                {/* Content section - commented out */}
+                {false && (
                 <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Content <span className="text-destructive">*</span></Label>
                 <div className={`rounded-lg overflow-hidden bg-background ${
@@ -673,6 +671,7 @@ export default function ThingsToDoForm() {
                 )}
                 <p className="text-xs text-muted-foreground">Full description and details about the activity</p>
               </div>
+                )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Cover Image <span className="text-destructive">*</span></Label>
@@ -722,12 +721,28 @@ export default function ThingsToDoForm() {
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">Purpose</Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-foreground">Purpose</Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.watch('purpose')?.length || 0}/15
+                  </span>
+                </div>
                 <Textarea
-                  {...form.register('purpose')}
+                  {...form.register('purpose', {
+                    maxLength: {
+                      value: 15,
+                      message: 'Purpose cannot exceed 15 characters',
+                    },
+                  })}
                   placeholder="What is the purpose of this activity?"
-                  className="min-h-[100px] bg-background border-border focus:border-primary resize-none"
+                  maxLength={15}
+                  className="min-h-[60px] bg-background border-border focus:border-primary resize-none"
                 />
+                {form.formState.errors.purpose && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span className="text-xs">●</span> {String(form.formState.errors.purpose.message)}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -889,30 +904,68 @@ export default function ThingsToDoForm() {
                           onChange={(val) => form.setValue(`experienceHighlight.${index}.image`, val)}
                         />
                         <div className="space-y-2">
-                          <Label className="text-sm font-semibold text-foreground">Title</Label>
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-foreground">Title</Label>
+                            <span className="text-xs text-muted-foreground">
+                              {form.watch(`experienceHighlight.${index}.title`)?.length || 0}/50
+                            </span>
+                          </div>
                           <Input
-                            {...form.register(`experienceHighlight.${index}.title`)}
+                            {...form.register(`experienceHighlight.${index}.title`, {
+                              maxLength: { value: 50, message: 'Title cannot exceed 50 characters' },
+                            })}
                             placeholder="e.g., Witness the Shadow"
+                            maxLength={50}
                             className="h-11 bg-background border-border"
                           />
+                          {form.formState.errors?.experienceHighlight?.[index]?.title && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> {String(form.formState.errors.experienceHighlight[index].title?.message)}
+                            </p>
+                          )}
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-sm font-semibold text-foreground">Description</Label>
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-semibold text-foreground">Description</Label>
+                            <span className="text-xs text-muted-foreground">
+                              {form.watch(`experienceHighlight.${index}.description`)?.length || 0}/530
+                            </span>
+                          </div>
                           <Textarea
-                            {...form.register(`experienceHighlight.${index}.description`)}
+                            {...form.register(`experienceHighlight.${index}.description`, {
+                              maxLength: { value: 530, message: 'Description cannot exceed 530 characters' },
+                            })}
                             placeholder="Describe this highlight..."
+                            maxLength={530}
                             className="min-h-[80px] bg-background border-border resize-none"
                           />
+                          {form.formState.errors?.experienceHighlight?.[index]?.description && (
+                            <p className="text-sm text-destructive flex items-center gap-1">
+                              <span className="text-xs">●</span> {String(form.formState.errors.experienceHighlight[index].description?.message)}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addExperienceHighlight}
+                      className="gap-2 border-dashed"
+                    >
+                      <Plus className="w-4 h-4" /> Add Highlight
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Section 5: Vision Section */}
+          {/* Section 5: Vision Section - commented out */}
+          {false && (
           <Card id="vision" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
@@ -944,6 +997,7 @@ export default function ThingsToDoForm() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Floating Action Buttons at Bottom (shown when scrolled) */}
           <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>

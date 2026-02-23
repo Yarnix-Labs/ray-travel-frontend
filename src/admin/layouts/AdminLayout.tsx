@@ -75,8 +75,11 @@ function AdminLayoutContent() {
                     <Separator orientation="vertical" className="h-6 mx-2" />
                     <TopBar pageTitle={pageTitle} />
                 </header>
-                <main className="flex-1 p-6">
-                    <div className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <main className="flex-1 p-6 overflow-auto">
+                    <div
+                        key={location.pathname}
+                        className="mx-auto max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-300"
+                    >
                         <Outlet />
                     </div>
                 </main>

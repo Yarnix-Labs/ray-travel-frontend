@@ -2,7 +2,7 @@ import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from "axios";
 import { toast } from "sonner";
 import { ENDPOINTS } from "@/api/endpoints";
 
-/** Base URL for the API (no trailing slash). */
+/** Base URL for the API (no trailing slash). Must be set in Vercel for admin (e.g. https://api.ravlankatravels.com/api/v1). */
 export const API_BASE_URL =
     import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
 
@@ -14,12 +14,14 @@ const axiosInstance: AxiosInstance = axios.create({
     timeout: 15000,
 });
 
+/** Dedicated client for refresh: no auth header, no cookies (cross-origin safe for admin.ravlankatravels.com). */
 const refreshClient = axios.create({
     baseURL: API_BASE_URL,
     headers: {
         "Content-Type": "application/json",
     },
     timeout: 15000,
+    withCredentials: false,
 });
 
 // Only one refresh in flight; others wait and reuse the result
@@ -54,9 +56,20 @@ const refreshAccessToken = async (): Promise<{ accessToken: string; refreshToken
             if (import.meta.env.DEV) console.warn("[Auth] Refresh response missing accessToken/refreshToken", data);
             return null;
         } catch (err: unknown) {
-            const ax = err as { response?: { status?: number; data?: unknown } };
+            const ax = err as { response?: { status?: number; data?: unknown }; message?: string; code?: string };
+            const status = ax.response?.status;
+            const isCorsOrNetwork = !ax.response && (ax.code === "ERR_NETWORK" || ax.message?.toLowerCase().includes("network"));
             if (import.meta.env.DEV) {
-                console.warn("[Auth] Refresh failed", ax.response?.status, ax.response?.data ?? (err as Error).message);
+                console.warn("[Auth] Refresh failed", { status, code: ax.code, message: ax.message, data: ax.response?.data });
+            } else {
+                console.warn(
+                    "[Auth] Refresh failed on hosted admin.",
+                    isCorsOrNetwork
+                        ? "Check: 1) VITE_API_URL in Vercel env points to your API (e.g. https://api.ravlankatravels.com/api/v1), 2) API CORS allows Origin: https://admin.ravlankatravels.com"
+                        : status === 401
+                            ? "Refresh token invalid or expired."
+                            : `Status: ${status ?? ax.message}.`
+                );
             }
             return null;
         } finally {

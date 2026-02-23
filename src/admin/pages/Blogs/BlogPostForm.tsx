@@ -694,15 +694,29 @@ export default function BlogPostForm() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Reading Time</Label>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold text-foreground">Reading Time</Label>
+                    <span className="text-xs text-muted-foreground">
+                      {form.watch('readingTime')?.length || 0}/2
+                    </span>
+                  </div>
                   <div className="relative">
                     <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      {...form.register('readingTime')}
-                      placeholder="e.g., 5 min read"
+                      {...form.register('readingTime', {
+                        maxLength: { value: 2, message: 'Reading time cannot exceed 2 characters (e.g. 5 or 12)' },
+                      })}
+                      placeholder="e.g., 5"
+                      maxLength={2}
+                      inputMode="numeric"
                       className="h-11 pl-10 bg-background border-border focus:border-primary overflow-hidden text-ellipsis whitespace-nowrap"
                     />
                   </div>
+                  {form.formState.errors.readingTime && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span className="text-xs">●</span> {String(form.formState.errors.readingTime.message)}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Author Name</Label>

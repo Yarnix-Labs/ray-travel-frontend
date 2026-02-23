@@ -80,12 +80,12 @@ const queryClient = new QueryClient({
   },
 });
 
-// Redirect component for handling /admin/* on subdomain
+// Redirect component for handling /admin/* on subdomain (e.g. admin.ravlankatravels.com)
 const AdminRedirect = () => {
   const location = useLocation();
-  // Strip /admin from the start of the path
-  const newPath = location.pathname.replace(/^\/admin/, "") || "/";
-  return <Navigate to={newPath} replace />;
+  const pathname = location.pathname.replace(/^\/admin/, "") || "/";
+  // Preserve ?status=published (and other query params) so edit forms load the correct API
+  return <Navigate to={{ pathname, search: location.search, hash: location.hash }} replace />;
 };
 
 const App = () => {

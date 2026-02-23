@@ -36,11 +36,11 @@ export const ItineraryBrief = ({ days }: ItineraryBriefProps) => {
                         >
                             {/* Column 1: Day pill - narrow, fixed to content */}
                             <div className="flex items-center gap-2 shrink-0">
-                                <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-primary/10 text-primary font-bold text-sm sm:text-base tabular-nums">
-                                    {dayNumber}
-                                </span>
-                                <span className="text-muted-foreground text-xs uppercase tracking-wide font-medium sm:sr-only">
-                                    Day
+                                <span
+                                    className="inline-flex items-center justify-center h-9 px-3 sm:h-10 sm:px-3.5 rounded-lg bg-primary/10 text-primary font-bold text-sm sm:text-base tabular-nums whitespace-nowrap"
+                                    aria-label={`Day ${dayNumber}`}
+                                >
+                                    Day {dayNumber}
                                 </span>
                             </div>
 

@@ -12,10 +12,10 @@ const PinterestIcon = ({ className }: { className?: string }) => (
 );
 
 const socialLinks = [
-    { label: "Facebook", href: "https://facebook.com", icon: Facebook },
-    { label: "Instagram", href: "https://instagram.com", icon: Instagram },
-    { label: "TikTok", href: "https://tiktok.com", icon: TiktokIcon },
-    { label: "Pinterest", href: "https://pinterest.com", icon: PinterestIcon },
+    { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61587378937862", icon: Facebook },
+    { label: "Instagram", href: "https://www.instagram.com/ravlanka_travels/", icon: Instagram },
+    { label: "TikTok", href: "https://www.tiktok.com/@ravlankatravels?is_from_webapp=1&sender_device=pc", icon: TiktokIcon },
+    { label: "Pinterest", href: "https://www.pinterest.com/ravlanka/", icon: PinterestIcon },
 ];
 
 interface TopBarProps {
@@ -30,20 +30,20 @@ export const TopBar = ({ isScrolled }: TopBarProps) => {
                 : "bg-black/10 backdrop-blur-sm border-white/10 py-2.5 border-b"
                 }`}
         >
-            <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center text-[12px] lg:text-[13px] font-medium text-white/90">
-                <div className="flex items-center gap-4 lg:gap-8">
-                    <div className="flex items-center gap-2 lg:gap-2.5">
+            <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-white/90 min-w-0">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4 lg:gap-8">
+                    <div className="flex min-w-0 items-center gap-2 lg:gap-2.5">
                         <Phone className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-                        <span>+94 76 2866748</span>
+                        <span className="min-w-0 truncate">+94 77 315 3144</span>
                     </div>
-                    <div className="hidden md:flex items-center gap-2.5">
+                    <div className="hidden md:flex min-w-0 items-center gap-2.5">
                         <Mail className="w-4 h-4" />
-                        <span>hello@ravlankatravels.com</span>
+                        <span className="truncate">ravlankatravels@gmail.com</span>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3 lg:gap-6">
-                    <div className="flex items-center gap-3 lg:gap-4 lg:border-r border-white/20 lg:pr-6 lg:mr-1">
+                <div className="ml-auto flex items-center gap-3 lg:gap-6">
+                    <div className="flex shrink-0 items-center gap-3 lg:gap-4 lg:border-r border-white/20 lg:pr-6 lg:mr-1">
                         {socialLinks.map((social) => (
                             <a
                                 key={social.label}
@@ -57,7 +57,7 @@ export const TopBar = ({ isScrolled }: TopBarProps) => {
                             </a>
                         ))}
                     </div>
-                    <div className="hidden sm:flex items-center gap-2.5">
+                    <div className="hidden sm:flex shrink-0 items-center gap-2.5">
                         <img
                             src="https://flagcdn.com/w20/lk.png"
                             alt="Sri Lanka Flag"

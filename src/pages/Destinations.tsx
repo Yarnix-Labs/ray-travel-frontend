@@ -7,7 +7,7 @@ import { usePublicDestinationsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPin, Calendar } from "lucide-react";
-import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import heroImage from "@/assets/images/sigiriyaDestination.jpg";
 import PageLoader from "@/components/PageLoader";
 import { useMemo } from "react";
 import type { Destination } from "@/lib/data/destinations";
@@ -54,7 +54,7 @@ const Destinations = () => {
     }
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
+        <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
             <Header />
 
             {/* Hero Section */}
@@ -89,6 +89,7 @@ const Destinations = () => {
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true }}
                                     transition={{ duration: 0.5, delay: index * 0.1 }}
+                                    className="min-w-0"
                                 >
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <div className="relative overflow-hidden">
@@ -107,16 +108,16 @@ const Destinations = () => {
                                             <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 min-w-0">
                                                 <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
                                                     <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                                                    <span className="truncate" title={dest.bestTime}>Best Time: {dest.bestTime}</span>
+                                                    <span className="block min-w-0 truncate" title={dest.bestTime}>Best Time: {dest.bestTime}</span>
                                                 </div>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate" title={dest.title}>
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]" title={dest.title}>
                                                 {dest.title}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words">
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere]">
                                                 {dest.excerpt}
                                             </p>
-                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2 min-w-0">
+                                            <div className="flex flex-wrap items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2 min-w-0">
                                                 <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0 overflow-hidden">
                                                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
                                                     <span className="truncate">{dest.tourCount}+ Tours</span>
@@ -157,11 +158,11 @@ const Destinations = () => {
 
                     {/* Page numbers - modern pill navigation, right-aligned (show even when only 1 page) */}
                     {destinations.length > 0 && (
-                        <div className="col-span-full flex justify-end mt-8 sm:mt-12">
+                        <div className="col-span-full mt-8 sm:mt-12 max-w-full overflow-x-auto">
                             <nav
                                 role="navigation"
                                 aria-label="Destinations pagination"
-                                className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm"
+                                className="ml-auto inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm whitespace-nowrap"
                             >
                                 {pageNumbers.map((num) => (
                                     <button

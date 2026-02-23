@@ -48,7 +48,7 @@ const TourPackages = () => {
     }
 
     return (
-        <div className="min-h-screen bg-background">
+        <div className="min-h-screen bg-background overflow-x-hidden">
             <Header />
 
             {/* Hero Section */}
@@ -86,6 +86,7 @@ const TourPackages = () => {
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true }}
                                     transition={{ duration: 0.5, delay: index * 0.1 }}
+                                    className="min-w-0"
                                 >
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <Link to={`/tour-packages/${tour.slug}`} className="block">
@@ -110,13 +111,13 @@ const TourPackages = () => {
                                                 </div>
                                                 <span className="font-bold text-primary shrink-0">${tour.price ?? 0}</span>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap">
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]">
                                                 {tour.name}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words" title={htmlToPlainText(tour.shortDescription)}>
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere]" title={htmlToPlainText(tour.shortDescription)}>
                                                 {htmlToPlainText(tour.shortDescription)}
                                             </p>
-                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
+                                            <div className="flex flex-wrap items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2">
                                                 <Link to={`/tour-packages/${tour.slug}`} className="w-full">
                                                     <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between text-xs sm:text-sm h-8 sm:h-9">
                                                         View Itinerary
@@ -131,11 +132,11 @@ const TourPackages = () => {
                         </div>
 
                         {/* Page numbers - modern pill navigation, right-aligned (show even when only 1 page) */}
-                        <div className="flex justify-end mt-8 sm:mt-12">
+                        <div className="mt-8 sm:mt-12 max-w-full overflow-x-auto">
                             <nav
                                 role="navigation"
                                 aria-label="Tour packages pagination"
-                                className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm"
+                                className="ml-auto inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm whitespace-nowrap"
                             >
                                 {pageNumbers.map((num) => (
                                     <button

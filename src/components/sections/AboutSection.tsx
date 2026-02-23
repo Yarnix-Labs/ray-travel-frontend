@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Phone, CheckCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import twoCouple from "@/assets/images/two couple.jpg";
 
@@ -49,7 +50,7 @@ export const AboutSection = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">Book Tour Now</p>
-                <p className="text-sm sm:text-base md:text-lg font-bold text-foreground">666 888 0000</p>
+                <p className="text-sm sm:text-base md:text-lg font-bold text-foreground">+94 77 315 3144</p>
               </div>
             </motion.div>
           </motion.div>
@@ -87,9 +88,11 @@ export const AboutSection = () => {
               ))}
             </ul>
 
-            <Button variant="hero" size="xl" className="text-sm sm:text-base">
-              Book With Us Now
-            </Button>
+            <Link to="/tour-packages">
+              <Button variant="hero" size="xl" className="text-sm sm:text-base">
+                Book With Us Now
+              </Button>
+            </Link>
           </motion.div>
         </div>
       </div>

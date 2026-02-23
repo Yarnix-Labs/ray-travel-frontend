@@ -7,7 +7,7 @@ import { usePublicBlogsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, User, Clock, ArrowRight } from "lucide-react";
-import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import heroImage from "@/assets/images/sigiriyaDestination.jpg";
 import PageLoader from "@/components/PageLoader";
 
 const Blog = () => {
@@ -30,7 +30,7 @@ const Blog = () => {
   } 
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <Header />
 
       {/* Hero Section */}
@@ -67,6 +67,7 @@ const Blog = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
+                    className="min-w-0"
                   >
                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                       <Link to={`/blog/${post.slug}`} className="block">
@@ -106,13 +107,13 @@ const Blog = () => {
                             </div>
                           )}
                         </div>
-                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0" title={post.title}>
+                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]" title={post.title}>
                           <Link to={`/blog/${post.slug}`} className="hover:underline focus:underline">{post.title}</Link>
                         </h3>
-                        <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words" title={post.excerpt}>
+                        <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere]" title={post.excerpt}>
                           {post.excerpt}
                         </p>
-                        <div className="flex items-center justify-between gap-2 mt-auto pt-3 sm:pt-4 border-t min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mt-auto pt-3 sm:pt-4 border-t min-w-0">
                           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground min-w-0 shrink overflow-hidden">
                             <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                             <span className="truncate">{post.authorName}</span>
@@ -131,11 +132,11 @@ const Blog = () => {
               </div>
 
               {/* Pagination - same style as Tour Packages / Destinations */}
-              <div className="flex justify-end mt-8 sm:mt-12">
+              <div className="mt-8 sm:mt-12 max-w-full overflow-x-auto">
                 <nav
                   role="navigation"
                   aria-label="Blog pagination"
-                  className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm"
+                  className="ml-auto inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm whitespace-nowrap"
                 >
                   {pageNumbers.map((num) => (
                     <button

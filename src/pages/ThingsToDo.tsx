@@ -7,7 +7,7 @@ import { usePublicThingsToDoList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Clock, ArrowRight, Activity, ImageOff } from "lucide-react";
-import heroImage from "@/assets/images/tour-packages/best-of-srilanka-hero.jpg";
+import heroImage from "@/assets/images/sigiriyaDestination.jpg";
 import PageLoader from "@/components/PageLoader";
 import type { ThingToDo } from "@/lib/data/thingsToDo";
 
@@ -67,7 +67,7 @@ const ThingsToDo = () => {
     }
 
     return (
-        <div className="min-h-screen bg-background">
+        <div className="min-h-screen bg-background overflow-x-hidden">
             <Header />
 
             {/* Hero Section */}
@@ -102,6 +102,7 @@ const ThingsToDo = () => {
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true }}
                                     transition={{ duration: 0.5, delay: index * 0.1 }}
+                                    className="min-w-0"
                                 >
                                     <Card className="overflow-hidden h-full flex flex-col group hover:shadow-xl transition-shadow duration-300">
                                         <div className="relative overflow-hidden">
@@ -124,13 +125,13 @@ const ThingsToDo = () => {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors truncate whitespace-nowrap min-w-0" title={activity.title || undefined}>
+                                            <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]" title={activity.title || undefined}>
                                                 {activity.title?.trim() || "Untitled experience"}
                                             </h3>
-                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-h-[1.25rem] min-w-0 break-words" title={activity.excerpt ?? undefined}>
+                                            <p className="text-muted-foreground text-sm sm:text-base mb-3 sm:mb-4 flex-1 line-clamp-3 min-h-[1.25rem] min-w-0 break-words [overflow-wrap:anywhere]" title={activity.excerpt ?? undefined}>
                                                 {activity.excerpt?.trim() || "—"}
                                             </p>
-                                            <div className="flex items-center justify-between mt-auto pt-3 sm:pt-4 border-t">
+                                            <div className="flex flex-wrap items-center justify-between mt-auto pt-3 sm:pt-4 border-t gap-2">
                                                 <Link to={`/things-to-do/${activity.slug}`} className="w-full">
                                                     <Button variant="ghost" size="sm" className="w-full group/btn text-primary hover:text-primary-foreground justify-between text-xs sm:text-sm h-8 sm:h-9">
                                                         Explore Experience
@@ -167,11 +168,11 @@ const ThingsToDo = () => {
 
                     {/* Page numbers - modern pill navigation, right-aligned (show even when only 1 page) */}
                     {thingsToDo.length > 0 && (
-                        <div className="col-span-full flex justify-end mt-8 sm:mt-12">
+                        <div className="col-span-full mt-8 sm:mt-12 max-w-full overflow-x-auto">
                             <nav
                                 role="navigation"
                                 aria-label="Things to do pagination"
-                                className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm"
+                                className="ml-auto inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-muted/60 border border-border/50 shadow-sm whitespace-nowrap"
                             >
                                 {pageNumbers.map((num) => (
                                     <button

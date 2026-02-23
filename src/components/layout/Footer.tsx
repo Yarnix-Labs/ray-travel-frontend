@@ -26,10 +26,10 @@ const exploreLinks = [
 ];
 
 const socialLinks = [
-  { label: "Facebook", href: "https://facebook.com", icon: Facebook },
-  { label: "Instagram", href: "https://instagram.com", icon: Instagram },
-  { label: "TikTok", href: "https://tiktok.com", icon: TiktokIcon },
-  { label: "Pinterest", href: "https://pinterest.com", icon: PinterestIcon },
+  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61587378937862", icon: Facebook },
+  { label: "Instagram", href: "https://www.instagram.com/ravlanka_travels/", icon: Instagram },
+  { label: "TikTok", href: "https://www.tiktok.com/@ravlankatravels?is_from_webapp=1&sender_device=pc", icon: TiktokIcon },
+  { label: "Pinterest", href: "https://www.pinterest.com/ravlanka/", icon: PinterestIcon },
 ];
 
 // Footer Component

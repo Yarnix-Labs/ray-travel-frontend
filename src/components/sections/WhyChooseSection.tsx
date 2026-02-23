@@ -6,19 +6,19 @@ const benefits = [
   {
     id: "1",
     title: "Professional and Certified",
-    description: "Lorem ipsum is simply free text dolor sit but the majority have suffered amet, consectetur notted.",
+    description: "Licensed local experts plan every detail, so your trip runs smoothly with trusted guides and vetted stays.",
     icon: Plane,
   },
   {
     id: "2",
     title: "Get Instant Tour Bookings",
-    description: "Lorem ipsum is simply free text dolor sit but the majority have suffered amet, consectetur notted.",
+    description: "Browse packages, check availability, and reserve fast—clear itineraries, pricing, and quick confirmation.",
     icon: Map,
   },
   {
     id: "3",
     title: "24/7 Customer Support",
-    description: "Lorem ipsum is simply free text dolor sit but the majority have suffered amet, consectetur notted.",
+    description: "From arrival to departure, we’re on call anytime—message or call for help, changes, or local advice.",
     icon: ShieldCheck,
   },
 ];
@@ -67,7 +67,7 @@ export const WhyChooseSection = () => {
             Why Choose Rav Lanka
           </h2>
           <p className="text-primary-foreground/70 leading-relaxed mb-6">
-            There are many variations of passages of Lorem Ipsum is simply free text available in the market for you, but the majority have suffered alteration in some form.
+            Choose a Sri Lanka specialist that handles planning, bookings, and on‑trip support—so you can travel with confidence.
           </p>
 
           {/* Benefits List */}

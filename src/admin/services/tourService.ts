@@ -56,18 +56,19 @@ export interface CreateTourPackageDayPayload {
 export interface CreateTourPackagePayload {
     name: string;
     heroImage: string;
-    shortDescription?: string;
+    // Optional; send null to clear in DB
+    shortDescription?: string | null;
     description: string;
-    /**
-     * Optional price. When omitted, backend will treat as unset/auto-calculated.
-     */
-    price?: number;
+    // Optional; send null to clear in DB
+    price?: number | null;
     packageType: string;
     minPeople: number;
     totalDays: number;
     packageDuration: string;
     tourRefNumber: string;
-    extraDetails?: string;
+    // Optional; send null to clear in DB
+    extraDetails?: string | null;
+    // List fields: use [] to clear (Prisma list columns cannot be null)
     includes?: string[];
     excludes?: string[];
     tags?: string[];

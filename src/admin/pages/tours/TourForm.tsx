@@ -868,23 +868,30 @@ export default function TourForm() {
       if (!html) return '';
       return html.replace(/<[^>]*>?/gm, '');
     };
-    const optionalStr = (v: any): string | undefined => {
-      if (v == null) return undefined;
+    const optionalStr = (v: any): string | null => {
+      if (v == null) return null;
       const s = typeof v === 'string' ? v.trim() : '';
-      return s === '' ? undefined : s;
+      return s === '' ? null : s;
     };
-    const optionalStringArray = (arr: string[] | undefined): string[] | undefined => {
+    const optionalStringArray = (arr: string[] | undefined): string[] => {
       const filtered = Array.isArray(arr)
         ? arr.filter((s) => typeof s === 'string' && s.trim() !== '').map((s) => s.trim())
         : [];
-      return filtered.length === 0 ? undefined : filtered;
+      // For Prisma list fields, clearing means an empty array, not null
+      return filtered;
     };
 
-    // Transform data for API with type safety (optional fields: undefined or valid, never "")
+    // Transform data for API with type safety (optional fields: use null to explicitly clear in DB)
     const payload: CreateTourPackagePayload = {
       name: data.name.trim(),
       heroImage: data.heroImage.trim(),
-      shortDescription: optionalStr(data.shortDescription),
+      // Short description: when cleared in UI, send null so backend can set column to NULL
+      shortDescription:
+        data.shortDescription == null
+          ? null
+          : data.shortDescription.trim() === ''
+            ? null
+            : data.shortDescription.trim(),
       description: stripHtml(data.description),
       // price is optional; only include when user provided a value
       minPeople: Math.min(10000, Math.max(1, Number(data.minPeople) || 1)),
@@ -927,6 +934,9 @@ export default function TourForm() {
         Math.max(0, Math.round(Number(data.price) * 100) / 100)
       );
       payload.price = priceNumber;
+    } else {
+      // Explicitly send null so backend clears price (matches Postman behaviour)
+      payload.price = null;
     }
 
     console.log('Submitting payload:', payload);
@@ -1220,10 +1230,7 @@ export default function TourForm() {
               <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Price (USD)</Label>
                   <Input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    max={1000000}
+                    type="text"
                     {...form.register('price', { 
                       setValueAs: (v) => (v === '' || v == null ? '' : v),
                       validate: (v) => {

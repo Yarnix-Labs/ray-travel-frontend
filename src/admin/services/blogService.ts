@@ -40,11 +40,13 @@ export interface AdminBlogPost {
 export interface CreateBlogPayload {
     title: string;
     content: string;
-    excerpt?: string;
-    coverImage?: string;
-    readingTime?: string;
-    category?: string;
-    authorName?: string;
+    // Optional scalars: allow null so they can be cleared from the admin UI
+    excerpt?: string | null;
+    coverImage?: string | null;
+    readingTime?: string | null;
+    category?: string | null;
+    authorName?: string | null;
+    // Lists: use [] to clear
     relatedBlogs?: number[];
     images?: string[];
     tags?: string[];

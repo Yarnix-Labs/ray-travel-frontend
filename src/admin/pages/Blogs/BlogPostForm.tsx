@@ -429,17 +429,22 @@ export default function BlogPostForm() {
     const relatedBlogs = Array.isArray(data.relatedBlogs)
       ? data.relatedBlogs.map((x: unknown) => (typeof x === 'number' ? x : Number(x))).filter((n: number) => !Number.isNaN(n))
       : [];
+    const images = Array.isArray(data.images) ? data.images.filter((x: string) => x && x.trim()) : [];
+    const tags = Array.isArray(data.tags) ? data.tags.filter((x: string) => x && x.trim()) : [];
+
     const payload = {
       title: data.title,
       content: data.content,
-      ...(data.excerpt != null && data.excerpt !== '' && { excerpt: data.excerpt }),
-      ...(data.coverImage != null && data.coverImage !== '' && { coverImage: data.coverImage }),
-      ...(data.readingTime != null && data.readingTime !== '' && { readingTime: data.readingTime }),
-      ...(data.category != null && data.category !== '' && { category: data.category }),
-      ...(data.authorName != null && data.authorName !== '' && { authorName: data.authorName }),
-      ...(relatedBlogs.length > 0 && { relatedBlogs }),
-      ...(Array.isArray(data.images) && data.images.length > 0 && { images: data.images }),
-      ...(Array.isArray(data.tags) && data.tags.length > 0 && { tags: data.tags }),
+      // Optional scalars: send null when cleared so backend can set DB NULL
+      excerpt: data.excerpt != null && data.excerpt !== '' ? data.excerpt : null,
+      coverImage: data.coverImage != null && data.coverImage !== '' ? data.coverImage : null,
+      readingTime: data.readingTime != null && data.readingTime !== '' ? data.readingTime : null,
+      category: data.category != null && data.category !== '' ? data.category : null,
+      authorName: data.authorName != null && data.authorName !== '' ? data.authorName : null,
+      // Lists: always send arrays; [] means "clear"
+      relatedBlogs,
+      images,
+      tags,
     };
 
     const handleError = (error: any) => {

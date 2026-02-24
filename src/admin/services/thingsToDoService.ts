@@ -25,12 +25,14 @@ export interface VisionInput {
 export interface ThingsToDoCreatePayload {
     title: string;
     content: string;
-    excerpt?: string;
-    coverImage?: string;
-    purpose?: string;
-    duration?: string;
-    overview?: string;
-    location?: string;
+    // Optional scalar fields: allow null so frontend can explicitly clear them
+    excerpt?: string | null;
+    coverImage?: string | null;
+    purpose?: string | null;
+    duration?: string | null;
+    overview?: string | null;
+    location?: string | null;
+    // List fields: use [] to clear
     images?: string[];
     tags?: string[];
     experienceHighlight?: ExperienceHighlightInput[];

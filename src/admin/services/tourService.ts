@@ -58,7 +58,10 @@ export interface CreateTourPackagePayload {
     heroImage: string;
     shortDescription?: string;
     description: string;
-    price: number;
+    /**
+     * Optional price. When omitted, backend will treat as unset/auto-calculated.
+     */
+    price?: number;
     packageType: string;
     minPeople: number;
     totalDays: number;

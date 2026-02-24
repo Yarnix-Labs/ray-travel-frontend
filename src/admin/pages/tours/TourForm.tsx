@@ -886,7 +886,7 @@ export default function TourForm() {
       heroImage: data.heroImage.trim(),
       shortDescription: optionalStr(data.shortDescription),
       description: stripHtml(data.description),
-      price: Math.min(1000000, Math.max(0, Math.round(Number(data.price) * 100) / 100)),
+      // price is optional; only include when user provided a value
       minPeople: Math.min(10000, Math.max(1, Number(data.minPeople) || 1)),
       totalDays: days.length,
       packageType: data.packageType,
@@ -920,6 +920,14 @@ export default function TourForm() {
         };
       })
     };
+
+    if (data.price !== '' && data.price != null) {
+      const priceNumber = Math.min(
+        1000000,
+        Math.max(0, Math.round(Number(data.price) * 100) / 100)
+      );
+      payload.price = priceNumber;
+    }
 
     console.log('Submitting payload:', payload);
 
@@ -1209,20 +1217,17 @@ export default function TourForm() {
                     </p>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Price (USD) <span className="text-destructive">*</span></Label>
+              <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-foreground">Price (USD)</Label>
                   <Input
                     type="number"
                     step="0.01"
                     min={0}
                     max={1000000}
                     {...form.register('price', { 
-                      required: 'Price is required',
-                      min: { value: 0, message: 'Price must be 0 or greater' },
-                      max: { value: 1000000, message: 'Price must not exceed 1,000,000' },
                       setValueAs: (v) => (v === '' || v == null ? '' : v),
                       validate: (v) => {
-                        if (v === '' || v == null) return 'Price is required';
+                        if (v === '' || v == null) return true;
                         const n = Number(v);
                         if (isNaN(n) || n < 0) return 'Price must be 0 or greater';
                         if (n > 1000000) return 'Price must not exceed 1,000,000';

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Link, useSearchParams } from "react-router-dom";
 import { usePublicDestinationsList } from "@/hooks/usePublicData";
@@ -55,6 +56,12 @@ const Destinations = () => {
 
     return (
         <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
+            <SEO 
+                title="Destinations in Sri Lanka"
+                description="Explore top places to visit and plan your perfect Sri Lanka journey with Rav Lanka Travels."
+                url="/destinations"
+                image={heroImage}
+            />
             <Header />
 
             {/* Hero Section */}

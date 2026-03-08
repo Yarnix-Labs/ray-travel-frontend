@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { Link } from "react-router-dom";
 import { ArrowRight, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
@@ -49,14 +50,22 @@ const TourPackages = () => {
 
     return (
         <div className="min-h-screen bg-background overflow-x-hidden">
+            <SEO 
+                title="Tour Packages"
+                description="Explore our curated Sri Lanka tour packages tailored for every kind of traveler. Experience the best of Sri Lanka with Rav Lanka Travels."
+                url="/tour-packages"
+                image={heroImage}
+            />
             <Header />
 
             {/* Hero Section */}
             <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[60vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
-                <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${heroImage})` }}
-                >
+                <div className="absolute inset-0">
+                    <img 
+                        src={heroImage} 
+                        alt="Tour Packages" 
+                        className="w-full h-full object-cover" 
+                    />
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
             </section>

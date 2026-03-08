@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Users, Award, Globe, Heart } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import heroImage from "@/assets/images/cover_image.jpg";
 import travelerBoarding from "@/assets/images/tour-packages/traveler-boarding.jpg";
 import teaEstate from "@/assets/images/tour-packages/tea-estate.jpg";
@@ -51,14 +52,22 @@ const team = [
 const AboutUs = () => {
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title="About Rav Lanka Travels"
+        description="Learn more about Rav Lanka Travels, our story, our dedicated team, and our commitment to providing unforgettable Sri Lanka tours."
+        url="/about"
+        image={heroImage}
+      />
       <Header />
 
       {/* Hero Section */}
       <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[60vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${heroImage})` }}
-        >
+        <div className="absolute inset-0">
+          <img 
+            src={heroImage} 
+            alt="About Rav Lanka Travels" 
+            className="w-full h-full object-cover" 
+          />
           <div className="absolute inset-0 bg-black/50" />
         </div>
       </section>

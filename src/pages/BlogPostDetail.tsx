@@ -1,8 +1,10 @@
 import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion } from "framer-motion";
 import { usePublicBlogPostBySlug } from "@/hooks/usePublicData";
+import { htmlToPlainText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, ArrowRight, Calendar, Clock, User, Tag } from "lucide-react";
@@ -29,8 +31,29 @@ const BlogPostDetail = () => {
     return <Navigate to="/blog" replace />;
   }
 
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": post.title,
+    "image": post.coverImage,
+    "author": {
+      "@type": "Person",
+      "name": post.authorName || "Rav Lanka Travels"
+    },
+    "datePublished": post.publishedAt,
+    "description": post.excerpt ? htmlToPlainText(post.excerpt).substring(0, 160) : "",
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={post.title}
+        description={post.excerpt ? htmlToPlainText(post.excerpt).substring(0, 160) : `Read our blog post about ${post.title}.`}
+        image={post.coverImage}
+        url={`/blog/${post.slug}`}
+        type="article"
+        schema={schema}
+      />
       <Header />
 
       {/* Hero Section */}

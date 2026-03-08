@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -202,14 +203,22 @@ const ContactUs = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title="Contact Us"
+        description="Get in touch with Rav Lanka Travels for inquiries, bookings, or travel-related questions. We are here to make your Sri Lankan adventure seamless."
+        url="/contact"
+        image={heroImage}
+      />
       <Header />
 
       {/* Hero Section */}
       <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${heroImage})` }}
-        >
+        <div className="absolute inset-0">
+          <img 
+            src={heroImage} 
+            alt="Contact Rav Lanka Travels" 
+            className="w-full h-full object-cover" 
+          />
           <div className="absolute inset-0 bg-black/50" />
         </div>
       </section>
@@ -242,10 +251,12 @@ const ContactUs = () => {
 
       {/* Contact Form Section */}
       <section className="relative py-20 px-4">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${mountainHiker})` }}
-        >
+        <div className="absolute inset-0">
+          <img 
+            src={mountainHiker} 
+            alt="Hiker in Mountains" 
+            className="w-full h-full object-cover" 
+          />
           <div className="absolute inset-0 bg-black/70" />
         </div>
 
@@ -262,7 +273,7 @@ const ContactUs = () => {
                 <p className="text-white/80 uppercase tracking-widest text-sm mb-2">
                   WE'D LOVE TO HEAR FROM YOU
                 </p>
-                <h2 className="text-4xl md:text-5xl font-bold mb-4">Get In Touch</h2>
+                <h1 className="text-4xl md:text-5xl font-bold mb-4">Get In Touch</h1>
                 <div className="w-16 h-1 bg-coral mb-6" />
                 <p className="text-white/80 leading-relaxed">
                   For inquiries, assistance, or travel-related questions, reach out to RAV Lanka Travels Help Center.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { usePublicBlogsList } from "@/hooks/usePublicData";
@@ -31,6 +32,12 @@ const Blog = () => {
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
+      <SEO 
+        title="Travel Blog & Inspiration"
+        description="Read the latest stories, travel tips, and inspiration for your Sri Lanka adventures from Rav Lanka Travels."
+        url="/blog"
+        image={heroImage}
+      />
       <Header />
 
       {/* Hero Section */}

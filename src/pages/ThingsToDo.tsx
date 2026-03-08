@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { usePublicThingsToDoList } from "@/hooks/usePublicData";
@@ -68,6 +69,12 @@ const ThingsToDo = () => {
 
     return (
         <div className="min-h-screen bg-background overflow-x-hidden">
+            <SEO 
+                title="Things to Do in Sri Lanka"
+                description="Discover unforgettable experiences and the best activities for your trip to Sri Lanka with Rav Lanka Travels."
+                url="/things-to-do"
+                image={heroImage}
+            />
             <Header />
 
             {/* Hero Section */}

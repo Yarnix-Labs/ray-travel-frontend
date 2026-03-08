@@ -3,7 +3,9 @@ import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { usePublicTourPackageBySlug } from "@/hooks/usePublicData";
+import { htmlToPlainText } from "@/lib/utils";
 import { ItineraryBrief } from "@/components/tours/ItineraryBrief";
 import { PackageDescription } from "@/components/tours/PackageDescription";
 import { TourDetailsSidebar } from "@/components/tours/TourDetailsSidebar";
@@ -56,8 +58,23 @@ const TourPackageDetail = () => {
     return <Navigate to="/tour-packages" replace />;
   }
 
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    "name": tourPackage.name,
+    "description": tourPackage.shortDescription ? htmlToPlainText(tourPackage.shortDescription).substring(0, 160) : "",
+    "image": tourPackage.heroImage,
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={`${tourPackage.name} Tour Package`}
+        description={tourPackage.shortDescription ? htmlToPlainText(tourPackage.shortDescription).substring(0, 160) : `Check out the ${tourPackage.name} tour package.`}
+        image={tourPackage.heroImage}
+        url={`/tour-packages/${tourPackage.slug}`}
+        schema={schema}
+      />
       <Header />
 
       {/* Hero Section */}

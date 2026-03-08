@@ -1,54 +1,339 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
     xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-
   <url>
     <loc>https://ravlankatravels.com/</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/tour-packages</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/destinations</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/things-to-do</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/blog</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/about</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
-
   <url>
     <loc>https://ravlankatravels.com/contact</loc>
-    <lastmod>2026-02-24</lastmod>
+    <lastmod>2026-03-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
-
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/island-romance-sri-lanka--8-days-honeymoon-1</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/1554dee2-9074-418b-a795-f2ffeddf498a.jpg</image:loc>
+      <image:title>island romance sri lanka  8 days honeymoon 1</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/sri-lanka-heritage--wildlife-5-day-tour</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/825fc539-6445-41ed-a460-68c4dd822a91.jpg</image:loc>
+      <image:title>sri lanka heritage  wildlife 5 day tour</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/colombo-city-highlights-one-day-tour</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/9ded7d07-5656-4627-8c7b-725a3cbbf047.jpg</image:loc>
+      <image:title>colombo city highlights one day tour</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/southern-coast-gems--wildlife--6-days</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/a3b5fbe0-c425-42aa-9cbf-56997d7f4b93.jpg</image:loc>
+      <image:title>southern coast gems  wildlife  6 days</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/wonder-island-cultural--hill-country-escape--3-days</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/ecdce2cb-9dd7-4eec-9cc3-8f77b3438dc0.jpg</image:loc>
+      <image:title>wonder island cultural  hill country escape  3 days</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/northern--eastern-sri-lanka-cultural-discovery-tour--7-days</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/e0f241ca-8933-4ec1-a05c-e6d039597e65.jpg</image:loc>
+      <image:title>northern  eastern sri lanka cultural discovery tour  7 days</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/tour-packages/ultimate-sri-lanka-highlands--cultural-discovery-tour--7-days</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/fe596ee9-e855-47ac-a1c2-90cf843a6958.jpg</image:loc>
+      <image:title>ultimate sri lanka highlands  cultural discovery tour  7 days</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/trincomalee</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/93817a48-99a3-4675-bf6e-8b1e10c63355.jpg</image:loc>
+      <image:title>trincomalee</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/tangalle</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/b4fc6c6f-9649-4c2c-ab5d-51c01fa37ad4.jpg</image:loc>
+      <image:title>tangalle</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/mirissa</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/d5e2ce6f-4a45-43c0-bebd-aabfff67ea70.jpg</image:loc>
+      <image:title>mirissa</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/ahangama</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/7fcf4c14-76cd-4af3-8057-d6bbaa02de39.jpg</image:loc>
+      <image:title>ahangama</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/unawatuna</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/2e1d843d-9c6a-456b-a08f-c80ed9373941.jpg</image:loc>
+      <image:title>unawatuna</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/colombo</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/aaeeb90d-70bb-4658-8bbc-c8adc43a456c.jpg</image:loc>
+      <image:title>colombo</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/yala-national-park</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/bc9b8624-19fa-441c-8409-56b487de4e02.jpg</image:loc>
+      <image:title>yala national park</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/dambulla</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/d7883e69-492c-43e5-8399-314c532d483e.jpg</image:loc>
+      <image:title>dambulla</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/ella</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/561c7616-fe87-44b8-aa58-24fa99783aa2.jpg</image:loc>
+      <image:title>ella</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/nuwara-eliya</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/f220d24d-bd6c-4929-97ce-6f0d4ee99e54.jpg</image:loc>
+      <image:title>nuwara eliya</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/galle</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/246df2de-b4b6-4589-b1e8-ded56def1d4e.webp</image:loc>
+      <image:title>galle</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/kandy</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/3e4b858e-c2c2-4469-8f89-800a97860202.jpg</image:loc>
+      <image:title>kandy</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/destinations/sigiriya-1</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/aa4218b9-a006-459c-b999-3e0e70a53b8e.jpg</image:loc>
+      <image:title>sigiriya 1</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/yala-national-park-safari</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/6fddcec5-be44-4648-9927-b87c91ac5db8.jpg</image:loc>
+      <image:title>yala national park safari</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/hill-country-train-journey</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/7ca73215-78cf-4907-9cb1-f0ae49c4a502.jpg</image:loc>
+      <image:title>hill country train journey</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/galle-fort-walk-experience</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/94ea90f2-fb23-4ff5-877b-99595fadceae.jpg</image:loc>
+      <image:title>galle fort walk experience</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/sigiriya-rock-fortress-climb</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/4c260df0-29f4-46ba-8408-41e9dd5c2abd.jpg</image:loc>
+      <image:title>sigiriya rock fortress climb</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/things-to-do/whale-watching</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/0571f3be-8270-4d4d-9312-63f6acf37ef6.jpg</image:loc>
+      <image:title>whale watching</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/blog/sustainable-cultural-tours</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/0fa62271-c81e-46ae-9b4c-f056ad745a54.jpg</image:loc>
+      <image:title>sustainable cultural tours</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/blog/hill-country-train-journeys</loc>
+    <lastmod>2026-02-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/26f700fd-11f5-48dd-83d6-cd2f66f65572.jpg</image:loc>
+      <image:title>hill country train journeys</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/blog/wildlife-safaris</loc>
+    <lastmod>2026-03-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/50115155-3b00-4641-99ac-bffa7cadcd5a.jpg</image:loc>
+      <image:title>wildlife safaris</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/blog/sigiriya-rock-adventure</loc>
+    <lastmod>2026-02-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/5f35e16d-918f-4784-a547-b4371731070b.webp</image:loc>
+      <image:title>sigiriya rock adventure</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://ravlankatravels.com/blog/kalutara-beach-escapes</loc>
+    <lastmod>2026-02-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mfrxcmlzudzpbhzrdlyz.supabase.co/storage/v1/object/public/tour-web-system-storage/images/c0b886fc-3097-4cb1-9ba1-b838394a21ac.jpg</image:loc>
+      <image:title>kalutara beach escapes</image:title>
+    </image:image>
+  </url>
 </urlset>

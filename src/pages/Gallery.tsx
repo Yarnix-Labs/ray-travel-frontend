@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePublicGalleryList } from "@/hooks/usePublicData";
 import { Camera, X, ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
@@ -65,6 +66,12 @@ const Gallery = () => {
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
+      <SEO 
+        title="Gallery"
+        description="A visual journey through stunning moments and breathtaking destinations in Sri Lanka."
+        url="/gallery"
+        image={heroImage}
+      />
       <Header />
 
       {/* Hero Section */}

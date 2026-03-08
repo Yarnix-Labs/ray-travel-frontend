@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { MapPin, ArrowLeft } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import PageLoader from "@/components/PageLoader";
 import { usePublicThingToDoBySlug } from "@/hooks/usePublicData";
 
@@ -27,18 +28,36 @@ const ThingToDoDetail = () => {
     return <Navigate to="/things-to-do" replace />;
   }
 
-
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": thingToDo.title,
+    "description": thingToDo.overview ? thingToDo.overview.substring(0, 160) : "",
+    "image": thingToDo.coverImage,
+  };
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={`${thingToDo.title} | Things to Do`}
+        description={thingToDo.overview ? thingToDo.overview.substring(0, 160) : `Learn more about ${thingToDo.title} in Sri Lanka.`}
+        image={thingToDo.coverImage}
+        url={`/things-to-do/${thingToDo.slug}`}
+        schema={schema}
+      />
       <Header />
+
+      {/* Visually hidden H1 for SEO and screen readers */}
+      <h1 className="sr-only">{thingToDo.title}</h1>
 
       {/* Hero Section - responsive like ThingsToDo page */}
       <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px] lg:h-[60vh] flex items-center justify-center overflow-hidden pt-16 sm:pt-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${thingToDo.coverImage})` }}
-        >
+        <div className="absolute inset-0">
+          <img 
+            src={thingToDo.coverImage} 
+            alt={thingToDo.title} 
+            className="w-full h-full object-cover" 
+          />
           <div className="absolute inset-0 bg-black/50" />
         </div>
       </section>

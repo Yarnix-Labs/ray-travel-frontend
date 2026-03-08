@@ -26,10 +26,12 @@ export const HeroSection = () => {
   return (
     <section className="relative min-h-[100vh] flex items-center justify-center overflow-hidden">
       {/* Static Background Image */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroCeylon})` }}
-      >
+      <div className="absolute inset-0">
+        <img 
+          src={heroCeylon} 
+          alt="Sri Lanka Travel Adventure" 
+          className="w-full h-full object-cover" 
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60" />
       </div>
 
@@ -43,14 +45,14 @@ export const HeroSection = () => {
           </div>
 
           {/* Main Headline */}
-          <div className="space-y-2">
-            <h1 className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-white italic leading-tight">
+          <h1 className="space-y-2 flex flex-col items-center">
+            <span className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-white italic leading-tight">
               Your Gateway to <span className="text-[#26B1B8] md:hidden">Sri Lanka's</span>
-            </h1>
-            <h2 className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-[#26B1B8] italic leading-tight">
+            </span>
+            <span className="text-4xl md:text-5xl lg:text-7xl font-serif font-bold text-[#26B1B8] italic leading-tight">
               <span className="hidden md:inline">Sri Lanka's</span> Adventure
-            </h2>
-          </div>
+            </span>
+          </h1>
 
           {/* Subtitle */}
           <p className="text-sm md:text-lg text-white/80 max-w-2xl leading-relaxed px-4">

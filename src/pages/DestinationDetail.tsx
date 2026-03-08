@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
 import { motion } from "framer-motion";
 import { usePublicDestinationBySlug } from "@/hooks/usePublicData";
 import { Button } from "@/components/ui/button";
@@ -33,16 +34,34 @@ const DestinationDetail = () => {
         return <Navigate to="/destinations" replace />;
     }
 
+    const schema = {
+        "@context": "https://schema.org",
+        "@type": "TouristDestination",
+        "name": destination.title,
+        "description": destination.content ? htmlToPlainText(destination.content).substring(0, 160) : "",
+        "image": destination.coverImage,
+        "url": `https://ravlankatravels.com/destinations/${destination.slug}`,
+    };
+
     return (
         <div className="min-h-screen bg-background text-foreground">
+            <SEO 
+                title={`${destination.title} Destination Guide`}
+                description={destination.content ? htmlToPlainText(destination.content).substring(0, 160) : `Explore the magical destination of ${destination.title} with Rav Lanka Travels.`}
+                image={destination.coverImage}
+                url={`/destinations/${destination.slug}`}
+                schema={schema}
+            />
             <Header />
 
             {/* Hero Section - responsive like Destinations list */}
             <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[50vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
-                <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${destination.coverImage})` }}
-                >
+                <div className="absolute inset-0">
+                    <img 
+                        src={destination.coverImage} 
+                        alt={destination.title}
+                        className="w-full h-full object-cover"
+                    />
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
             </section>
@@ -69,12 +88,12 @@ const DestinationDetail = () => {
                                 viewport={{ once: true }}
                                 className="mb-12 sm:mb-16 md:mb-20 min-w-0"
                             >
-                                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 flex items-baseline gap-2 sm:gap-x-4 min-w-0">
+                                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 flex items-baseline gap-2 sm:gap-x-4 min-w-0">
                                     <span className="text-primary hero-title-script text-4xl sm:text-5xl md:text-6xl shrink-0">About</span>
                                     <span className="truncate min-w-0" title={destination?.title ?? undefined}>
                                         {destination?.title || "This Destination"}
                                     </span>
-                                </h2>
+                                </h1>
 
                                 {destination.content ? (
                                     <div className="relative pl-4 sm:pl-6 md:pl-8 border-l-2 border-primary/20 min-w-0">

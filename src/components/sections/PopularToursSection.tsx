@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Heart, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePublicTourPackagesList } from "@/hooks/usePublicData";
 import type { TourPackage } from "@/lib/data/tourPackages";
@@ -19,18 +18,7 @@ export const PopularToursSection = () => {
   const allTours: TourSummary[] = data?.items ?? [];
   const tours = allTours.slice(0, 4);
 
-  const [favorites, setFavorites] = useState<Set<number>>(new Set());
 
-  const toggleFavorite = (e: React.MouseEvent, id: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   if (isLoading) {
     return (
@@ -93,17 +81,7 @@ export const PopularToursSection = () => {
                     alt={tour.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />
-                  <button
-                    onClick={(e) => toggleFavorite(e, tour.id)}
-                    className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors z-10 ${
-                      favorites.has(tour.id)
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-primary"
-                    }`}
-                    aria-label={favorites.has(tour.id) ? "Remove from favorites" : "Add to favorites"}
-                  >
-                    <Heart className={`w-5 h-5 ${favorites.has(tour.id) ? "fill-current" : ""}`} />
-                  </button>
+
                 </div>
 
                 <div className="p-5">
@@ -116,7 +94,6 @@ export const PopularToursSection = () => {
                   </h3>
 
                   <div className="flex items-baseline gap-1 mb-4">
-                    <span className="text-xl font-bold text-primary">${tour.price}</span>
                   </div>
 
                   <div className="flex items-center justify-between py-3 border-t border-border text-sm text-muted-foreground bg-muted/50 -mx-5 px-5 -mb-5">

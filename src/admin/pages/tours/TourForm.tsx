@@ -22,6 +22,16 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, X, ArrowLeft, ChevronDown,
   Search, Check
@@ -516,6 +526,9 @@ export default function TourForm() {
   const isEditMode = Boolean(id && id !== 'new');
 
   const [activeSection, setActiveSection] = useState('basic');
+  const [dayToDelete, setDayToDelete] = useState<number | null>(null);
+  const [includeToDelete, setIncludeToDelete] = useState<number | null>(null);
+  const [excludeToDelete, setExcludeToDelete] = useState<number | null>(null);
 
   // State for destinations and things to do data (paginated: we load page 1 then "Load more")
   const [destinations, setDestinations] = useState([]);
@@ -1452,7 +1465,7 @@ export default function TourForm() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          onClick={() => removeInclude(index)}
+                          onClick={() => setIncludeToDelete(index)}
                           className="text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1493,7 +1506,7 @@ export default function TourForm() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          onClick={() => removeExclude(index)}
+                          onClick={() => setExcludeToDelete(index)}
                           className="text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1551,7 +1564,7 @@ export default function TourForm() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => removeDay(index)}
+                        onClick={() => setDayToDelete(index)}
                         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1904,6 +1917,66 @@ export default function TourForm() {
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={includeToDelete !== null} onOpenChange={(open) => { if (!open) setIncludeToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete this include item. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (includeToDelete !== null) { removeInclude(includeToDelete); setIncludeToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={excludeToDelete !== null} onOpenChange={(open) => { if (!open) setExcludeToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete this exclude item. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (excludeToDelete !== null) { removeExclude(excludeToDelete); setExcludeToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={dayToDelete !== null} onOpenChange={(open) => { if (!open) setDayToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete Day {dayToDelete !== null ? (form.getValues(`days.${dayToDelete}.dayNumber`) || dayToDelete + 1) : ''} from the itinerary. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (dayToDelete !== null) { removeDay(dayToDelete); setDayToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

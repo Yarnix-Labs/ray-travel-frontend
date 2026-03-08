@@ -3,6 +3,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { 
@@ -41,6 +51,7 @@ export default function MediaLibrary() {
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [uploadPreview, setUploadPreview] = useState<string>("");
     const [isUploading, setIsUploading] = useState(false);
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | number | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [isDetailLoading, setIsDetailLoading] = useState(false);
     const [editTitle, setEditTitle] = useState("");
@@ -710,7 +721,7 @@ export default function MediaLibrary() {
                                     <Button 
                                         className="w-full gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30" 
                                         variant="outline"
-                                        onClick={() => selectedItem && handleDelete(selectedItem.id)}
+                                        onClick={() => selectedItem && setConfirmDeleteId(selectedItem.id)}
                                         disabled={deleteMutation.isPending}
                                     >
                                         <ButtonLoader loading={deleteMutation.isPending}>
@@ -867,6 +878,26 @@ export default function MediaLibrary() {
                     </DialogContent>
                 </Dialog>
             </div>
+
+            <AlertDialog open={confirmDeleteId !== null} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will permanently delete this media asset. This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>No</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={() => { if (confirmDeleteId !== null) { handleDelete(confirmDeleteId); setConfirmDeleteId(null); } }}
+                        >
+                            Yes, Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

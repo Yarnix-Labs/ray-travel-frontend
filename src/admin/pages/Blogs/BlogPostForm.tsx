@@ -4,6 +4,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -224,6 +234,7 @@ const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange:
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [imageToDelete, setImageToDelete] = useState<number | null>(null);
 
   const processFile = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
@@ -286,7 +297,7 @@ const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange:
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-all duration-300 flex items-center justify-center">
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
+                  onClick={() => setImageToDelete(index)}
                   className="opacity-0 group-hover:opacity-100 transition-opacity p-2 bg-destructive text-white rounded-lg hover:bg-destructive/90"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -332,6 +343,26 @@ const ImagesArrayInput = ({ value = [], onChange }: { value: string[]; onChange:
           className="hidden"
         />
       </div>
+
+      <AlertDialog open={imageToDelete !== null} onOpenChange={(open) => { if (!open) setImageToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete Image #{imageToDelete !== null ? imageToDelete + 1 : ''}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (imageToDelete !== null) { removeImage(imageToDelete); setImageToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

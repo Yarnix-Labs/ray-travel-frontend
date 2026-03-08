@@ -6,6 +6,16 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Trash2, Plus, Image, Save, Eye, Upload, ArrowLeft, MapPin, X
 } from 'lucide-react';
 import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
@@ -237,6 +247,8 @@ export default function DestinationForm() {
   const [activeSection, setActiveSection] = useState('basic');
   const [isScrolled, setIsScrolled] = useState(false);
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
+  const [galleryImageToDelete, setGalleryImageToDelete] = useState<number | null>(null);
+  const [highlightToDelete, setHighlightToDelete] = useState<number | null>(null);
 
   // Use draft API only when status=draft; use published API only when status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
@@ -801,7 +813,7 @@ export default function DestinationForm() {
                       <img src={url} alt="" className="w-full h-full object-cover" />
                       <button
                         type="button"
-                        onClick={() => removeGalleryImage(index)}
+                        onClick={() => setGalleryImageToDelete(index)}
                         className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full"
                       >
                         <X className="w-3 h-3" />
@@ -903,7 +915,7 @@ export default function DestinationForm() {
                           )}
                         </div>
                       </div>
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removeHighlight(index)} className="text-destructive shrink-0">
+                      <Button type="button" variant="ghost" size="icon" onClick={() => setHighlightToDelete(index)} className="text-destructive shrink-0">
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
@@ -998,6 +1010,46 @@ export default function DestinationForm() {
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={galleryImageToDelete !== null} onOpenChange={(open) => { if (!open) setGalleryImageToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete this gallery image. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (galleryImageToDelete !== null) { removeGalleryImage(galleryImageToDelete); setGalleryImageToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={highlightToDelete !== null} onOpenChange={(open) => { if (!open) setHighlightToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete Highlight {highlightToDelete !== null ? highlightToDelete + 1 : ''}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (highlightToDelete !== null) { removeHighlight(highlightToDelete); setHighlightToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

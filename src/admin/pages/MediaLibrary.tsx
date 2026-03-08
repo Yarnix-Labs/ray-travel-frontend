@@ -181,9 +181,13 @@ export default function MediaLibrary() {
                     toast.error("Gallery upload failed. Please try again.");
                 },
             });
-        } catch (error) {
+        } catch (error: any) {
             console.error("Gallery upload failed:", error);
-            toast.error("Gallery upload failed. Please try again.");
+            const errorMessage =
+                error?.response?.data?.message ||
+                error?.message ||
+                "Gallery upload failed. Please try again.";
+            toast.error(errorMessage);
         } finally {
             setIsUploading(false);
         }

@@ -275,10 +275,10 @@ const MultiSelectInput = ({ value = [], onChange, label, placeholder }) => {
 };
 
 // Modal Component for Entity Selection with Search and Scrollable Grid
-const EntityModalSelector = ({ value = [], onChange, label, placeholder, entities, entityName, isOpen, onOpenChange, loading }) => {
+const EntityModalSelector = ({ value = [], onChange, label, placeholder, entities, entityName, isOpen, onOpenChange, loading, onLoadMore, hasMore = false, loadingMore = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
   
-  // Filter entities
+  // Filter entities (client-side filter over all loaded entities)
   const filteredEntities = Array.isArray(entities) ? entities.filter(entity =>
     entity.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     entity.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -467,6 +467,28 @@ const EntityModalSelector = ({ value = [], onChange, label, placeholder, entitie
               </p>
             </div>
           )}
+
+          {/* Load more pagination */}
+          {!loading && hasMore && (
+            <div className="flex justify-center pt-4 pb-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onLoadMore?.()}
+                disabled={loadingMore}
+                className="gap-2"
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader className="w-4 h-4" />
+                    Loading...
+                  </>
+                ) : (
+                  'Load more'
+                )}
+              </Button>
+            </div>
+          )}
         </div>
         
         <div className="flex justify-between items-center p-4 border-t border-border/10 bg-background/50 backdrop-blur-sm">
@@ -495,14 +517,20 @@ export default function TourForm() {
 
   const [activeSection, setActiveSection] = useState('basic');
 
-  // State for destinations and things to do data
+  // State for destinations and things to do data (paginated: we load page 1 then "Load more")
   const [destinations, setDestinations] = useState([]);
   const [thingsToDo, setThingsToDo] = useState([]);
   const [loadingEntities, setLoadingEntities] = useState({ destinations: false, thingsToDo: false });
-  
-  // Modal states
-  const [isDestinationsModalOpen, setIsDestinationsModalOpen] = useState(false);
-  const [isThingsToDoModalOpen, setIsThingsToDoModalOpen] = useState(false);
+  const [loadingMoreEntities, setLoadingMoreEntities] = useState({ destinations: false, thingsToDo: false });
+  const [destinationsPage, setDestinationsPage] = useState(1);
+  const [thingsToDoPage, setThingsToDoPage] = useState(1);
+  const [destinationsHasMore, setDestinationsHasMore] = useState(true);
+  const [thingsToDoHasMore, setThingsToDoHasMore] = useState(true);
+  const PAGE_SIZE = 6;
+
+  // Modal states: which day's selector is open (null = closed). Ensures each day has its own Destinations/Things To Do.
+  const [destinationsModalDayIndex, setDestinationsModalDayIndex] = useState<number | null>(null);
+  const [thingsToDoModalDayIndex, setThingsToDoModalDayIndex] = useState<number | null>(null);
   
   // Scroll state
   const [isScrolled, setIsScrolled] = useState(false);
@@ -517,85 +545,114 @@ export default function TourForm() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Function to fetch destinations
-  const fetchDestinations = async () => {
-    if (destinations.length === 0) {
-      try {
+  // Helper to parse list API response (items + optional totalPages)
+  const parseListResponse = (data: any) => {
+    let items: any[] = [];
+    let totalPages: number | undefined;
+    if (Array.isArray(data)) {
+      items = data;
+    } else if (data && typeof data === 'object') {
+      const inner = data.data && typeof data.data === 'object' ? data.data : data;
+      if (Array.isArray(inner.items)) {
+        items = inner.items;
+        totalPages = inner.totalPages;
+      } else if (Array.isArray(inner)) {
+        items = inner;
+      } else {
+        items = inner.data || inner.results || [];
+      }
+    }
+    return { items, totalPages };
+  };
+
+  // Fetch destinations (page 1 replaces list; page > 1 appends)
+  const fetchDestinations = async (page: number = 1, append: boolean = false) => {
+    try {
+      if (page === 1) {
         setLoadingEntities(prev => ({ ...prev, destinations: true }));
-        const destData = await tourService.getDestinationsList();
-        
-        let destItems = [];
-        if (Array.isArray(destData)) {
-          destItems = destData;
-        } else if (destData && typeof destData === 'object') {
-          if (destData.data && typeof destData.data === 'object' && Array.isArray(destData.data.items)) {
-            destItems = destData.data.items;
-          } else if (Array.isArray(destData.items)) {
-            destItems = destData.items;
-          } else {
-            destItems = destData.data || destData.results || [];
-          }
-        }
-        
+      } else {
+        setLoadingMoreEntities(prev => ({ ...prev, destinations: true }));
+      }
+      const destData = await tourService.getDestinationsList(page);
+      const { items: destItems, totalPages } = parseListResponse(destData);
+      if (append) {
+        setDestinations(prev => [...prev, ...destItems]);
+      } else {
         setDestinations(destItems);
-      } catch (error: any) {
-        const errorMessage =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Failed to load destinations";
-        toast.error(errorMessage);
-      } finally {
-        setLoadingEntities(prev => ({ ...prev, destinations: false }));
       }
+      setDestinationsHasMore(totalPages != null ? page < totalPages : destItems.length >= PAGE_SIZE);
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to load destinations";
+      toast.error(errorMessage);
+      setDestinationsHasMore(false);
+    } finally {
+      setLoadingEntities(prev => ({ ...prev, destinations: false }));
+      setLoadingMoreEntities(prev => ({ ...prev, destinations: false }));
     }
   };
 
-  // Function to fetch things to do
-  const fetchThingsToDo = async () => {
-    if (thingsToDo.length === 0) {
-      try {
+  // Fetch things to do (page 1 replaces list; page > 1 appends)
+  const fetchThingsToDo = async (page: number = 1, append: boolean = false) => {
+    try {
+      if (page === 1) {
         setLoadingEntities(prev => ({ ...prev, thingsToDo: true }));
-        const thingsData = await tourService.getThingsToDoList();
-        
-        let thingsItems = [];
-        if (Array.isArray(thingsData)) {
-          thingsItems = thingsData;
-        } else if (thingsData && typeof thingsData === 'object') {
-          if (thingsData.data && typeof thingsData.data === 'object' && Array.isArray(thingsData.data.items)) {
-            thingsItems = thingsData.data.items;
-          } else if (Array.isArray(thingsData.items)) {
-            thingsItems = thingsData.items;
-          } else {
-            thingsItems = thingsData.data || thingsData.results || [];
-          }
-        }
-        
-        setThingsToDo(thingsItems);
-      } catch (error: any) {
-        const errorMessage =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Failed to load things to do";
-        toast.error(errorMessage);
-      } finally {
-        setLoadingEntities(prev => ({ ...prev, thingsToDo: false }));
+      } else {
+        setLoadingMoreEntities(prev => ({ ...prev, thingsToDo: true }));
       }
+      const thingsData = await tourService.getThingsToDoList(page);
+      const { items: thingsItems, totalPages } = parseListResponse(thingsData);
+      if (append) {
+        setThingsToDo(prev => [...prev, ...thingsItems]);
+      } else {
+        setThingsToDo(thingsItems);
+      }
+      setThingsToDoHasMore(totalPages != null ? page < totalPages : thingsItems.length >= PAGE_SIZE);
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to load things to do";
+      toast.error(errorMessage);
+      setThingsToDoHasMore(false);
+    } finally {
+      setLoadingEntities(prev => ({ ...prev, thingsToDo: false }));
+      setLoadingMoreEntities(prev => ({ ...prev, thingsToDo: false }));
     }
   };
 
-  // Handle modal open/close for destinations
-  const handleDestinationsModalChange = async (open) => {
-    setIsDestinationsModalOpen(open);
+  const loadMoreDestinations = async () => {
+    const nextPage = destinationsPage + 1;
+    await fetchDestinations(nextPage, true);
+    setDestinationsPage(nextPage);
+  };
+
+  const loadMoreThingsToDo = async () => {
+    const nextPage = thingsToDoPage + 1;
+    await fetchThingsToDo(nextPage, true);
+    setThingsToDoPage(nextPage);
+  };
+
+  // Per-day modal handlers: open sets which day's selector is active so selections apply to that day only
+  const handleDestinationsModalChangeForDay = (dayIndex: number) => async (open: boolean) => {
     if (open) {
-      await fetchDestinations();
+      setDestinationsModalDayIndex(dayIndex);
+      setDestinationsPage(1);
+      await fetchDestinations(1, false);
+    } else {
+      setDestinationsModalDayIndex(null);
     }
   };
 
-  // Handle modal open/close for things to do
-  const handleThingsToDoModalChange = async (open) => {
-    setIsThingsToDoModalOpen(open);
+  const handleThingsToDoModalChangeForDay = (dayIndex: number) => async (open: boolean) => {
     if (open) {
-      await fetchThingsToDo();
+      setThingsToDoModalDayIndex(dayIndex);
+      setThingsToDoPage(1);
+      await fetchThingsToDo(1, false);
+    } else {
+      setThingsToDoModalDayIndex(null);
     }
   };
 
@@ -811,25 +868,32 @@ export default function TourForm() {
       if (!html) return '';
       return html.replace(/<[^>]*>?/gm, '');
     };
-    const optionalStr = (v: any): string | undefined => {
-      if (v == null) return undefined;
+    const optionalStr = (v: any): string | null => {
+      if (v == null) return null;
       const s = typeof v === 'string' ? v.trim() : '';
-      return s === '' ? undefined : s;
+      return s === '' ? null : s;
     };
-    const optionalStringArray = (arr: string[] | undefined): string[] | undefined => {
+    const optionalStringArray = (arr: string[] | undefined): string[] => {
       const filtered = Array.isArray(arr)
         ? arr.filter((s) => typeof s === 'string' && s.trim() !== '').map((s) => s.trim())
         : [];
-      return filtered.length === 0 ? undefined : filtered;
+      // For Prisma list fields, clearing means an empty array, not null
+      return filtered;
     };
 
-    // Transform data for API with type safety (optional fields: undefined or valid, never "")
+    // Transform data for API with type safety (optional fields: use null to explicitly clear in DB)
     const payload: CreateTourPackagePayload = {
       name: data.name.trim(),
       heroImage: data.heroImage.trim(),
-      shortDescription: optionalStr(data.shortDescription),
+      // Short description: when cleared in UI, send null so backend can set column to NULL
+      shortDescription:
+        data.shortDescription == null
+          ? null
+          : data.shortDescription.trim() === ''
+            ? null
+            : data.shortDescription.trim(),
       description: stripHtml(data.description),
-      price: Math.min(1000000, Math.max(0, Math.round(Number(data.price) * 100) / 100)),
+      // price is optional; only include when user provided a value
       minPeople: Math.min(10000, Math.max(1, Number(data.minPeople) || 1)),
       totalDays: days.length,
       packageType: data.packageType,
@@ -863,6 +927,17 @@ export default function TourForm() {
         };
       })
     };
+
+    if (data.price !== '' && data.price != null) {
+      const priceNumber = Math.min(
+        1000000,
+        Math.max(0, Math.round(Number(data.price) * 100) / 100)
+      );
+      payload.price = priceNumber;
+    } else {
+      // Explicitly send null so backend clears price (matches Postman behaviour)
+      payload.price = null;
+    }
 
     console.log('Submitting payload:', payload);
 
@@ -1152,20 +1227,14 @@ export default function TourForm() {
                     </p>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">Price (USD) <span className="text-destructive">*</span></Label>
+              <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-foreground">Price (USD)</Label>
                   <Input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    max={1000000}
+                    type="text"
                     {...form.register('price', { 
-                      required: 'Price is required',
-                      min: { value: 0, message: 'Price must be 0 or greater' },
-                      max: { value: 1000000, message: 'Price must not exceed 1,000,000' },
                       setValueAs: (v) => (v === '' || v == null ? '' : v),
                       validate: (v) => {
-                        if (v === '' || v == null) return 'Price is required';
+                        if (v === '' || v == null) return true;
                         const n = Number(v);
                         if (isNaN(n) || n < 0) return 'Price must be 0 or greater';
                         if (n > 1000000) return 'Price must not exceed 1,000,000';
@@ -1695,7 +1764,7 @@ export default function TourForm() {
                           name={`days.${index}.destinationIds`}
                           render={({ field }) => (
                             <div className="space-y-2">
-                              <Label className="text-sm font-semibold text-foreground">Destinations</Label>
+                              <Label className="text-sm font-semibold text-foreground">Destinations (Day {index + 1})</Label>
                               <EntityModalSelector
                                 value={field.value}
                                 onChange={field.onChange}
@@ -1703,9 +1772,12 @@ export default function TourForm() {
                                 placeholder="Select destinations..."
                                 entities={destinations}
                                 entityName="destinations"
-                                isOpen={isDestinationsModalOpen}
-                                onOpenChange={handleDestinationsModalChange}
+                                isOpen={destinationsModalDayIndex === index}
+                                onOpenChange={handleDestinationsModalChangeForDay(index)}
                                 loading={loadingEntities.destinations}
+                                onLoadMore={loadMoreDestinations}
+                                hasMore={destinationsHasMore}
+                                loadingMore={loadingMoreEntities.destinations}
                               />
                             </div>
                           )}
@@ -1715,7 +1787,7 @@ export default function TourForm() {
                           name={`days.${index}.thingToDoIds`}
                           render={({ field }) => (
                             <div className="space-y-2">
-                              <Label className="text-sm font-semibold text-foreground">Things To Do</Label>
+                              <Label className="text-sm font-semibold text-foreground">Things To Do (Day {index + 1})</Label>
                               <EntityModalSelector
                                 value={field.value}
                                 onChange={field.onChange}
@@ -1723,9 +1795,12 @@ export default function TourForm() {
                                 placeholder="Select activities..."
                                 entities={thingsToDo}
                                 entityName="activities"
-                                isOpen={isThingsToDoModalOpen}
-                                onOpenChange={handleThingsToDoModalChange}
+                                isOpen={thingsToDoModalDayIndex === index}
+                                onOpenChange={handleThingsToDoModalChangeForDay(index)}
                                 loading={loadingEntities.thingsToDo}
+                                onLoadMore={loadMoreThingsToDo}
+                                hasMore={thingsToDoHasMore}
+                                loadingMore={loadingMoreEntities.thingsToDo}
                               />
                             </div>
                           )}

@@ -14,6 +14,9 @@ const axiosInstance: AxiosInstance = axios.create({
     timeout: 15000,
 });
 
+/** Admin subdomain: refresh token API is used when the app runs at https://admin.ravlankatravels.com */
+const ADMIN_ORIGIN = "https://admin.ravlankatravels.com";
+
 /** Dedicated client for refresh: no auth header, no cookies (cross-origin safe for admin.ravlankatravels.com). */
 const refreshClient = axios.create({
     baseURL: API_BASE_URL,
@@ -22,6 +25,14 @@ const refreshClient = axios.create({
     },
     timeout: 15000,
     withCredentials: false,
+});
+
+// Ensure refresh requests use API_BASE_URL (VITE_API_URL) when on admin subdomain
+refreshClient.interceptors.request.use((config) => {
+    if (typeof window !== "undefined" && window.location.origin === ADMIN_ORIGIN && !import.meta.env.VITE_API_URL) {
+        console.warn("[Auth] VITE_API_URL is not set; refresh may call wrong host. Set it in Vercel for", ADMIN_ORIGIN);
+    }
+    return config;
 });
 
 // Only one refresh in flight; others wait and reuse the result
@@ -119,11 +130,12 @@ axiosInstance.interceptors.response.use(
             const hadToken = !!localStorage.getItem("ray_auth_token");
             localStorage.removeItem("ray_auth_token");
             localStorage.removeItem("ray_refresh_token");
-            // Redirect to admin login only when we had a token (admin session expired)
+            // Redirect to admin login when session expired (admin subdomain uses /login, main site uses /admin/login)
             if (hadToken && typeof window !== "undefined") {
-                const isAdminPath = window.location.pathname.startsWith("/admin");
+                const isAdminSubdomain = window.location.hostname.startsWith("admin.");
+                const isAdminPath = window.location.pathname.startsWith("/admin") || isAdminSubdomain;
                 if (isAdminPath) {
-                    window.location.href = "/admin/login";
+                    window.location.href = isAdminSubdomain ? "/login" : "/admin/login";
                     return Promise.reject(error);
                 }
             }

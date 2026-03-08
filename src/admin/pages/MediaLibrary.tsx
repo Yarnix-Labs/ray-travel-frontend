@@ -15,7 +15,7 @@ import { Loader, ButtonLoader } from "@/admin/components/ui/Loader";
 import { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { uploadAsset } from "@/api/services/storage";
+import { uploadImage } from "@/api/services/storage";
 import { usePublishedGallery, useUnpublishedGallery, useGalleryMutations } from "@/hooks/useAdminData";
 import { galleryService } from "@/admin/services/galleryService";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -167,7 +167,7 @@ export default function MediaLibrary() {
 
         setIsUploading(true);
         try {
-            const imageUrl = await uploadAsset(uploadFile);
+            const imageUrl = await uploadImage(uploadFile);
             createMutation.mutate({
                 title: uploadTitle.trim(),
                 description: uploadDescription.trim(),
@@ -181,9 +181,13 @@ export default function MediaLibrary() {
                     toast.error("Gallery upload failed. Please try again.");
                 },
             });
-        } catch (error) {
+        } catch (error: any) {
             console.error("Gallery upload failed:", error);
-            toast.error("Gallery upload failed. Please try again.");
+            const errorMessage =
+                error?.response?.data?.message ||
+                error?.message ||
+                "Gallery upload failed. Please try again.";
+            toast.error(errorMessage);
         } finally {
             setIsUploading(false);
         }

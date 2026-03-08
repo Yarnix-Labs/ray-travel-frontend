@@ -13,13 +13,15 @@ export interface KeyHighlightInput {
 export interface DestinationCreatePayload {
     title: string;
     content: string;
-    excerpt?: string;
-    coverImage?: string;
-    specificName?: string;
-    bestTime?: string;
-    tourCount?: number;
-    explorerNote?: string;
-    location?: string;
+    // Optional scalars: allow null so they can be cleared
+    excerpt?: string | null;
+    coverImage?: string | null;
+    specificName?: string | null;
+    bestTime?: string | null;
+    tourCount?: number | null;
+    explorerNote?: string | null;
+    location?: string | null;
+    // Lists: use [] to clear
     images?: string[];
     tags?: string[];
     keyHighlights?: KeyHighlightInput[];

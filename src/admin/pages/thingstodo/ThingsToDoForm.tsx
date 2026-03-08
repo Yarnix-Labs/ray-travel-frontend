@@ -348,17 +348,17 @@ export default function ThingsToDoForm() {
     const payload: ThingsToDoCreatePayload = {
       title: data.title.trim(),
       content: data.content || '<p></p>',
+      // Optional scalars: send null when cleared so backend can set column to NULL
+      excerpt: data.excerpt?.trim() ? data.excerpt.trim() : null,
+      coverImage: data.coverImage?.trim() ? data.coverImage.trim() : null,
+      purpose: data.purpose?.trim() ? data.purpose.trim() : null,
+      duration: data.duration?.trim() ? data.duration.trim() : null,
+      overview: data.overview?.trim() ? data.overview.trim() : null,
+      location: data.location?.trim() ? data.location.trim() : null,
+      // Lists: always send arrays; [] means "clear"
+      images: filteredImages,
+      tags: (data.tags || []).filter((tag: string) => tag?.trim()),
     };
-
-    // Add optional fields only if they have values
-    if (data.excerpt?.trim()) payload.excerpt = data.excerpt.trim();
-    if (data.coverImage?.trim()) payload.coverImage = data.coverImage.trim();
-    if (data.purpose?.trim()) payload.purpose = data.purpose.trim();
-    if (data.duration?.trim()) payload.duration = data.duration.trim();
-    if (data.overview?.trim()) payload.overview = data.overview.trim();
-    if (data.location?.trim()) payload.location = data.location.trim();
-    if (filteredImages.length > 0) payload.images = filteredImages;
-    if (data.tags?.length > 0) payload.tags = data.tags.filter((tag: string) => tag?.trim());
 
     // Experience highlights: only include items with at least title or image
     const experienceHighlight = (data.experienceHighlight || [])

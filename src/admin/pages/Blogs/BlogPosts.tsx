@@ -377,7 +377,7 @@ export default function BlogPosts() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary"
-                                                                onClick={() => window.open(`/blog/${item.slug || item.id}`, '_blank')}
+                                                                onClick={() => window.open(`https://www.ravlankatravels.com/blog/${item.slug || item.id}`, '_blank')}
                                                                 disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />

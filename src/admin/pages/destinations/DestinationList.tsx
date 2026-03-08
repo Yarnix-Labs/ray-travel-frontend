@@ -374,7 +374,7 @@ export default function DestinationList() {
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="h-8 w-8 hover:bg-primary/10 hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                                                                onClick={() => window.open(`/destinations/${item.slug || item.id}`, '_blank')}
+                                                                onClick={() => window.open(`https://www.ravlankatravels.com/destinations/${item.slug || item.id}`, '_blank')}
                                                                 disabled={viewMode === "drafts"}
                                                             >
                                                                 <Eye className="h-4 w-4" />

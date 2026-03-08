@@ -6,6 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Trash2, Plus, Image, GripVertical,
   Save, Eye, Upload, ArrowLeft, Compass, FileText, X, Tag
 } from 'lucide-react';
@@ -206,6 +216,8 @@ export default function ThingsToDoForm() {
   const [activeSection, setActiveSection] = useState('basic');
   const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [imageToDelete, setImageToDelete] = useState<number | null>(null);
+  const [highlightToDelete, setHighlightToDelete] = useState<number | null>(null);
 
   // Use draft API unless status=published (avoids 404 when editing draft in hosted)
   const statusParam = searchParams.get('status');
@@ -822,7 +834,7 @@ export default function ThingsToDoForm() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => removeImage(index)}
+                          onClick={() => setImageToDelete(index)}
                           className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -891,7 +903,7 @@ export default function ThingsToDoForm() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => removeHighlight(index)}
+                          onClick={() => setHighlightToDelete(index)}
                           className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1072,6 +1084,46 @@ export default function ThingsToDoForm() {
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={imageToDelete !== null} onOpenChange={(open) => { if (!open) setImageToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete Image {imageToDelete !== null ? imageToDelete + 1 : ''}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (imageToDelete !== null) { removeImage(imageToDelete); setImageToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={highlightToDelete !== null} onOpenChange={(open) => { if (!open) setHighlightToDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete Highlight {highlightToDelete !== null ? highlightToDelete + 1 : ''}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (highlightToDelete !== null) { removeHighlight(highlightToDelete); setHighlightToDelete(null); } }}
+            >
+              Yes, Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

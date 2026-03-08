@@ -21,7 +21,8 @@ import {
     subscribeNewsletter,
     createBooking,
     getPublicTourPacakgesList,
-    getPublicTourPackageBySlug 
+    getPublicTourPackageBySlug,
+    getPublicGalleryList 
 } from "@/api/services/public";
 
 import type { ContactMessage ,ContactMessageResponse, SubscribePayload, SubscribeResponse } from "@/lib/data/contactus";
@@ -94,6 +95,15 @@ export function usePublicReviewsList(page: number = 1): UseQueryResult<Awaited<R
     return useQuery({
         queryKey: ["public", "reviews", "list", page],
         queryFn: () => getPublicReviewsList(page),
+    });
+}
+
+// --- Gallery ---
+
+export function usePublicGalleryList(page: number = 1): UseQueryResult<Awaited<ReturnType<typeof getPublicGalleryList>>> {
+    return useQuery({
+        queryKey: ["public", "gallery", "list", page],
+        queryFn: () => getPublicGalleryList(page),
     });
 }
 

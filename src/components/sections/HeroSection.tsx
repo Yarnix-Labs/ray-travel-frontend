@@ -1,7 +1,9 @@
 import { MapPin, Search } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import heroImageBridge from "@/assets/images/bridge.jpg";
+import heroCeylon from "@/assets/images/hero_ceylon.jpg";
+
+
 
 // Stats data
 const stats = [
@@ -26,7 +28,7 @@ export const HeroSection = () => {
       {/* Static Background Image */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroImageBridge})` }}
+        style={{ backgroundImage: `url(${heroCeylon})` }}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60" />
       </div>

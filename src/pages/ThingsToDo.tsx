@@ -7,7 +7,7 @@ import { usePublicThingsToDoList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Clock, ArrowRight, Activity, ImageOff } from "lucide-react";
-import heroImage from "@/assets/images/sigiriyaDestination.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import PageLoader from "@/components/PageLoader";
 import type { ThingToDo } from "@/lib/data/thingsToDo";
 

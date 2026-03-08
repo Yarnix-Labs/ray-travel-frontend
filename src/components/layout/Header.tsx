@@ -13,6 +13,7 @@ const navLinks = [
   { label: "Destinations", href: "/destinations" },
   { label: "About Us", href: "/about" },
   { label: "Blog", href: "/blog" },
+  { label: "Gallery", href: "/gallery" },
 ];
 
 export const Header = () => {

@@ -150,6 +150,8 @@ notificationRead: (id: number | string) =>`/notifications/read/${id}`,
 
     createBooking: "/bookings",
 
+    galleryList: (page: number = 1) => `/gallery/?page=${page}`,
+
     reviewsList: (page: number = 1) => `/reviews?page=${page}`,
 
     // Optional future endpoints

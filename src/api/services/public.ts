@@ -90,6 +90,26 @@ export interface TourPackageListResponse {
     };
 }
 
+/** Gallery image returned from the public gallery endpoint */
+export interface GalleryImage {
+    id: number;
+    title: string;
+    imageUrl: string;
+    isActive: boolean;
+}
+
+export interface GalleryListResponse {
+    items: GalleryImage[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
 
 // tourlist
 export async function getPublicTourPacakgesList(page: number = 1): Promise<TourPackageListResponse> {
@@ -124,6 +144,14 @@ export async function getPublicDestinationsList(page: number = 1): Promise<Desti
 }
 
 
+
+
+// --- Gallery ---
+
+export async function getPublicGalleryList(page: number = 1): Promise<GalleryListResponse> {
+    const { data } = await axiosInstance.get(ENDPOINTS.galleryList(page));
+    return data.data;
+}
 
 
 // --- Reviews (public list for testimonials) ---

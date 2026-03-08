@@ -7,7 +7,7 @@ import { usePublicDestinationsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, MapPin, Calendar } from "lucide-react";
-import heroImage from "@/assets/images/sigiriyaDestination.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import PageLoader from "@/components/PageLoader";
 import { useMemo } from "react";
 import type { Destination } from "@/lib/data/destinations";

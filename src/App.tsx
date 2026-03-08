@@ -28,6 +28,7 @@ const BlogPostDetail = lazy(() => import("./pages/BlogPostDetail"));
 const Destinations = lazy(() => import("./pages/Destinations"));
 const DestinationDetail = lazy(() => import("./pages/DestinationDetail"));
 const BookingPage = lazy(() => import("./pages/BookingPage"));
+const Gallery = lazy(() => import("./pages/Gallery"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Admin layout & pages — lazy-loaded
@@ -194,6 +195,7 @@ const App = () => {
                     <Route path="/contact" element={<ContactUs />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:slug" element={<BlogPostDetail />} />
+                    <Route path="/gallery" element={<Gallery />} />
 
                     {/* 🔐 ADMIN PATH ROUTES (localhost: /admin/*) */}
                     <Route path="/admin/login" element={<AdminLogin />} />

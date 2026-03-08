@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Users, Award, Globe, Heart } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import heroImage from "@/assets/images/sigiriyaDestination.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import travelerBoarding from "@/assets/images/tour-packages/traveler-boarding.jpg";
 import teaEstate from "@/assets/images/tour-packages/tea-estate.jpg";
 import safariSunset from "@/assets/images/tour-packages/safari-sunset.jpg";

@@ -7,6 +7,7 @@ import { AboutSection } from "@/components/sections/AboutSection";
 import { PopularToursSection } from "@/components/sections/PopularToursSection";
 import { WhyChooseSection } from "@/components/sections/WhyChooseSection";
 import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
+import { GallerySection } from "@/components/sections/GallerySection";
 import { NewsSection } from "@/components/sections/NewsSection";
 import { StatsSection } from "@/components/sections/StatsSection";
 
@@ -22,6 +23,7 @@ const Index = () => {
         <StatsSection />
         <WhyChooseSection />
         <TestimonialsSection />
+        <GallerySection />
         <NewsSection />
       </main>
       <NewsletterSection />

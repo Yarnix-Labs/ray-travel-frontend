@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import mountainHiker from "@/assets/images/tour-packages/mountain-hiker.jpg";
-import sigiriyaRock from "@/assets/images/tour-packages/sigiriya-rock.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import { useSendContactMessage } from "@/hooks/usePublicData";
 import { useState } from "react";
 import { AxiosError } from "axios";
@@ -208,7 +208,7 @@ const ContactUs = () => {
       <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${sigiriyaRock})` }}
+          style={{ backgroundImage: `url(${heroImage})` }}
         >
           <div className="absolute inset-0 bg-black/50" />
         </div>

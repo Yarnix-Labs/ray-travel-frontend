@@ -1,16 +1,33 @@
+# ravlankatravels.com — Robots Directives
+
+User-agent: *
+Allow: /
+
+# Admin panel lives on subdomain; block any crawl attempts on main domain
+Disallow: /admin
+Disallow: /admin/
+
+# Booking pages are transactional — not useful as search landing pages
+Disallow: /book/
+Disallow: /reset-password
+
+# Googlebot
 User-agent: Googlebot
 Allow: /
 
+# Bingbot
 User-agent: Bingbot
 Allow: /
 
+# Social media crawlers for rich previews
 User-agent: Twitterbot
 Allow: /
 
 User-agent: facebookexternalhit
 Allow: /
 
-User-agent: *
+User-agent: LinkedInBot
 Allow: /
 
+# Sitemap
 Sitemap: https://ravlankatravels.com/sitemap.xml

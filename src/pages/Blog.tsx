@@ -7,7 +7,7 @@ import { usePublicBlogsList } from "@/hooks/usePublicData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, User, Clock, ArrowRight } from "lucide-react";
-import heroImage from "@/assets/images/sigiriyaDestination.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import PageLoader from "@/components/PageLoader";
 
 const Blog = () => {
@@ -78,8 +78,8 @@ const Blog = () => {
                             className="w-full h-44 sm:h-48 md:h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                           />
                           <div className="absolute top-3 left-3 sm:top-4 sm:left-4 max-w-[calc(100%-1rem)] min-w-0">
-                            <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm block truncate" title={post.slug}>
-                              {post.slug}
+                            <span className="bg-primary text-primary-foreground px-2.5 py-0.5 rounded-full text-xs font-medium sm:px-3 sm:py-1 sm:text-sm block truncate">
+                              Travel Blog
                             </span>
                           </div>
                         </div>

@@ -4,7 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Link } from "react-router-dom";
 import { ArrowRight, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
-import heroImage from "@/assets/images/sigiriyaDestination.jpg";
+import heroImage from "@/assets/images/cover_image.jpg";
 import { usePublicTourPackagesList } from "@/hooks/usePublicData";
 import PageLoader from "@/components/PageLoader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -104,12 +104,11 @@ const TourPackages = () => {
                                             </div>
                                         </Link>
                                         <CardContent className="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0">
-                                            <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
+                                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                                                 <div className="flex items-center gap-1 min-w-0">
                                                     <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
                                                     <span className="truncate">{tour.totalDays} Day{tour.totalDays !== 1 ? "s" : ""} Tour</span>
                                                 </div>
-                                                <span className="font-bold text-primary shrink-0">${tour.price ?? 0}</span>
                                             </div>
                                             <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2 sm:mb-3 group-hover:text-primary transition-colors line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]">
                                                 {tour.name}

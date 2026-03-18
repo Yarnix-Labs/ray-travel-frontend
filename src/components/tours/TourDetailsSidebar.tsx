@@ -74,11 +74,11 @@ export const TourDetailsSidebar = ({ packageData }: TourDetailsSidebarProps) => 
                     </p>
 
                     <div className="space-y-4">
-                        <a href="tel:+94762866748" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
+                        <a href="tel:+94712291818" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
                             <div className="w-5 h-5 flex items-center justify-center">
                                 <Phone className="w-4 h-4 text-blue-500 group-hover:text-primary transition-colors" />
                             </div>
-                            <span>+94 76 2866 748</span>
+                            <span>+94 71 229 1818</span>
                         </a>
 
                         <a href="mailto:hello@ravlankatravels.com" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">

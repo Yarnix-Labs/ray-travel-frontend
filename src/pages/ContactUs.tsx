@@ -16,7 +16,7 @@ const contactInfo = [
   {
     icon: Phone,
     title: "Phone",
-    details: ["+94 77 123 4567", "+94 11 234 5678"]
+    details: ["+94 71 229 1818"]
   },
   {
     icon: Mail,
@@ -308,7 +308,7 @@ const ContactUs = () => {
                   </div>
                   <div>
                     <p className="text-sm text-white/60">Phone</p>
-                    <p className="font-semibold">+94 77 123 4567</p>
+                    <p className="font-semibold">+94 71 229 1818</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">

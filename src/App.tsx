@@ -14,6 +14,7 @@ import {
 import { AdminProviders } from "./admin/context/AdminProviders";
 import ScrollToTop from "./components/ScrollToTop";
 import PageLoader from "./components/PageLoader";
+import { WhatsAppButton } from "./components/WhatsAppButton";
 
 // Public pages — lazy-loaded for code splitting
 const Index = lazy(() => import("./pages/Index"));
@@ -105,6 +106,7 @@ const App = () => {
         <BrowserRouter>
           <ScrollToTop />
           <AdminProviders>
+            {!isAdminSubdomain && <WhatsAppButton />}
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 {/* 🔐 ADMIN SUBDOMAIN ROUTES (production: admin.domain.com) */}

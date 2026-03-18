@@ -50,7 +50,7 @@ export const AboutSection = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">Book Tour Now</p>
-                <p className="text-sm sm:text-base md:text-lg font-bold text-foreground">+94 77 315 3144</p>
+                <p className="text-sm sm:text-base md:text-lg font-bold text-foreground">+94 71 229 1818</p>
               </div>
             </motion.div>
           </motion.div>

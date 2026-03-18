@@ -13,9 +13,9 @@ export const NeedHelpSidebar = () => {
             </p>
 
             <div className="space-y-4">
-                <a href="tel:+94762866748" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
+                <a href="tel:+94712291818" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">
                     <Phone className="w-5 h-5 text-blue-500 group-hover:text-primary transition-colors" />
-                    <span>+94 76 2866 748</span>
+                    <span>+94 71 229 1818</span>
                 </a>
 
                 <a href="mailto:hello@ravlankatravels.com" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors group">

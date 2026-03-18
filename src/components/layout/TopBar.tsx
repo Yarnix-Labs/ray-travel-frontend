@@ -34,7 +34,7 @@ export const TopBar = ({ isScrolled }: TopBarProps) => {
                 <div className="flex min-w-0 items-center gap-3 sm:gap-4 lg:gap-8">
                     <div className="flex min-w-0 items-center gap-2 lg:gap-2.5">
                         <Phone className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-                        <span className="min-w-0 truncate">+94 77 315 3144</span>
+                        <span className="min-w-0 truncate">+94 71 229 1818</span>
                     </div>
                     <div className="hidden md:flex min-w-0 items-center gap-2.5">
                         <Mail className="w-4 h-4" />

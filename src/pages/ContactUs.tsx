@@ -21,12 +21,16 @@ const contactInfo = [
   {
     icon: Mail,
     title: "Email",
-    details: ["info@ravlankatravels.com", "bookings@ravlankatravels.com"]
+    details: ["ravlankatravels@gmail.com"]
   },
   {
     icon: MapPin,
     title: "Address",
-    details: ["123 Galle Road", "Colombo 03, Sri Lanka"]
+    details: [
+      "Rav Lanka Travels(pvt) Ltd.",
+      "No.31/1/E, Hassan Mawatha,",
+      "Mawanella, Sri Lanka 71500"
+    ]
   },
   {
     icon: Clock,
@@ -317,7 +321,7 @@ const ContactUs = () => {
                   </div>
                   <div>
                     <p className="text-sm text-white/60">Email</p>
-                    <p className="font-semibold">info@ravlankatravels.com</p>
+                    <p className="font-semibold">ravlankatravels@gmail.com</p>
                   </div>
                 </div>
               </div>

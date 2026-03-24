@@ -401,9 +401,11 @@ export default function TourList() {
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[180px]">
                     Duration
                   </th>
+                  {false && (
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[140px]">
                     Price
                   </th>
+                  )}
                   <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-[180px]">
                     Status
                   </th>
@@ -469,6 +471,7 @@ export default function TourList() {
                       </div>
                     </td>
                     {/* Price Column */}
+                    {false && (
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-0.5">
                         <span className="font-bold text-foreground">
@@ -476,6 +479,7 @@ export default function TourList() {
                         </span>
                       </div>
                     </td>
+                    )}
                     {/* Status Column */}
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-3">

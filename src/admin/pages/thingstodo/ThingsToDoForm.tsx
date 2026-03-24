@@ -710,6 +710,8 @@ export default function ThingsToDoForm() {
                 )}
               </div>
 
+              {/* Tags field - commented out */}
+              {false && (
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Tags</Label>
                 <Controller
@@ -720,6 +722,7 @@ export default function ThingsToDoForm() {
                   )}
                 />
               </div>
+              )}
             </CardContent>
           </Card>
 
@@ -766,6 +769,8 @@ export default function ThingsToDoForm() {
                     className="h-11 bg-background border-border focus:border-primary"
                   />
                 </div>
+                {/* Location field - commented out */}
+                {false && (
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Location</Label>
                   <Input
@@ -774,6 +779,7 @@ export default function ThingsToDoForm() {
                     className="h-11 bg-background border-border focus:border-primary"
                   />
                 </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -787,7 +793,8 @@ export default function ThingsToDoForm() {
             </CardContent>
           </Card>
 
-          {/* Section 3: Image Gallery */}
+          {/* Section 3: Image Gallery - commented out */}
+          {false && (
           <Card id="gallery" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4 flex flex-row items-center justify-between">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
@@ -850,6 +857,7 @@ export default function ThingsToDoForm() {
               )}
             </CardContent>
           </Card>
+          )}
 
           {/* Section 4: Experience Highlights */}
           <Card id="experience" className="border border-border bg-card shadow-sm">

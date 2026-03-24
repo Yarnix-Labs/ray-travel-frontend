@@ -41,7 +41,7 @@ export const HeroSection = () => {
           {/* Location Badge */}
           <div className="flex items-center gap-2 text-white/90 text-sm md:text-base">
             <MapPin className="w-4 h-4 text-[#26B1B8]" />
-            <span>Explore All of Sri Lanka</span>
+            <span>Discover the Pearl of the Indian Ocean</span>
           </div>
 
           {/* Main Headline */}

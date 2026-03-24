@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import destinationSigiriya from "@/assets/images/sigiriyaDestination.jpg";
-import destinationElephant from "@/assets/images/elephant.jpg";
+import destinationTeaPlucking from "@/assets/images/tea plucking by foreigners.jpg";
 import destinationTrain from "@/assets/images/trainDestination.jpg";
 import destinationFishing from "@/assets/images/fishing.jpg";
 import destinationTea from "@/assets/images/tea.jpg";
@@ -10,7 +10,7 @@ import destinationTea from "@/assets/images/tea.jpg";
 
 const destinations = [
   { id: "sigiriya", image: destinationSigiriya },
-  { id: "wildlife", image: destinationElephant },
+  { id: "tea-plucking", image: destinationTeaPlucking },
   { id: "nine-arch", image: destinationTrain },
   { id: "temple", image: destinationFishing },
   { id: "beach", image: destinationTea },
@@ -52,7 +52,7 @@ export const DestinationsSection = () => {
             </div>
           </motion.div>
 
-          {/* Wildlife - Wide center */}
+          {/* Tea Plucking - Wide center */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -63,7 +63,7 @@ export const DestinationsSection = () => {
             <div className="aspect-[16/9] md:h-[320px] lg:h-[340px]">
               <img
                 src={destinations[1].image}
-                alt="Wildlife Safari"
+                alt="Tea Plucking by Foreigners"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
             </div>

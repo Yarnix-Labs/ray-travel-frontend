@@ -141,7 +141,11 @@ axiosInstance.interceptors.response.use(
             }
         }
 
-        toast.error(message);
+        // Skip global toast for requests flagged as silent (e.g. background notification polling)
+        const isSilent = !!(originalRequest as any)?._silent;
+        if (!isSilent) {
+            toast.error(message);
+        }
         return Promise.reject(error);
     }
 );

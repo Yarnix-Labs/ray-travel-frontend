@@ -129,7 +129,9 @@ export const notificationService = {
                 ENDPOINTS.notificationsList,
                 {
                     params: { page },
-                }
+                    // Suppress global error toast for background polling
+                    _silent: true,
+                } as any
             );
 
         return data;

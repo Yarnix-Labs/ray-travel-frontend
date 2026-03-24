@@ -31,7 +31,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 setStats(response.data.stats);
             }
         } catch (error) {
-            toast.error("Failed to fetch notifications");
+            // Silently ignore polling failures — request is flagged _silent so the
+            // global interceptor already skips the toast. No need to show the user
+            // a "Failed to fetch notifications" message for a background poll.
+            if (import.meta.env.DEV) console.warn('[Notifications] Background poll failed:', error);
         } finally {
             setLoading(false);
         }

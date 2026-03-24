@@ -805,6 +805,8 @@ export default function DestinationForm() {
                   </p>
                 )}
               </div>
+              {/* Gallery images - commented out */}
+              {false && (
               <div className="space-y-2">
                 <Label>Gallery images</Label>
                 <div className="flex flex-wrap gap-3">
@@ -834,10 +836,12 @@ export default function DestinationForm() {
                   </button>
                 </div>
               </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Tags */}
+          {/* Tags - commented out */}
+          {false && (
           <Card id="tags" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold">Tags</CardTitle>
@@ -855,6 +859,7 @@ export default function DestinationForm() {
               />
             </CardContent>
           </Card>
+          )}
 
           {/* Key highlights */}
           <Card id="highlights" className="border border-border bg-card shadow-sm">

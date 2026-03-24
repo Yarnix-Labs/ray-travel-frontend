@@ -819,7 +819,8 @@ export default function BlogPostForm() {
             </CardContent>
           </Card>
 
-          {/* Section 3: Metadata & SEO */}
+          {/* Section 3: Metadata & SEO - commented out */}
+          {false && (
           <Card id="metadata" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">
@@ -864,6 +865,7 @@ export default function BlogPostForm() {
               </div> */}
             </CardContent>
           </Card>
+          )}
 
           {/* Floating Action Buttons at Bottom (shown when scrolled) */}
           <div className={`sticky bottom-0 z-40 bg-muted/95 backdrop-blur-md border-t border-border py-4 -mx-6 px-6 mt-8 shadow-lg transition-all duration-300 ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'}`}>

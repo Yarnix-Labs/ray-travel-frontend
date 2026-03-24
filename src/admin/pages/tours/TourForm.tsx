@@ -1183,6 +1183,8 @@ export default function TourForm() {
                 )}
               </div>
 
+              {/* Tags field - commented out */}
+              {false && (
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-foreground">Tags</Label>
                 <Controller
@@ -1193,6 +1195,7 @@ export default function TourForm() {
                   )}
                 />
               </div>
+              )}
             </CardContent>
           </Card>
 
@@ -1240,6 +1243,8 @@ export default function TourForm() {
                     </p>
                   )}
                 </div>
+              {/* Price field - commented out */}
+              {false && (
               <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Price (USD)</Label>
                   <Input
@@ -1269,6 +1274,7 @@ export default function TourForm() {
                     </p>
                   )}
                 </div>
+              )}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-foreground">Total Days <span className="text-destructive">*</span></Label>
                   <Input

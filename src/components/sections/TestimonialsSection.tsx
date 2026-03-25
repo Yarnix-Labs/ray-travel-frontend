@@ -116,12 +116,15 @@ function TestimonialCard({
       className="flex-none w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
     >
       <div className="relative pt-16">
-        {/* Avatar: initials or placeholder (API typically has no avatar) */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-10">
           <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-background shadow-lg bg-muted flex items-center justify-center">
-            <span className="text-3xl font-bold text-muted-foreground">
-              {getInitials(name)}
-            </span>
+            {review.image || review.customerImage ? (
+              <img src={review.image || review.customerImage} alt={name} className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-3xl font-bold text-muted-foreground">
+                {getInitials(name)}
+              </span>
+            )}
           </div>
         </div>
 

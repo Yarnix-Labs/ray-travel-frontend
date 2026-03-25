@@ -16,6 +16,8 @@ export interface AdminReview {
     customerName?: string;
     customerEmail?: string;
     tourName?: string;
+    image?: string;
+    customerImage?: string;
 }
 
 export interface CreateReviewPayload {
@@ -24,6 +26,7 @@ export interface CreateReviewPayload {
     rating: number;
     title: string;
     comment: string;
+    image?: string;
 }
 
 export interface ReviewListResponse {
@@ -87,11 +90,29 @@ class ReviewService {
         return this.normalizeReview(raw);
     }
 
+    async uploadAvatar(file: File): Promise<string> {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const { data } = await axiosInstance.post<{ data: { url: string } }>(
+            `${ENDPOINTS.storageUploadProfile}?file`,
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+
+        return data.data.url;
+    }
+
     private normalizeReview(r: AdminReview): AdminReview {
         return {
             ...r,
             name: r.name ?? r.customerName ?? "",
             email: r.email ?? r.customerEmail ?? "",
+            image: r.image ?? r.customerImage ?? "",
         };
     }
 }

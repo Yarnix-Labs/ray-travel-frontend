@@ -48,3 +48,20 @@ export const uploadAsset = async (file: File): Promise<string> => {
 
     return data.data.url;
 };
+export const uploadProfile = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const { data } = await axiosInstance.post<UploadImageResponse>(
+        `${ENDPOINTS.storageUploadProfile}?file`,
+        formData,
+        {
+            headers: {
+                "Content-Type": "multipart/form-data",
+            },
+            timeout: 60000, 
+        }
+    );
+
+    return data.data.url;
+};

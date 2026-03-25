@@ -474,7 +474,11 @@ export const useReviewMutations = () => {
         },
     });
 
-    return { createMutation, updateMutation, updateStatusMutation, deleteMutation };
+    const uploadAvatarMutation = useMutation({
+        mutationFn: (file: File) => reviewService.uploadAvatar(file),
+    });
+
+    return { createMutation, updateMutation, updateStatusMutation, deleteMutation, uploadAvatarMutation };
 };
 
 // --- Profile ---

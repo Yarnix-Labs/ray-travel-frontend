@@ -5,13 +5,102 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
-  Trash2, Save, Eye, Upload, ArrowLeft, Star, User, Mail, FileText
+  Trash2, Save, Eye, Upload, ArrowLeft, Star, User, Mail, FileText, Image
 } from 'lucide-react';
 import { Loader, ButtonLoader } from '@/admin/components/ui/Loader';
 import { useForm, Controller } from 'react-hook-form';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useReview, useReviewMutations } from '@/hooks/useAdminData';
+
+// Image Upload Component
+const ImageUpload = ({ value, onChange, label = '', className = '', uploadFn }: { value: string; onChange: (url: string) => void; label?: string; className?: string; uploadFn: (file: File) => Promise<string> }) => {
+  const [preview, setPreview] = useState(value || '');
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPreview(value || '');
+  }, [value]);
+
+  const processFile = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File size must be less than 10MB');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const url = await uploadFn(file);
+      setPreview(url);
+      onChange(url);
+    } catch (error: any) {
+      const errorMessage = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Image upload failed. Please try again.';
+      toast.error(errorMessage);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file?.type.startsWith('image/')) processFile(file);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  return (
+    <div className={`space-y-2 ${className}`}>
+      {label && <Label className="text-sm font-semibold text-foreground">{label}</Label>}
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleDrop}
+        onClick={() => !preview && !isUploading && fileInputRef.current?.click()}
+        className={`relative group mx-auto w-32 h-32 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${preview ? 'border-0' : 'border-2 border-dashed border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40 flex items-center justify-center'}`}
+      >
+        {preview ? (
+          <div className="relative w-full h-full">
+            <img src={preview} alt="Avatar" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.1]" />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center">
+              <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <button type="button" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }} className="p-2 bg-white text-foreground rounded-full hover:bg-gray-100 transition-colors shadow-lg">
+                  <Upload className="w-4 h-4" />
+                </button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setPreview(''); onChange(''); }} className="p-2 bg-destructive text-white rounded-full hover:bg-destructive/90 transition-colors shadow-lg">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center text-center p-2">
+            {isUploading ? (
+              <Loader size="sm" />
+            ) : (
+              <>
+                <User className="w-8 h-8 text-primary/50 mb-1" />
+                <span className="text-[10px] font-medium text-muted-foreground leading-tight">Click to upload</span>
+              </>
+            )}
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
+      </div>
+    </div>
+  );
+};
 
 export default function CustomerReviewForm() {
   const { id } = useParams<{ id: string }>();
@@ -21,7 +110,7 @@ export default function CustomerReviewForm() {
   const [activeSection, setActiveSection] = useState('basic');
 
   const { data: review, isLoading: loading } = useReview(id);
-  const { createMutation, updateMutation } = useReviewMutations();
+  const { createMutation, updateMutation, uploadAvatarMutation } = useReviewMutations();
   const saving = createMutation.isPending || updateMutation.isPending;
 
   const form = useForm({
@@ -30,7 +119,8 @@ export default function CustomerReviewForm() {
       email: '',
       rating: 5,
       title: '',
-      comment: ''
+      comment: '',
+      image: ''
     },
     mode: 'onBlur'
   });
@@ -47,7 +137,8 @@ export default function CustomerReviewForm() {
         email: review.email || review.customerEmail || '',
         rating: review.rating ?? 5,
         title: review.title || '',
-        comment: review.comment || ''
+        comment: review.comment || '',
+        image: review.image || review.customerImage || ''
       });
     }
   }, [review, form]);
@@ -57,7 +148,7 @@ export default function CustomerReviewForm() {
     { id: 'content', label: 'Review Content' }
   ];
 
-  const validateForm = (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+  const validateForm = (data: { name: string; email: string; rating: number; title: string; comment: string; image?: string }) => {
     const errors: string[] = [];
     
     if (!data.name?.trim()) {
@@ -89,7 +180,7 @@ export default function CustomerReviewForm() {
     return errors;
   };
 
-  const onSubmit = async (data: { name: string; email: string; rating: number; title: string; comment: string }) => {
+  const onSubmit = async (data: { name: string; email: string; rating: number; title: string; comment: string; image: string }) => {
     const errors = validateForm(data);
     
     if (errors.length > 0) {
@@ -102,7 +193,8 @@ export default function CustomerReviewForm() {
       email: data.email.trim(),
       rating: Number(data.rating),
       title: data.title.trim(),
-      comment: data.comment.trim()
+      comment: data.comment.trim(),
+      image: data.image
     };
 
     if (isEditMode && id) {
@@ -180,63 +272,92 @@ export default function CustomerReviewForm() {
                 Customer Details
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">
-                    Customer Name <span className="text-destructive">*</span>
-                  </Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      {...form.register('name', { 
-                        required: 'Customer name is required',
-                        minLength: { value: 2, message: 'Name must be at least 2 characters' }
-                      })} 
-                      className={`h-11 pl-10 bg-background border focus:border-primary ${
-                        form.formState.errors.name ? 'border-destructive focus:border-destructive' : 'border-border'
-                      }`} 
-                      placeholder="e.g., John Doe" 
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row gap-8 items-start">
+                {/* Avatar Uploader Section */}
+                <div className="w-full md:w-auto flex flex-col items-center space-y-3">
+                  <div className={`border-2 rounded-full overflow-hidden border-border p-1 bg-background shadow-inner`}>
+                    <Controller
+                      control={form.control}
+                      name="image"
+                      render={({ field }) => (
+                        <ImageUpload
+                          label=""
+                          value={field.value}
+                          uploadFn={(file) => uploadAvatarMutation.mutateAsync(file)}
+                          onChange={(val) => {
+                            field.onChange(val);
+                          }}
+                        />
+                      )}
                     />
                   </div>
-                  {form.formState.errors.name && (
-                    <p className="text-xs text-destructive flex items-center gap-1">
-                      <span className="inline-block">•</span> {form.formState.errors.name.message}
-                    </p>
-                  )}
+                  <div className="text-center">
+                    <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Customer Photo</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Recommended: Square / 200x200</p>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-foreground">
-                    Email Address <span className="text-destructive">*</span>
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      {...form.register('email', { 
-                        required: 'Email address is required',
-                        pattern: { 
-                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 
-                          message: 'Please enter a valid email address' 
-                        }
-                      })} 
-                      type="email"
-                      className={`h-11 pl-10 bg-background border focus:border-primary ${
-                        form.formState.errors.email ? 'border-destructive focus:border-destructive' : 'border-border'
-                      }`} 
-                      placeholder="e.g., john.doe@example.com" 
-                    />
+
+                {/* Details Section */}
+                <div className="flex-1 w-full space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-foreground">
+                        Customer Name <span className="text-destructive">*</span>
+                      </Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input 
+                          {...form.register('name', { 
+                            required: 'Customer name is required',
+                            minLength: { value: 2, message: 'Name must be at least 2 characters' }
+                          })} 
+                          className={`h-11 pl-10 bg-background border focus:border-primary ${
+                            form.formState.errors.name ? 'border-destructive focus:border-destructive' : 'border-border'
+                          }`} 
+                          placeholder="e.g., John Doe" 
+                        />
+                      </div>
+                      {form.formState.errors.name && (
+                        <p className="text-xs text-destructive flex items-center gap-1">
+                          <span className="inline-block">•</span> {form.formState.errors.name.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-foreground">
+                        Email Address <span className="text-destructive">*</span>
+                      </Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input 
+                          {...form.register('email', { 
+                            required: 'Email address is required',
+                            pattern: { 
+                              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 
+                              message: 'Please enter a valid email address' 
+                            }
+                          })} 
+                          type="email"
+                          className={`h-11 pl-10 bg-background border focus:border-primary ${
+                            form.formState.errors.email ? 'border-destructive focus:border-destructive' : 'border-border'
+                          }`} 
+                          placeholder="e.g., john.doe@example.com" 
+                        />
+                      </div>
+                      {form.formState.errors.email && (
+                        <p className="text-xs text-destructive flex items-center gap-1">
+                          <span className="inline-block">•</span> {form.formState.errors.email.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  {form.formState.errors.email && (
-                    <p className="text-xs text-destructive flex items-center gap-1">
-                      <span className="inline-block">•</span> {form.formState.errors.email.message}
-                    </p>
-                  )}
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Section 2: Review Content */}
+          {/* Section 3: Review Content */}
           <Card id="content" className="border border-border bg-card shadow-sm">
             <CardHeader className="border-b border-border bg-muted/30 py-4">
               <CardTitle className="text-lg font-bold flex items-center gap-3">

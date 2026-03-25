@@ -22,6 +22,8 @@ export interface PublicReview {
     comment: string;
     tourName?: string;
     createdAt?: string;
+    image?: string;
+    customerImage?: string;
 }
 
 export interface ReviewListResponse {
@@ -163,6 +165,7 @@ export async function getPublicReviewsList(page: number = 1): Promise<ReviewList
         raw.items = raw.items.map((r: PublicReview) => ({
             ...r,
             name: r.name ?? r.customerName ?? "",
+            image: r.image ?? r.customerImage ?? "",
         }));
     }
     return raw;

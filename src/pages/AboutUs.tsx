@@ -52,7 +52,7 @@ const team = [
   },
   {
     name: "S. Ramprakash",
-    role: "Director",
+    role: "Managing Director",
     image: imgRamprakash
   },
   {

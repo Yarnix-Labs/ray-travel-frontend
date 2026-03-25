@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { SEO } from "@/components/SEO";
 import heroImage from "@/assets/images/cover_image.jpg";
 import travelerBoarding from "@/assets/images/tour-packages/traveler-boarding.jpg";
+import ourVision from "@/assets/images/team/our-visioon.jpg";
 import imgRiyas from "@/assets/images/team/I.M. Riyas — Managing Director.png";
 import imgRamprakash from "@/assets/images/team/S. Ramprakash — Director.png";
 import imgSriLatha from "@/assets/images/team/G. Sri Latha — Director.png";
@@ -270,11 +271,19 @@ const AboutUs = () => {
               {/* Coral decorative block behind image */}
               <div className="absolute -bottom-4 -right-4 w-2/3 h-2/3 bg-coral/10 rounded-2xl -z-10" />
               <div className="absolute -top-4 -left-4 w-24 h-24 border-2 border-coral/20 rounded-2xl -z-10" />
-              <img
-                src={travelerBoarding}
-                alt="Our Vision"
-                className="w-full h-[260px] sm:h-[320px] md:h-[380px] lg:h-[440px] object-cover rounded-2xl shadow-xl relative z-10"
-              />
+              <div className="relative rounded-2xl overflow-hidden shadow-xl z-10 w-full h-[260px] sm:h-[320px] md:h-[380px] lg:h-[440px]">
+                <img
+                  src={ourVision}
+                  alt="Our Vision"
+                  className="w-full h-full object-cover"
+                  style={{ filter: "saturate(0.92)" }}
+                />
+                {/* Subtle teal colour-grade overlay */}
+                <div
+                  className="absolute inset-0 rounded-2xl pointer-events-none"
+                  style={{ backgroundColor: "#0ea5a4", opacity: 0.06 }}
+                />
+              </div>
             </div>
 
             {/* Text content */}

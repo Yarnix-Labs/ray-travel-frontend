@@ -1,5 +1,5 @@
-import { motion } from "framer-motion";
-import { Users, Award, Globe, Heart } from "lucide-react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { Users, Award, Globe, Heart, ArrowRight, Quote } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SEO } from "@/components/SEO";
@@ -16,22 +16,30 @@ const values = [
   {
     icon: Heart,
     title: "Passion for Travel",
-    description: "We are passionate about sharing the beauty and culture of Sri Lanka with travelers from around the world."
+    description: "We are passionate about sharing the beauty and culture of Sri Lanka with travelers from around the world.",
+    stat: "10+ Years",
+    statLabel: "of excellence"
   },
   {
     icon: Users,
     title: "Customer First",
-    description: "Your satisfaction is our priority. We craft personalized experiences that exceed expectations."
+    description: "Your satisfaction is our priority. We craft personalized experiences that exceed expectations.",
+    stat: "5,000+",
+    statLabel: "happy travelers"
   },
   {
     icon: Award,
     title: "Excellence",
-    description: "We maintain the highest standards in all our services, from accommodation to guided tours."
+    description: "We maintain the highest standards in all our services, from accommodation to guided tours.",
+    stat: "100%",
+    statLabel: "satisfaction rate"
   },
   {
     icon: Globe,
     title: "Sustainability",
-    description: "We are committed to responsible tourism that benefits local communities and preserves nature."
+    description: "We are committed to responsible tourism that benefits local communities and preserves nature.",
+    stat: "50+",
+    statLabel: "local partners"
   }
 ];
 
@@ -72,7 +80,7 @@ const team = [
 const AboutUs = () => {
   return (
     <div className="min-h-screen bg-background">
-      <SEO 
+      <SEO
         title="About Rav Lanka Travels"
         description="Learn more about Rav Lanka Travels, our story, our dedicated team, and our commitment to providing unforgettable Sri Lanka tours."
         url="/about"
@@ -83,16 +91,16 @@ const AboutUs = () => {
       {/* Hero Section */}
       <section className="relative h-[40vh] min-h-[260px] sm:min-h-[320px] md:h-[60vh] md:min-h-[400px] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img 
-            src={heroImage} 
-            alt="About Rav Lanka Travels" 
-            className="w-full h-full object-cover" 
+          <img
+            src={heroImage}
+            alt="About Rav Lanka Travels"
+            className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-black/50" />
         </div>
       </section>
 
-      {/* Page title and intro - same style as Tour packages */}
+      {/* Page title and intro */}
       <section className="pt-10 sm:pt-14 md:pt-16 pb-4 sm:pb-6 md:pb-8 px-4">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-4 sm:mb-6">
@@ -116,46 +124,72 @@ const AboutUs = () => {
           >
             <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-foreground">Our Story</h2>
             <p className="text-base sm:text-lg text-foreground/90 leading-relaxed mb-4 sm:mb-6 text-justify">
-              Founded in 2015, RAV Lanka Travels began with a simple mission: to share the breathtaking beauty 
-              and rich cultural heritage of Sri Lanka with travelers from around the globe. What started as a 
+              Founded in 2015, RAV Lanka Travels began with a simple mission: to share the breathtaking beauty
+              and rich cultural heritage of Sri Lanka with travelers from around the globe. What started as a
               small family business has grown into one of Sri Lanka's most trusted travel agencies.
             </p>
             <p className="text-base sm:text-lg text-foreground/90 leading-relaxed text-justify">
-              With over 8 years of experience and thousands of happy travelers, we pride ourselves on creating 
-              unforgettable journeys that go beyond typical tourism. Our deep local knowledge, personalized 
+              With over 10 years of experience and thousands of happy travelers, we pride ourselves on creating
+              unforgettable journeys that go beyond typical tourism. Our deep local knowledge, personalized
               service, and commitment to sustainable travel set us apart.
             </p>
           </motion.div>
         </div>
       </section>
 
-      {/* Our Values Section */}
-      <section className="py-10 sm:py-14 md:py-16 px-4 bg-muted/20">
+      {/* ── Our Values Section (ENHANCED) ── */}
+      <section className="py-10 sm:py-14 md:py-20 px-4 bg-muted/20 overflow-hidden">
         <div className="container mx-auto max-w-6xl">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
+
+          {/* Section header */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-2xl sm:text-3xl font-bold text-center mb-8 sm:mb-12 text-foreground"
+            transition={{ duration: 0.6 }}
+            className="text-center mb-10 sm:mb-14"
           >
-            Our Values
-          </motion.h2>
-          
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 md:gap-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Our Values</h2>
+            <p className="text-foreground/60 text-sm sm:text-base mt-2 max-w-md mx-auto">
+              The principles that guide every journey we craft
+            </p>
+          </motion.div>
+
+          {/* Value cards — horizontal accent bar design */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
             {values.map((value, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 40 }}
+                initial={{ opacity: 0, y: 44 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="text-center p-5 sm:p-6 md:p-8 rounded-2xl bg-background border border-border/60 shadow-md hover:shadow-xl hover:border-coral/20 transition-all duration-300 h-full flex flex-col"
+                transition={{ duration: 0.55, delay: index * 0.1 }}
+                className="group relative flex flex-col bg-background rounded-2xl border border-border/60 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
               >
-                <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-coral/10 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 shrink-0">
-                  <value.icon className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 text-coral" />
+                {/* Coral top accent bar */}
+                <div className="h-1 w-full bg-coral/20 group-hover:bg-coral transition-colors duration-300" />
+
+                <div className="p-6 sm:p-7 flex flex-col flex-1">
+                  {/* Icon */}
+                  <div className="w-12 h-12 bg-coral/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-coral/20 transition-colors duration-300">
+                    <value.icon className="w-6 h-6 text-coral" />
+                  </div>
+
+                  {/* Title + description */}
+                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-2">{value.title}</h3>
+                  <p className="text-sm text-foreground/70 leading-relaxed flex-1">{value.description}</p>
+
+                  {/* Stat pill at bottom */}
+                  <div className="mt-5 pt-4 border-t border-border/40 flex items-end justify-between">
+                    <div>
+                      <span className="text-xl font-bold text-coral">{value.stat}</span>
+                      <p className="text-xs text-foreground/50 mt-0.5">{value.statLabel}</p>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-coral/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <ArrowRight className="w-4 h-4 text-coral" />
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground mb-1.5 sm:mb-2">{value.title}</h3>
-                <p className="text-sm sm:text-base text-foreground/90 flex-1">{value.description}</p>
               </motion.div>
             ))}
           </div>
@@ -165,15 +199,18 @@ const AboutUs = () => {
       {/* Team Section */}
       <section className="py-10 sm:py-14 md:py-16 px-4 bg-muted/30">
         <div className="container mx-auto max-w-6xl">
-          <motion.h2
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-2xl sm:text-3xl font-bold text-center mb-8 sm:mb-12 text-foreground"
+            className="text-center mb-8 sm:mb-12"
           >
-            Meet Our Team
-          </motion.h2>
-          
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Meet Our Team</h2>
+            <p className="text-foreground/60 text-sm sm:text-base mt-2 max-w-md mx-auto">
+              Passionate locals dedicated to crafting your perfect Sri Lanka experience
+            </p>
+          </motion.div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-10 md:gap-12">
             {team.map((member, index) => (
               <motion.div
@@ -185,8 +222,15 @@ const AboutUs = () => {
                 className="flex flex-col items-center text-center group"
               >
                 <div className="relative mb-4">
-                  {/* Outer ring */}
-                  <div className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52 rounded-full p-[3px] bg-gradient-to-br from-coral/60 to-coral/20 shadow-lg group-hover:shadow-coral/30 transition-shadow duration-300">
+                  {/* Soft coral glow on hover — behind the circle */}
+                  <div className="absolute inset-0 rounded-full bg-coral/25 blur-2xl scale-75 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 -z-10" />
+                  {/* Slow spinning dashed ring */}
+                  <div
+                    className="absolute inset-[-7px] rounded-full border-2 border-dashed border-coral/25 opacity-0 group-hover:opacity-100 transition-opacity duration-400 animate-spin"
+                    style={{ animationDuration: "12s" }}
+                  />
+                  {/* Outer gradient ring — size & shape unchanged */}
+                  <div className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52 rounded-full p-[3px] bg-gradient-to-br from-coral/60 to-coral/20 shadow-lg group-hover:from-coral/80 group-hover:to-coral/40 group-hover:shadow-2xl transition-all duration-300">
                     <div className="w-full h-full rounded-full overflow-hidden">
                       <img
                         src={member.image}
@@ -196,43 +240,81 @@ const AboutUs = () => {
                     </div>
                   </div>
                 </div>
-                <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug">{member.name}</h3>
-                <p className="text-xs sm:text-sm text-coral font-medium mt-0.5">{member.role}</p>
+
+                {/* Name — shifts to coral on hover */}
+                <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug group-hover:text-coral transition-colors duration-300">
+                  {member.name}
+                </h3>
+                {/* Role — pill badge */}
+                <span className="inline-block mt-1.5 text-xs font-medium text-coral bg-coral/10 border border-coral/20 px-3 py-0.5 rounded-full group-hover:bg-coral/20 transition-colors duration-300">
+                  {member.role}
+                </span>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Vision Section */}
-      <section className="py-10 sm:py-14 md:py-16 px-4">
+      {/* ── Vision Section (ENHANCED) ── */}
+      <section className="py-10 sm:py-14 md:py-20 px-4 overflow-hidden">
         <div className="container mx-auto max-w-6xl">
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="flex flex-col lg:flex-row gap-6 sm:gap-8 lg:gap-12 items-center"
+            className="flex flex-col lg:flex-row gap-8 lg:gap-16 items-center"
           >
-            <div className="w-full lg:w-1/2">
-              <img 
-                src={travelerBoarding} 
+            {/* Image with decorative frame */}
+            <div className="w-full lg:w-1/2 relative shrink-0">
+              {/* Coral decorative block behind image */}
+              <div className="absolute -bottom-4 -right-4 w-2/3 h-2/3 bg-coral/10 rounded-2xl -z-10" />
+              <div className="absolute -top-4 -left-4 w-24 h-24 border-2 border-coral/20 rounded-2xl -z-10" />
+              <img
+                src={travelerBoarding}
                 alt="Our Vision"
-                className="w-full h-[260px] sm:h-[320px] md:h-[360px] lg:h-[400px] object-cover rounded-2xl shadow-xl"
+                className="w-full h-[260px] sm:h-[320px] md:h-[380px] lg:h-[440px] object-cover rounded-2xl shadow-xl relative z-10"
               />
             </div>
-            <div className="w-full lg:w-1/2 space-y-4 sm:space-y-6">
-              <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Our Vision</h2>
-              <p className="text-foreground/90 leading-relaxed text-base sm:text-lg text-justify">
-                To be the leading travel partner for exploring Sri Lanka, known for creating authentic, 
-                sustainable, and transformative travel experiences that connect people with the heart and 
-                soul of this beautiful island.
-              </p>
-              <p className="text-foreground/90 leading-relaxed text-base sm:text-lg text-justify">
-                We envision a future where every traveler leaves Sri Lanka with not just memories, but 
-                a deeper understanding and appreciation for its diverse cultures, stunning landscapes, 
+
+            {/* Text content */}
+            <div className="w-full lg:w-1/2 space-y-5 sm:space-y-6">
+              {/* Label */}
+              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-coral bg-coral/10 px-3 py-1 rounded-full">
+                Looking Ahead
+              </span>
+
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight">Our Vision</h2>
+
+              {/* Pull quote */}
+              <div className="relative pl-5 border-l-2 border-coral/40">
+                <Quote className="absolute -left-1.5 -top-1 w-5 h-5 text-coral/40" />
+                <p className="text-foreground/80 leading-relaxed text-base sm:text-lg italic">
+                  To be the leading travel partner for exploring Sri Lanka — creating authentic,
+                  sustainable, and transformative experiences that connect people with the heart
+                  and soul of this beautiful island.
+                </p>
+              </div>
+
+              <p className="text-foreground/70 leading-relaxed text-sm sm:text-base text-justify">
+                We envision a future where every traveler leaves Sri Lanka with not just memories, but
+                a deeper understanding and appreciation for its diverse cultures, stunning landscapes,
                 and warm-hearted people.
               </p>
+
+              {/* Mini stats row */}
+              <div className="grid grid-cols-3 gap-4 pt-2">
+                {[
+                  { num: "2015", label: "Founded" },
+                  { num: "10+", label: "Years Active" },
+                  { num: "5k+", label: "Travelers" },
+                ].map((s, i) => (
+                  <div key={i} className="text-center p-3 rounded-xl bg-muted/50 border border-border/40">
+                    <p className="text-lg sm:text-xl font-bold text-coral">{s.num}</p>
+                    <p className="text-xs text-foreground/60 mt-0.5">{s.label}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </motion.div>
         </div>

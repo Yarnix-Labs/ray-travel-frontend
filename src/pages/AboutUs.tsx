@@ -5,8 +5,12 @@ import { Footer } from "@/components/layout/Footer";
 import { SEO } from "@/components/SEO";
 import heroImage from "@/assets/images/cover_image.jpg";
 import travelerBoarding from "@/assets/images/tour-packages/traveler-boarding.jpg";
-import teaEstate from "@/assets/images/tour-packages/tea-estate.jpg";
-import safariSunset from "@/assets/images/tour-packages/safari-sunset.jpg";
+import imgRiyas from "@/assets/images/team/I.M. Riyas — Managing Director.png";
+import imgRamprakash from "@/assets/images/team/S. Ramprakash — Director.png";
+import imgSriLatha from "@/assets/images/team/G. Sri Latha — Director.png";
+import imgRavina from "@/assets/images/team/R. Ravina — Director.png";
+import imgInfaza from "@/assets/images/team/M.I.F. Infaza — Travel Consultant.png";
+import imgNuski from "@/assets/images/team/M.N. Nuski Ahamed — Travel Consultant.png";
 
 const values = [
   {
@@ -33,19 +37,35 @@ const values = [
 
 const team = [
   {
-    name: "Ravindu Silva",
-    role: "Founder & CEO",
-    image: travelerBoarding
+    name: "I.M. Riyas",
+    role: "Managing Director",
+    image: imgRiyas
   },
   {
-    name: "Amaya Fernando",
-    role: "Head of Operations",
-    image: teaEstate
+    name: "S. Ramprakash",
+    role: "Director",
+    image: imgRamprakash
   },
   {
-    name: "Kasun Perera",
-    role: "Lead Tour Guide",
-    image: safariSunset
+    name: "G. Sri Latha",
+    role: "Director",
+    image: imgSriLatha,
+    objectPosition: "object-top"
+  },
+  {
+    name: "R. Ravina",
+    role: "Director",
+    image: imgRavina
+  },
+  {
+    name: "M.I.F. Infaza",
+    role: "Travel Consultant",
+    image: imgInfaza
+  },
+  {
+    name: "M.N. Nuski Ahamed",
+    role: "Travel Consultant",
+    image: imgNuski
   }
 ];
 
@@ -154,7 +174,7 @@ const AboutUs = () => {
             Meet Our Team
           </motion.h2>
           
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-5 sm:gap-6 md:gap-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-10 md:gap-12">
             {team.map((member, index) => (
               <motion.div
                 key={index}
@@ -162,17 +182,22 @@ const AboutUs = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="text-center"
+                className="flex flex-col items-center text-center group"
               >
-                <div className="relative overflow-hidden rounded-2xl shadow-xl mb-3 sm:mb-4">
-                  <img 
-                    src={member.image} 
-                    alt={member.name}
-                    className="w-full h-56 sm:h-64 md:h-80 object-cover"
-                  />
+                <div className="relative mb-4">
+                  {/* Outer ring */}
+                  <div className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52 rounded-full p-[3px] bg-gradient-to-br from-coral/60 to-coral/20 shadow-lg group-hover:shadow-coral/30 transition-shadow duration-300">
+                    <div className="w-full h-full rounded-full overflow-hidden">
+                      <img
+                        src={member.image}
+                        alt={member.name}
+                        className={`w-full h-full object-cover scale-110 group-hover:scale-125 transition-transform duration-500 ${member.objectPosition ?? "object-center"}`}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground">{member.name}</h3>
-                <p className="text-sm sm:text-base text-coral font-medium">{member.role}</p>
+                <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug">{member.name}</h3>
+                <p className="text-xs sm:text-sm text-coral font-medium mt-0.5">{member.role}</p>
               </motion.div>
             ))}
           </div>

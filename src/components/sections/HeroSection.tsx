@@ -46,10 +46,10 @@ export const HeroSection = () => {
 
           {/* Main Headline */}
           <h1 className="flex flex-col items-center space-y-1 md:space-y-2">
-            <span className="text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-serif font-bold text-white italic leading-tight">
+            <span className="text-3xl md:text-4xl lg:text-5xl xl:text-7xl font-serif font-bold text-white italic leading-tight">
               Your Gateway to
             </span>
-            <span className="text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-serif font-bold text-[#26B1B8] italic leading-tight">
+            <span className="text-3xl md:text-4xl lg:text-5xl xl:text-7xl font-serif font-bold text-[#26B1B8] italic leading-tight">
               Sri Lanka's <span className="hidden md:inline">Adventure</span>
             </span>
             <span className="text-3xl font-serif font-bold text-[#26B1B8] italic leading-tight md:hidden">
@@ -58,7 +58,7 @@ export const HeroSection = () => {
           </h1>
 
           {/* Subtitle */}
-          <p className="text-xs md:text-lg lg:text-xl text-white/80 max-w-2xl lg:max-w-3xl leading-relaxed px-4">
+          <p className="text-xs md:text-base lg:text-lg xl:text-xl text-white/80 max-w-xl md:max-w-2xl lg:max-w-3xl leading-relaxed px-4">
             Discover breathtaking destinations, immerse in rich culture,
             and create unforgettable memories on your perfect Sri Lankan journey.
           </p>
@@ -100,8 +100,8 @@ export const HeroSection = () => {
           <div className="grid grid-cols-3 w-full max-w-md gap-4 mt-8 md:mt-12 md:flex md:items-center md:justify-center md:gap-16">
             {stats.map((stat, index) => (
               <div key={index} className="text-center">
-                <div className="text-base md:text-3xl lg:text-4xl font-bold text-white tracking-tight">{stat.value}</div>
-                <div className="text-[9px] md:text-sm lg:text-xs xl:text-sm text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
+                <div className="text-base md:text-2xl lg:text-3xl xl:text-4xl font-bold text-white tracking-tight">{stat.value}</div>
+                <div className="text-[9px] md:text-xs lg:text-xs xl:text-sm text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
               </div>
             ))}
           </div>

@@ -36,7 +36,7 @@ export const HeroSection = () => {
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 container flex flex-col items-center text-center px-4 pt-32 md:pt-40 pb-16">
+      <div className="relative z-10 container flex flex-col items-center text-center px-4 pt-32 md:pt-40 pb-4">
         <div className="flex flex-col items-center space-y-6">
           {/* Location Badge */}
           <div className="flex items-center gap-2 text-white/90 text-sm md:text-base">
@@ -99,7 +99,7 @@ export const HeroSection = () => {
           {/* Stats Section */}
           <div className="grid grid-cols-3 w-full max-w-md gap-4 mt-8 md:mt-12 md:flex md:items-center md:justify-center md:gap-16">
             {stats.map((stat, index) => (
-              <div key={index} className="text-center">
+              <div key={index} className="text-center mt-4 sm:mt-4">
                 <div className="text-base md:text-2xl lg:text-3xl xl:text-3xl font-bold text-white tracking-tight">{stat.value}</div>
                 <div className="text-[9px] md:text-xs lg:text-xs xl:text-xs text-white/70 mt-1 uppercase tracking-wider">{stat.label}</div>
               </div>

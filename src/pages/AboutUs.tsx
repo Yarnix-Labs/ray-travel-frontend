@@ -10,7 +10,7 @@ import imgRiyas from "@/assets/images/team/I.M. Riyas — Managing Director.png"
 import imgRamprakash from "@/assets/images/team/S. Ramprakash — Director.png";
 import imgSriLatha from "@/assets/images/team/G. Sri Latha — Director.png";
 import imgRavina from "@/assets/images/team/R. Ravina — Director.png";
-import imgInfaza from "@/assets/images/team/M.I.F. Infaza — Travel Consultant.png";
+import imgBhagya from "@/assets/images/team/bhagya.png";
 import imgNuski from "@/assets/images/team/M.N. Nuski Ahamed — Travel Consultant.png";
 
 const values = [
@@ -67,9 +67,9 @@ const team = [
     image: imgRavina
   },
   {
-    name: "M.I.F. Infaza",
+    name: "A.K.Bhagya Wijewickrama",
     role: "Travel Consultant",
-    image: imgInfaza
+    image: imgBhagya
   },
   {
     name: "M.N. Nuski Ahamed",
